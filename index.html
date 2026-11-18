@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<!-- CROSSWIND — Step 1: Static Shell + Navigation (v1.17) -->
+<!-- HTML shell; styles in styles.css, logic in script.js. Show/hide div nav. Trip Wizard models a full round trip with -->
+<!-- repeatable Stops (Flight(s)->Rental->Hotel->Destination->Rental Return), then a single -->
+<!-- Return Flight leg + Uber Home. Smart Date/Time inputs and calendar, In-Flight Favorites. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+<title>Crosswind</title>
+<link rel="preload" href="fonts/chakra-petch-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/chakra-petch-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/michroma-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=25">
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">🌬️🧭💨</div>
+  <div class="logo-word">CROSSWIND</div>
+</header>
+
+<nav id="devNav">
+  <button data-screen="screenSetup" class="active">Setup</button>
+  <button data-screen="screenWizard">Trip Wizard</button>
+  <button data-screen="screenDash">Dashboard</button>
+  <button data-screen="screenRequest">In-Flight</button>
+  <button data-screen="screenMedia">Media</button>
+</nav>
+
+<!-- ================= SCREEN 1: SETUP ================= -->
+<div class="screen active" id="screenSetup">
+  <div class="panel">
+    <div class="card">
+      <button id="verifyAddrBtn" disabled title="Needs online lookup — coming soon">🏠 Verify Address (USPS)</button>
+      <div class="card-title">Home Base</div>
+      <label class="fld" for="addrInput">Address</label>
+      <input type="text" id="addrInput" placeholder="Not set">
+      <div class="fld-note" id="addrLoc"></div>
+      <div style="margin-top:6px;"><span class="badge off" id="cassBadge">CASS Validated</span></div>
+      <div class="fld-note">Needs online lookup — coming soon</div>
+      <label class="fld" for="homeAirportInput">Home Airport</label>
+      <input type="text" id="homeAirportInput" placeholder="Not set" autocomplete="off">
+      <div class="suggest-list" id="airportSuggest" style="display:none;"></div>
+      <button class="suggest-btn" id="suggestAirportBtn" disabled title="Needs online lookup — coming soon">📍 Suggest Nearest Airport</button>
+      <div class="fld-note">Needs online lookup — coming soon</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title-row">
+        <div class="card-title">Loyalty Programs</div>
+        <select class="mini-select" id="loyaltyFilter">
+          <option value="all">All</option><option value="airline">Airline</option><option value="rental">Rental</option><option value="hotel">Hotel</option>
+        </select>
+      </div>
+      <div id="loyaltyList" class="loyalty-columns"></div>
+      <div style="margin-top:8px;"><span class="chip add" id="addProgramBtn">+ Add Program</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">TSA PreCheck</div>
+      <div class="tsa-grid-2col">
+        <div class="tsa-col-left">
+          <label class="fld">KTN</label>
+          <input type="text" id="ktnInput" placeholder="9 char" maxlength="9">
+          <div class="fld-note" id="ktnNote" style="display:none;">KTN is usually 9 letters/numbers</div>
+          <label class="fld">Expiration</label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="text" id="ktnExp" placeholder="e.g. Y+5">
+            <button class="suggest-btn" id="ktnExpCalBtn" style="margin-top:0;">📅</button>
+          </div>
+        </div>
+        <div class="tsa-col-right">
+          <label class="fld">Touchless</label>
+          <div class="airline-list tall" id="tsaAirlineList"></div>
+          <div class="fld-note">Touch Airline to mark as Touchless... (🤔)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Units</div>
+      <div class="unit-row"><span class="ul">Speed</span><div class="unit-switch" data-unit-group="speed"><button class="on" data-val="mph">MPH</button><button data-val="kph">KPH</button></div></div>
+      <div class="unit-row"><span class="ul">Temperature</span><div class="unit-switch" data-unit-group="temp"><button class="on" data-val="f">°F</button><button data-val="c">°C</button></div></div>
+      <div class="unit-row"><span class="ul">Distance</span><div class="unit-switch" data-unit-group="dist"><button class="on" data-val="mi">Miles</button><button data-val="km">KM</button></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Trip Step Defaults</div>
+      <div class="fld-note" style="margin-bottom:8px;">Your defaults for every new trip. Override per-trip anytime with the ✎ pin in the Itinerary Wizard.</div>
+      <table class="defaults-table" id="defaultsTable"><thead><tr><th>Step</th><th>Your Name</th><th style="width:56px;">Icon</th><th style="width:28px;"></th></tr></thead><tbody></tbody></table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Backup</div>
+      <div class="fld-note" style="margin-bottom:8px;">Export saves your Setup and Favorites to a file. Import restores from a file or from one of the app's last 3 restore points.</div>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn grow" id="exportBtn">Export</button>
+        <button class="btn grow" id="importBtn">Import</button>
+      </div>
+      <div class="fld-note" id="backupNote" style="display:none;"></div>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn primary grow" data-goto="screenWizard">Continue to Trip Planning</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="programModal">
+  <div class="modal-card">
+    <div class="modal-title" id="programModalTitle">Add Loyalty Program</div>
+    <div class="type-btn-row" id="typeBtnRow">
+      <button class="type-btn" data-type="airline">Airline</button><button class="type-btn" data-type="rental">Rental</button><button class="type-btn" data-type="hotel">Hotel</button>
+    </div>
+    <div class="card-sub" id="existingLabel">Existing Programs</div>
+    <div class="existing-table-wrap"><table class="existing-table" id="existingTable"><tbody></tbody></table></div>
+    <label class="fld">Name</label>
+    <input list="programNames" id="programNameInput" type="text" placeholder="e.g. Southwest">
+    <datalist id="programNames"></datalist>
+    <label class="fld">Loyalty ID</label>
+    <input type="text" id="programIdInput" placeholder="Member / Loyalty #">
+    <div class="dup-warning" id="dupWarning" style="display:none;">⚠ Possible duplicate — a program with this name or ID already exists. You can still save if this is intentional.</div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn ghost" id="programDeleteBtn" style="display:none; color: var(--red);">Delete</button>
+      <button class="btn ghost" id="programCancelBtn">Cancel</button>
+      <button class="btn ghost" id="programSaveNextBtn" style="color:var(--cyan); border-color:var(--cyan-dim);">Save &amp; Next</button>
+      <button class="btn primary grow" id="programSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SCREEN 2: TRIP WIZARD ================= -->
+<div class="screen" id="screenWizard">
+  <div class="panel">
+    <div class="card">
+      <div class="card-title">Active Pipeline</div>
+      <div id="pipelineList"></div>
+      <div class="pipeline-footer">
+        <span class="chip add" id="newProjectBtn">+ Create New Project</span>
+        <span class="chip add" id="importItinBtn">⇪ Import Itinerary</span>
+        <button class="btn primary small" id="whatsappReportBtn" disabled title="Coming soon">📋 WhatsApp Report</button>
+      </div>
+      <div class="fld-note" style="text-align:right;">WhatsApp Report: coming soon</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" id="wizTitle" style="color:var(--amber);">Itinerary Wizard</div>
+      <div class="empty-row" id="wizardEmpty">Create a project to start planning</div>
+      <div id="wizardBody" style="display:none;">
+        <div class="node-track" id="nodeTrack"></div>
+        <div class="fld-note" id="wizProgress" style="text-align:center; margin-top:2px;"></div>
+        <div id="stepFormContainer"></div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn ghost" data-goto="screenSetup">Back</button>
+    <button class="btn primary grow" data-goto="screenDash">Continue to Dashboard</button>
+  </div>
+  <div id="wizSpacer"></div>
+</div>
+
+<div class="modal-overlay" id="projectModal">
+  <div class="modal-card">
+    <div class="modal-title" id="projModalTitle">Create New Project</div>
+    <label class="fld">Trip Name</label>
+    <input type="text" id="projNameInput" placeholder="e.g. Ray County Special Project">
+    <div class="fld-grid" style="margin-top:4px;">
+      <div><label class="fld">Start Date</label><input type="text" id="projStartInput" placeholder="e.g. T+14"></div>
+      <div><label class="fld">End Date</label><input type="text" id="projEndInput" placeholder="e.g. T+21"></div>
+    </div>
+    <div class="fld-note" id="projDateNote" style="display:none;">End date cleared — must be on or after the start date</div>
+    <button class="suggest-btn" id="projCalBtn" style="margin-top:6px;">📅 Pick Date Range</button>
+    <div class="unit-row" style="margin-top:8px;"><span class="ul">Starts at home</span><div class="unit-switch" id="projStartsHome"><button class="on" data-val="yes">Yes</button><button data-val="no">No</button></div></div>
+    <div class="unit-row"><span class="ul">Ends at home</span><div class="unit-switch" id="projEndsHome"><button class="on" data-val="yes">Yes</button><button data-val="no">No</button></div></div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn ghost" id="projDeleteBtn" style="display:none; color: var(--red);">Delete</button>
+      <button class="btn ghost" id="projCancelBtn">Cancel</button>
+      <button class="btn primary grow" id="projSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Travel Horizon Calendar: read-only month view of booked trips -->
+<div class="modal-overlay" id="horizonModal">
+  <div class="modal-card" style="max-width:340px;">
+    <div class="cal-header">
+      <button class="cal-nav" id="hzPrev">‹</button>
+      <div class="cal-title" id="hzMonthLabel">Month YYYY</div>
+      <button class="cal-nav" id="hzNext">›</button>
+    </div>
+    <div class="fld-note" id="hzDaysAway" style="text-align:center; margin: -2px 0 8px;"></div>
+    <div class="cal-weekdays"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+    <div class="cal-grid hz-grid" id="hzGrid"></div>
+    <div class="hz-legend" id="hzLegend"></div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn ghost grow" id="hzCloseBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shared Calendar widget — single-date or range mode -->
+<div class="modal-overlay" id="calModal">
+  <div class="modal-card" style="max-width:340px;">
+    <div class="cal-header">
+      <button class="cal-nav" id="calPrev">‹</button>
+      <div class="cal-title" id="calMonthLabel">Month YYYY</div>
+      <button class="cal-nav" id="calNext">›</button>
+    </div>
+    <div class="cal-weekdays"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn ghost" id="calCancelBtn">Cancel</button>
+      <button class="btn primary grow" id="calConfirmBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SCREEN 3: DASHBOARD ================= -->
+<div class="screen" id="screenDash">
+  <div class="panel">
+    <div class="dash-head"><div class="hd-l"><button class="hz-btn" id="horizonBtn" aria-label="Travel Horizon Calendar">📅</button><span id="dashProject">Active: —</span></div><div class="hd-r">🏠 Distance to Home: <b>—</b></div></div>
+    <div class="proj-bar dash-bar" id="dashBar"><i></i></div>
+    <div class="node-track" id="dashTrack"></div>
+    <div class="quick-card" id="dashCard"></div>
+    <div class="quick-card" id="cardAir" style="display:none;">
+      <div class="air-status" id="airStatus"><i class="air-dot red"></i><span>NO GPS</span></div>
+      <div class="air-grid">
+        <div class="air-left">
+          <div class="tape-head">Knots</div>
+          <div class="tape" id="airTape"><div class="tape-strip" id="airStrip"></div><div class="tape-ptr" id="airPtr">—</div></div>
+          <div class="tape-alt"><div id="airKph">— km/h</div><div id="airMph">— mph</div></div>
+        </div>
+        <div class="air-mid">
+          <div class="hdg-box" id="airHdg">---</div>
+          <svg class="air-rose" viewBox="-100 -100 200 200" aria-hidden="true">
+            <g id="airDial"></g>
+            <g class="reticle"><line x1="-14" y1="0" x2="14" y2="0"/><line x1="0" y1="-14" x2="0" y2="14"/><path d="M0 -10 L6 8 L0 4 L-6 8 Z"/></g>
+          </svg>
+        </div>
+        <div class="telem-col right">
+          <div class="t-lab">Flight Log (3D GPS)</div><div class="t-val">+2h 15m</div>
+          <div class="t-sub">ETA MCI: 08:30 PM (LCL)</div>
+          <div class="t-lab">Distance to Target</div><div class="t-val">980 <small style="font-size:0.7rem;">MI</small></div>
+        </div>
+      </div>
+      <div class="drive-msg" id="airMsg" style="display:none;"></div>
+    </div>
+  </div>
+  <div class="dock" id="dashDock" style="margin-top:12px;"><button class="btn primary grow" id="copyAddrBtn">[ Copy Address ]<small>Paste into your GPS app</small></button><button class="btn grow" id="compassBtn" style="display:none;">🧭 Compass<small>Works offline</small></button></div>
+  <button id="stateToggle">⇄ Dev: Toggle Ground / Airborne</button>
+</div>
+
+<!-- ================= SCREEN 4: IN-FLIGHT REQUEST ================= -->
+<div class="screen" id="screenRequest">
+  <div class="panel">
+    <button id="lastUsedBtn" style="display:none;"></button>
+    <div class="card">
+      <div class="card-title">Quick Requests</div>
+      <div class="req-grid">
+        <button class="req-btn" data-msg="Can I get a water, please?"><span class="ri">💧</span><span class="rl">Water</span></button>
+        <button class="req-btn" data-msg="Can I get some snacks, please?"><span class="ri">🥨</span><span class="rl">Snacks</span></button>
+        <button class="req-btn" data-msg="Can I get a blanket, please?"><span class="ri">🛏️</span><span class="rl">Blanket</span></button>
+        <button class="req-btn" data-msg="Can I get a pillow, please?"><span class="ri">💤</span><span class="rl">Pillow</span></button>
+        <button class="req-btn" data-msg="Can I get an eye mask and earplugs, please?"><span class="ri">😴</span><span class="rl">Eye Mask</span></button>
+        <button class="req-btn" data-msg="Is the Wi-Fi down?"><span class="ri">📶</span><span class="rl">Wi-Fi Down?</span></button>
+        <button class="req-btn" data-msg="I'm not feeling well."><span class="ri">🤢</span><span class="rl">Not Well</span></button>
+        <button class="req-btn" data-msg="Tight connection — can I deplane first, please?"><span class="ri">⏱️</span><span class="rl">Tight Connection</span></button>
+        <button class="req-btn" data-msg="Could I speak with you when you have a moment, please?"><span class="ri">🗣️</span><span class="rl">A Moment?</span></button>
+        <button class="req-btn" data-msg="Can I get a cup of ice, please?"><span class="ri">🧊</span><span class="rl">Cup of Ice</span></button>
+        <button class="req-btn" data-msg="Thank you so much!"><span class="ri">🙏</span><span class="rl">Thank You!</span></button>
+        <button class="req-btn" data-msg="Can I get a pain reliever, please?"><span class="ri">💊</span><span class="rl">Pain Reliever</span></button>
+      </div>
+      <div class="card-sub" style="margin-top:12px;">Your Favorites</div>
+      <div class="req-grid" id="favGrid"></div>
+      <textarea id="reqText" placeholder="Or type anything else here..."></textarea>
+      <div class="btn-row" style="margin-top:10px;"><button class="btn ghost" id="reqClearBtn">Clear</button><button class="btn primary grow" id="reqDisplayBtn">Display</button></div>
+    </div>
+  </div>
+</div>
+<!-- Driving screen: direction and distance to a saved place from GPS alone (works offline) -->
+<div id="driveScreen" class="drive-screen" style="display:none;">
+  <div class="drive-head"><button class="btn ghost" id="driveBack">← Back</button><div class="drive-dest" id="driveDest"></div></div>
+  <div class="quick-card drive-card">
+    <div class="telem-grid">
+      <div class="drive-compass"><div class="drive-plane" id="drivePlane" style="--course:0; --rel:0;">
+        <div class="drive-ring"><span class="drive-n">N</span></div>
+        <svg class="drive-arrow" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,6 76,86 50,70 24,86" fill="#4dd8ff" stroke="#04151c" stroke-width="3" stroke-linejoin="round"/></svg>
+      </div><div class="drive-fwd">▲</div></div>
+      <div class="telem-col right">
+        <div class="t-lab">Ground Speed</div><div class="t-val" id="driveSpeed">0</div>
+        <div class="t-lab">Distance</div><div class="t-val" id="driveDist">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="drive-msg" id="driveMsg" style="display:none;"></div>
+</div>
+<div id="reqDisplay"><div id="reqDisplayText"></div><button id="reqBackBtn" aria-label="Back">&#8592;</button></div>
+<div id="rotateOverlay"><div class="icon">&#x21BB;</div><div>Rotate your phone to landscape</div></div>
+
+<!-- Favorite edit modal -->
+<div class="modal-overlay" id="favModal">
+  <div class="modal-card" style="max-width:360px;">
+    <div class="modal-title">Edit Favorite</div>
+    <div class="fld-grid">
+      <div><label class="fld">Icon</label><input type="text" id="favIconInput" placeholder="☕"></div>
+      <div><label class="fld">Button Caption</label><input type="text" id="favCaptionInput" maxlength="16" placeholder="e.g. My Coffee"></div>
+    </div>
+    <label class="fld">Message</label>
+    <textarea id="favMessageInput" placeholder="e.g. Can I get a coffee, 2 creams, 1 sugar, please?" style="min-height:56px;"></textarea>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn ghost" id="favDeleteBtn" style="display:none; color: var(--red);">Clear</button>
+      <button class="btn ghost" id="favCancelBtn">Cancel</button>
+      <button class="btn primary grow" id="favSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import popup: restore points + file picker -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal-card">
+    <div class="modal-title">Import Backup</div>
+    <div class="card-sub">Restore points</div>
+    <div id="restoreList"></div>
+    <div class="dup-warning" id="importNote" style="display:none;"></div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn ghost" id="importCancelBtn">Cancel</button>
+      <button class="btn primary grow" id="importChooseBtn">Choose a file…</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import confirm popup -->
+<div class="modal-overlay" id="importConfirmModal">
+  <div class="modal-card">
+    <div class="modal-title">Restore from backup</div>
+    <div class="return-ref"><span id="importConfirmName"></span><div class="rr-sub" id="importConfirmDate"></div></div>
+    <div class="card-sub">Choose what to restore:</div>
+    <div id="restoreChecklist"></div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn ghost" id="importConfirmCancel">Cancel</button>
+      <button class="btn primary grow" id="importReplaceBtn">Restore selected</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import a booking: files (.ics, PDF) or pasted text, then a preview to confirm -->
+<div class="modal-overlay" id="itinModal">
+  <div class="modal-card" style="max-height:88vh; overflow-y:auto;">
+    <div class="modal-title">Import Itinerary</div>
+    <div id="itinStep1">
+      <div class="card-sub">Choose booking files (.ics calendar files, PDFs), or paste the booking text. Everything is read on this phone.</div>
+      <button class="btn primary" id="itinChoose" style="width:100%; margin:6px 0;">Choose files…</button>
+      <input type="file" id="itinFiles" multiple accept=".ics,.pdf,.txt,text/calendar,application/pdf,text/plain" style="display:none;">
+      <div class="fld-note" id="itinFileList"></div>
+      <label class="fld">Or paste text</label>
+      <textarea id="itinPaste" style="min-height:90px;" placeholder="Paste a booking email or itinerary here"></textarea>
+      <div class="fld-note val-note" id="itinMsg" style="display:none;"></div>
+      <div class="btn-row" style="margin-top:10px;"><button class="btn ghost" id="itinCancel">Cancel</button><button class="btn primary grow" id="itinRead">Read</button></div>
+    </div>
+    <div id="itinStep2" style="display:none;">
+      <div id="itinWarn"></div>
+      <div class="fld-note" id="itinRef"></div>
+      <label class="fld">Trip name</label><input type="text" id="itinName">
+      <div class="fld-grid"><div><label class="fld">Start</label><input type="text" id="itinStart"></div><div><label class="fld">End</label><input type="text" id="itinEnd"></div></div>
+      <div id="itinExisting" style="display:none;"></div>
+      <div class="card-sub" style="margin-top:8px;">Tick what to import. Anything else can be edited in the Wizard afterwards.</div>
+      <div id="itinList"></div>
+      <div class="fld-note" id="itinMissing"></div>
+      <div class="fld-note val-note" id="itinMsg2" style="display:none;"></div>
+      <div class="btn-row" style="margin-top:10px;"><button class="btn ghost" id="itinBack">Back</button><button class="btn primary grow" id="itinImportBtn">Import trip</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SCREEN 5: MEDIA PLAYER ================= -->
+<div class="screen" id="screenMedia">
+  <div class="panel">
+    <div class="card">
+      <div class="card-title">Wind-Shear Audio</div>
+      <div class="mp-art">🎵</div>
+      <div class="mp-meta"><div class="ttl">Track Title Placeholder</div><div class="art">Artist Name — Album</div></div>
+      <div class="mp-controls"><button class="mp-btn">⏮</button><button class="mp-btn play">▶</button><button class="mp-btn">⏭</button></div>
+      <div class="mp-note">LOCAL .MP3 — ID3 PARSING WIRED IN A LATER PASS</div>
+    </div>
+  </div>
+</div>
+
+<script src="airports.js?v=1"></script>
+<script src="hotel-brands.js?v=2"></script>
+<script src="booking-parser.js?v=1"></script>
+<script src="script.js?v=28"></script>
+
+</body>
+</html>
