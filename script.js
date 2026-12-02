@@ -1708,7 +1708,8 @@
      Needs 3 agreeing samples below 10 mph and 2 from 10 mph up (4 when the device gives no speed, because jitter then looks like speed); once moving, 2 failed samples in a row stop it. */
   function gpsMotion(m, c, fix, o) {
     let prev = m.buf.length ? m.buf[m.buf.length - 1] : null;
-    if (prev && (fix.t <= prev.t || (fix.t - prev.t) / 1000 > 8)) { m.buf = []; m.moving = false; m.fails = 0; prev = null; }
+    if (prev && fix.t <= prev.t) return { moving: m.moving, speed: m.lastSpd, heading: m.lastHdg }; /* the same fix again, or an older one: ignored (it must not clear the memory or count as a failed sample) */
+    if (prev && (fix.t - prev.t) / 1000 > 8) { m.buf = []; m.moving = false; m.fails = 0; prev = null; }
     let spd = (typeof c.speed === 'number' && isFinite(c.speed)) ? c.speed : null, hdg = (typeof c.heading === 'number' && isFinite(c.heading)) ? c.heading : null;
     if (prev) {
       const dt = (fix.t - prev.t) / 1000, d = distanceM(prev.lat, prev.lon, fix.lat, fix.lon);
