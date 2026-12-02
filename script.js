@@ -2099,18 +2099,38 @@
     const speed = w.ema < 0.15 ? 0 : w.ema;
     return { speed, heading: hdg };
   }
+  /* Between fixes the position keeps moving: the last real fix moved forward along the heading at the speed, for the seconds since it arrived (straight line, at most 8 s).
+     After 8 s with no new fix the speed reads 0 (the same state as a real stop; the motion memory is cleared), and the position stays where the estimate reached; heading and arrow hold. */
+  let driveNewAt = null, driveLastT = null, driveRecon = null;
+  const DRIVE_STALE_S = 8;
+  function driveAhead(f, hdg, m) { const b = hdg * Math.PI / 180; return { lat: f.lat + m * Math.cos(b) / 111320, lon: f.lon + m * Math.sin(b) / (111320 * Math.cos(f.lat * Math.PI / 180)), t: f.t }; }
+  function driveProject() {
+    if (!driveHold) return null;
+    if (driveRecon) return driveRecon;
+    if (driveNewAt == null || !(driveSpeed > 0.5) || driveCourse == null) return driveHold;
+    const el = Math.min(DRIVE_STALE_S, (Date.now() - driveNewAt) / 1000);
+    return driveAhead(driveHold, driveCourse, driveSpeed * el);
+  }
+  function driveTick() {
+    renderDriveStatus();
+    if (driveWalk() || !driveHold || driveNewAt == null) return;
+    if (!driveRecon && (Date.now() - driveNewAt) / 1000 >= DRIVE_STALE_S) { driveRecon = driveProject(); driveSpeed = 0; driveMotion = newMotion(); }
+    renderDrive(driveProject());
+  }
   function onDrivePos(pos) {
     const c = pos.coords, now = pos.timestamp || Date.now(), fix = { lat: c.latitude, lon: c.longitude, t: now };
     driveMessage(''); driveFixAt = Date.now(); driveDenied = false; renderDriveStatus();
     if (driveWalk()) { /* Layover: no destination, so only the speed and the heading */
       const w = walkEstimate(driveWalkState, c, fix); driveSpeed = w.speed; if (w.heading != null) driveCourse = w.heading; driveHold = fix; renderDrive(fix); return;
     }
+    if (driveLastT != null && fix.t <= driveLastT) return; /* the same fix again, or an older one: nothing changes (the light above already saw a callback) */
+    const wasRecon = driveRecon != null; driveLastT = fix.t; driveNewAt = Date.now(); driveRecon = null; /* a new fix: the estimate between fixes starts again from it */
     const r = gpsMotion(driveMotion, c, fix, { floor: FLOOR_MS });
     if (r.moving && r.speed != null) {
       driveSpeed = (driveSpeed == null || driveSpeed < 0.3 || r.speed < 0.3) ? r.speed : 0.6 * driveSpeed + 0.4 * r.speed; /* smoothed while moving */
       if (r.heading != null) driveCourse = r.heading;
       driveHold = fix;
-    } else { driveSpeed = 0; if (!driveHold) driveHold = fix; } /* stationary: reads 0, the heading, arrow and Distance stay where they were */
+    } else { driveSpeed = 0; if (!driveHold || wasRecon) driveHold = fix; } /* stationary: reads 0, the heading, arrow and Distance stay where they were (after a gap the first real fix takes over) */
     renderDrive(driveHold || fix);
   }
   function onDriveErr(e) {
@@ -2121,7 +2141,7 @@
   let driveDialBuilt = false;
   function startDrive(target) {
     if (drivePing) { driveDest = target; driveDestFull = target.name; fitDriveDest(); renderDrive(driveLastFix); return; }
-    driveDest = target; driveMotion = newMotion(); driveWalkState = newWalk(); driveHold = null; driveFixAt = null; driveDenied = false; driveSpeed = null; driveCourse = null; driveMph = currentUnits().speed !== 'kph'; driveBuiltUnit = '';
+    driveDest = target; driveMotion = newMotion(); driveWalkState = newWalk(); driveHold = null; driveNewAt = null; driveLastT = null; driveRecon = null; driveFixAt = null; driveDenied = false; driveSpeed = null; driveCourse = null; driveMph = currentUnits().speed !== 'kph'; driveBuiltUnit = '';
     if (!driveDialBuilt) { document.getElementById('driveDial').innerHTML = dialMarkup(); driveDialBuilt = true; }
     driveDestFull = target.name; fitDriveDest();
     cardGround.dataset.rel = ''; cardGround.dataset.dist = '';
@@ -2130,7 +2150,7 @@
     driveMessage('Waiting for GPS…');
     renderDriveStatus();
     const pingDrive = () => navigator.geolocation.getCurrentPosition(onDrivePos, onDriveErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 3000 });
-    pingDrive(); drivePing = setInterval(pingDrive, 1000); driveStatusTimer = setInterval(renderDriveStatus, 1000);
+    pingDrive(); drivePing = setInterval(pingDrive, 1000); driveStatusTimer = setInterval(driveTick, 1000);
   }
   /* Full screen: tap the card (not the unit pill). True browser full screen when allowed, otherwise the card fills the app window. */
   let groundTrueFs = false;
