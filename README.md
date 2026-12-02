@@ -718,7 +718,13 @@ Jon: so he does not have to remember to tap it, Distance to Home should calculat
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+### Queue 1: Ground RTT speed drops to 0 every ~3 s while driving (duplicate GPS fix)
+Not yet authorized to build. Jon, driving about 50 mph with the Ground RTT: about every 3 seconds the speed shows 0, then jumps back to 50 for a few seconds, and again. The GPS light stays green the whole time.
+- Reproduced (scratch Playwright test, mocked GPS at 50 mph heading east, one fix a second): with clean fixes the card reads 50 all the time; when every third callback hands back the same fix again (same timestamp and position), it reads `0 50 50 0 50 50 0 50 50 ...` (18 zeros in 53 readings). A stale network-style fix (no speed, 28 m accuracy, 22 m behind) does not cause it (0 zeros in 52).
+- Cause: in `gpsMotion()` (`script.js`), a fix whose timestamp is not newer than the last one (`fix.t <= prev.t`) clears the whole memory and sets "stopped", so the speed reads 0 until two new fixes agree again (about 2 to 3 s). The green light only checks that some fix arrived, so it stays on. Evidence that the phone sends such fixes: Jon's Layover screenshot in Build 99 showed `gap 0.0 s`, and his logs had repeated timestamps. Not confirmed on his phone while driving (no log from a drive).
+- Build: in `gpsMotion()`, a fix with a timestamp that is the same as or older than the last accepted one is ignored: it is not added, it does not clear the memory, it does not count as a failed sample; the card keeps the current speed and heading. The 8 s gap rule (a gap of more than 8 s clears the memory) stays. `gpsMotion()` is also used by the Airborne RTT below 10 mph, so it gets the same fix. No other change to the speed rules.
+- Verify: the same Playwright test (clean, duplicate every 3rd fix, duplicate every 2nd, a duplicate pair, out-of-order fix) reads 50 all the time; a real stop (speed 0 fixes) still reads 0 within about 3 samples; the existing `gps.js` suite and the usual suites; zero JS errors. Add the duplicate case to the `gps.js` test. Cache-bust and version bump.
+- Not checkable here: Jon's phone while driving. If it still dips after this build, a short drive log would show what the fixes look like (the Mark recorder was removed in Build 101).
 
 ## Build Planner
 
