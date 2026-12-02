@@ -725,7 +725,11 @@ Jon, driving about 50 mph on the Ground RTT: about every 3 seconds the speed sho
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+### Queue 1: Ground RTT speed reads 0 when no new GPS fix for 8 seconds
+Not yet authorized to build. Jon asked about the cutoff for stale fixes. Today on the Ground RTT, the speed number never zeroes itself when fixes stop or only repeat an old fix: the light goes yellow (3.5 s) and red (9 s), but the speed stays at the last value. The Airborne RTT already shows a dash when the light is red.
+- Build: on the Ground RTT, the card remembers when the last NEW fix was accepted (a fix with a newer timestamp; a duplicate or older fix does not count, as in Build 104). If more than 8 seconds pass with no new fix, the speed reads 0 and the motion memory is cleared (the same state as a real stop); the heading and the destination arrow hold where they were, as when parked. The check runs with the existing 1-second status timer. The next new fix starts the speed again the normal way (2 agreeing fixes from 10 mph, 3 below). The 8 seconds matches the existing gap rule in `gpsMotion()`. Driving steps only; the parked Layover card is not touched.
+- Not changed: the GPS light timing (3.5 s green, 9 s yellow, then red), the Airborne RTT, and the speed rules.
+- Verify with Playwright (mocked GPS at 50 mph, then fixes stop; then only duplicates arrive; then new fixes return): the speed reads 0 at about 8 s after the last new fix, in both cases; the heading and arrow hold; the speed returns after the new fixes; no zero at 7 s; the Build 104 duplicate cases still read 50; the usual suites; zero JS errors. Cache-bust and version bump.
 
 ## Build Planner
 
