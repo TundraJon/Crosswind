@@ -49,7 +49,12 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #5 | Wind-Shear Audio: Next must not scroll the page to the song list | v1.47 |
+
+### #5 Wind-Shear Audio: Next must not scroll the page to the song list
+Not yet authorized to build. Jon: pressing Next jumps the screen down to the file list; it should stay on the player. Cause: `mpMarkRow()` in `script.js` calls `scrollIntoView` on the playing row, which also scrolls the whole page. Fix: scroll only inside the list box (`#mpList`), and only the list, never the page. *(Added by Claude. Change before authorizing if wanted.)*
 
 ## Build Planner
 
