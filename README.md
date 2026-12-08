@@ -46,7 +46,12 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #6 | Setup: remove the old "Needs online lookup — coming soon" note under Suggest Nearest Airport | v1.49 |
+
+### #6 Setup: remove the old note under Suggest Nearest Airport
+Not yet authorized to build. Jon: remove it. The note "Needs online lookup — coming soon" under the button is out of date since Build 108. Remove that one line from `index.html` only. Cache-bust: none (no JS or CSS change). Version v1.48→v1.49.
 
 ## Build Planner
 
