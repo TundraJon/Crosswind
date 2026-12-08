@@ -8,7 +8,7 @@ Standard rules first (reusable in any project), Crosswind facts at the bottom. T
 
 ## Replies
 - Word limits (Jon is charged per word): build reply 100, suggestion 150, info asked for 200. Minimum info, no chatter between tool calls.
-- Build reply: done, "Worked? Yes/Partly/No. JS errors: N." (a real verdict and the real count from the test run, never copied text; add only failures or surprises), next step. Never tell Jon to test on a phone and never say that I can't; he knows my limits. What was not checked goes in the Log only.
+- Build reply: done, "Worked? Yes/Partly/No. Tests: N. JS errors: N." (a real verdict, the number of checks run, and the real error count from the test run, never copied text; add only failures or surprises), next step. Never tell Jon to test on a phone and never say that I can't; he knows my limits. What was not checked goes in the Log only.
 - Every reply ends with a one-line Risk note (what the change could break).
 - Short and direct, casual, no fluff. Lead with the result. No boilerplate like "pushed to main" or "say build it when ready".
 - Restate the request first when it could be read more than one way. Say exactly which reading was understood.
@@ -30,7 +30,7 @@ Standard rules first (reusable in any project), Crosswind facts at the bottom. T
 
 ## README is my memory (I keep it current)
 - Build Log: append-only, numbered; a correction is a new entry. Keep the five newest in `README.md`; older ones move, unchanged, to `BUILD_LOG_ARCHIVE.md` (search it only when needed).
-- Log entry (short): title, one line of files and functions, "Worked? Yes/Partly/No. JS errors: N." from the real run (page errors and console errors counted); say if the count was not measured. Add failures, surprises, and what was not checked. Detail lives in git history.
+- Log entry (short): title, one line of files and functions, "Worked? Yes/Partly/No. Tests: N. JS errors: N." from the real run (page errors and console errors counted); say if the count was not measured. Add failures, surprises, and what was not checked. Detail lives in git history.
 - Build Queue: one entry per item Jon can approve separately, each marked "Not yet authorized to build", with a Target version column (the app version the build will make). Use the Planner number (for example #26), no separate Q numbers. Empty state: `_Empty — nothing queued right now._`
 - Build Planner: half-formed ideas with open questions, numbered (#1, #2, ...). Promote to the Queue when settled; delete when built or dropped. Empty state: `_Empty — nothing backlogged right now._`
 - My own spec choices in a Queue entry are marked: *(Added by Claude. Change before authorizing if wanted.)*
