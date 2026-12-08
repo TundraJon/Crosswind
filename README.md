@@ -45,11 +45,22 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 | # | Item | Target version |
 |---|---|---|
 | #17 | Dashboard, Rental: Make/Model field | v1.60 |
+| #18 | Show the address for Home, Hotel and Returning Rental (Dashboard card and Ground RTT card) | v1.61 |
 
 ### #17 Dashboard, Rental: Make/Model field
 Not yet authorized to build. Jon: the Dashboard's Rental card has no place to enter the Make/Model. Today it has only Plate # and Color (`dash-plate`, `dash-color` in `script.js`). The Wizard's Rental step already has the Make/Model (Build 110), saved as `make` on the rental.
 - [ ] `script.js`: a Make/Model text box in the same card, with the same value as the Wizard's (typing in either one shows in the other). It sits on its own full-width row above Plate # and Color, so the text has room (the grid is two columns). Reuses the same pattern as Color: `.qc-inputs`, an `input` listener that sets `r.make`. *(Added by Claude. Change before authorizing if wanted.)*
 - Files: `script.js` (also `styles.css` only if the full-width row needs it; the grid already has a `.one` variant). Cache-bust `script.js` +1 (and `styles.css` +1 if edited). `APP_VERSION` v1.59→v1.60.
+
+### #18 Show the address for Home, Hotel and Returning Rental
+Not yet authorized to build. Jon: both the Dashboard card and the Ground RTT card should show the address for the returning rental, and the same for home and hotel, whenever it is available. Returning the rental is typically at the airport.
+- Today: the Dashboard cards already show "ADDRESS" for Home and Hotel; the Return Rental card shows none. The Ground RTT card's destination line shows only a name ("Home", the hotel name, "Return rental — CVG"). The Rental step has no address field.
+- [ ] `script.js`, Rental step: a new optional text field "Return Address" (saved as `retAddr` on the rental, with the saved-trip code that holds `make`). The Text Clipboard Parser and Import Itinerary fill it from the rental office address the parser already reads (`retLocation`, tidied like the hotel address), and the parser's change list compares it too.
+- [ ] The return address shown is, in this order: the Return Address; else the airport the rental returns to, as code and city ("CVG — Hebron, KY") because it is typically the airport; else nothing.
+- [ ] Dashboard: a new "ADDRESS" line on the Return Rental card.
+- [ ] Ground RTT card: a smaller second line under the destination name with the address, for Home, Hotel and Return Rental. Nothing shows when there is none. `index.html`: one new line element under `#driveDest`; `script.js`: fill it where the destination name is set; `styles.css`: its look, and it must fit portrait, landscape and full screen. The Objective step is not included. *(Added by Claude. Change before authorizing if wanted.)*
+- Files: `index.html`, `script.js`, `styles.css`. Cache-bust +1 on each. `APP_VERSION` +0.01 (v1.61 if #17 is built first).
+
 
 ## Build Planner
 
