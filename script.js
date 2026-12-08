@@ -2251,7 +2251,7 @@
   /* parsed hotel / car to the Wizard's fields (used by Import Itinerary and the Text Clipboard Parser) */
   function itinHotelObj(h) { const cb = hotelChainAndBrand(h.name); return { chain: cb.chain, brand: cb.brand, name: niceCase(h.name), address: niceCase(h.address), checkIn: h.checkIn || '', checkOut: h.checkOut || '', conf: h.conf || '' }; }
   function itinRideObj(r) { return { date: r.date || '', pickup: r.pickTime || '', dropoff: r.dropTime || '' }; }
-  function itinCarObj(c) { return { company: programMatch('rental', c.company) || c.company || '', conf: c.conf || '', pickup: c.pickDate || '', ret: c.retDate || '', pickupTime: c.pickTime || '', retTime: c.retTime || '' }; }
+  function itinCarObj(c) { return { company: programMatch('rental', c.company) || c.company || '', conf: c.conf || '', pickup: c.pickDate || '', ret: c.retDate || '', pickupTime: c.pickTime || '', retTime: c.retTime || '', ...(c.cls ? { cls: c.cls } : {}) }; }
   function itineraryFromLayout(L, keep) {
     const it = newItinerary(); it.stops = [];
     L.stops.forEach(sp => {

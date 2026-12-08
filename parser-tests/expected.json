@@ -60,7 +60,8 @@
      "2:00 PM",
      "2026-12-11",
      "6:00 PM",
-     "3057 TERMINAL DR 41048 HEBRON,OH,US"
+     "3057 TERMINAL DR 41048 HEBRON,OH,US",
+     ""
     ]
    ],
    "hotels": [
@@ -91,7 +92,8 @@
      "2:00 PM",
      "2026-12-11",
      "6:00 PM",
-     "3057 TERMINAL DR 41048 HEBRON ,OH ,US"
+     "3057 TERMINAL DR 41048 HEBRON ,OH ,US",
+     "Full-Size"
     ]
    ],
    "hotels": [],
@@ -192,7 +194,8 @@
      "3:30 PM",
      "2027-03-05",
      "11:00 AM",
-     "CVG Airport"
+     "CVG Airport",
+     "Intermediate/Midsize"
     ]
    ],
    "hotels": [],
@@ -362,7 +365,8 @@
      "2:00 PM",
      "2026-12-11",
      "6:00 PM",
-     "3057 TERMINAL DR 41048 HEBRON,OH,US"
+     "3057 TERMINAL DR 41048 HEBRON,OH,US",
+     "Full-Size"
     ]
    ],
    "hotels": [
@@ -377,6 +381,30 @@
    "warnings": [
     "The itinerary summary lists 4 flights but the detail pages have 2."
    ]
+  }
+ },
+ "national-car-type-fullsize": {
+  "note": "Redacted real National booking (Build 111): the Type line \"Fullsize,2/4 Door,Auto,Hybrid Air Con\" gives the class Full-Size.",
+  "samples": [
+   "national-car-type-fullsize"
+  ],
+  "expect": {
+   "rides": [],
+   "flights": [],
+   "cars": [
+    [
+     "National",
+     "12345678EXSEL",
+     "2027-01-04",
+     "12:00 PM",
+     "2027-01-15",
+     "5:00 PM",
+     "1 AIRPORT RD 12345 SAMPLETOWN ,KY ,US",
+     "Full-Size"
+    ]
+   ],
+   "hotels": [],
+   "warnings": []
   }
  }
 }

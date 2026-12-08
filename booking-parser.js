@@ -175,6 +175,16 @@
   /* A car block and a hotel block pasted from the agency page (and the same blocks in the PDF text) */
   const CAR_LABELS = ['Pick up', 'Drop off charge', 'Drop off', 'Rental location', 'Return location', 'Type', 'Confirmation', 'Phone', 'Rate', 'Name', 'Approx. total', 'Corporate discount', 'Frequent renter ID', 'Special requests', 'Special info.'];
   const HOTEL_LABELS = ['Check-in', 'Check-out', 'Status', 'No of rooms', 'Phone', 'Guests', 'Fax', 'Rooms', 'Name', 'Rate', 'Approx. total', 'Confirmation', 'Guarantee', 'Corporate discount', 'Frequent guest ID', 'Special info.', 'Cancellation policy', 'Remarks'];
+  /* The first word of the rental "Type" line ("Fullsize,2/4 Door,Auto,...") as one of the Wizard's Class names; '' when it is not recognised */
+  function carClassOf(type) {
+    const w = String(type || '').split(',')[0].toLowerCase().trim();
+    if (/suv/.test(w)) return /compact|small/.test(w) ? 'SUV (Compact)' : 'SUV (Standard/Full-Size)';
+    if (/^(full[\s-]?size|large)/.test(w)) return 'Full-Size';
+    if (/^(intermediate|mid[\s-]?size)/.test(w)) return 'Intermediate/Midsize';
+    if (/^(economy|compact|standard|premium|luxury)/.test(w)) return w.charAt(0).toUpperCase() + w.slice(1).split(/\s/)[0];
+    if (/^(mini)?van/.test(w) || /^minivan/.test(w)) return 'Minivan';
+    return '';
+  }
   function carBlock(t, ctx, res) {
     if (!/\bPick\s*up\b/i.test(t) || !/\bDrop\s*off\b/i.test(t)) return false;
     const s = splitLabels(t, CAR_LABELS);
@@ -182,7 +192,7 @@
     const pre = (s._pre || '').split(/\n/)[0];
     let comp = ''; RENTALS.forEach(r => { if (!comp && new RegExp('\\b' + r + '\\b', 'i').test(s._pre)) comp = r; });
     if (!parseDate(pk, ctx.today)) return false;
-    res.cars.push({ company: comp, conf: (s['confirmation'] || '').split(' ')[0], pickDate: parseDate(pk, ctx.today), pickTime: (parseTime(pk) || {}).text || '', retDate: parseDate(dr, ctx.today), retTime: (parseTime(dr) || {}).text || '', location: s['rental location'] || '', retLocation: s['return location'] || '', src: 'text', detail: true });
+    res.cars.push({ company: comp, conf: (s['confirmation'] || '').split(' ')[0], pickDate: parseDate(pk, ctx.today), pickTime: (parseTime(pk) || {}).text || '', retDate: parseDate(dr, ctx.today), retTime: (parseTime(dr) || {}).text || '', location: s['rental location'] || '', retLocation: s['return location'] || '', cls: carClassOf(s['type']), src: 'text', detail: true });
     return true;
   }
   /* Hotels: agency block, Marriott / brand emails, "Your Stay", motel emails with an "Arrival - Departure" table */

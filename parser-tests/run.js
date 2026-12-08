@@ -13,7 +13,7 @@ const ctx = () => ({ airports, today: new Date('2026-11-19T12:00:00') });
 const shape = r => ({
   rides: r.rides.map(x => [x.date, x.pickTime, x.dropTime, x.pickAddr, x.dropAddr]),
   flights: r.flights.map(f => [f.code + f.number, f.from, f.to, f.date, f.dep, f.arrDate, f.arr, f.conf || '', f.seat || '']),
-  cars: r.cars.map(c => [c.company, c.conf, c.pickDate, c.pickTime, c.retDate, c.retTime, c.location]),
+  cars: r.cars.map(c => [c.company, c.conf, c.pickDate, c.pickTime, c.retDate, c.retTime, c.location, c.cls || '']),
   hotels: r.hotels.map(h => [h.name, h.address, h.checkIn, h.checkOut, h.conf]),
   warnings: r.warnings
 });

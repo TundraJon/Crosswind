@@ -1,0 +1,29 @@
+National
+1 AIRPORT RD 12345 SAMPLETOWN ,KY ,US
+Pick up
+Mon Jan 04, 2027  Time 12:00 PM
+Drop off
+Fri Jan 15, 2027  Time 5:00 PM
+Rental location
+1 AIRPORT RD 12345 SAMPLETOWN ,KY ,US
+Return location
+1 AIRPORT RD 12345 SAMPLETOWN ,KY ,US
+Type
+Fullsize,2/4 Door,Auto,Hybrid Air Con
+Confirmation
+12345678EXSEL
+Phone
+800-555-0100
+Rate
+USD306.00/WEEK-Unlimited miles
+Name
+DOE JANE
+Approx. total
+USD753.04
+Drop off charge
+Corporate discount
+AB12345
+Frequent renter ID
+100000000
+Special requests
+Special info.

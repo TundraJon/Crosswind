@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 106: Wind-Shear Audio, a local music player (completed)
-- [x] `index.html` (Media screen), `styles.css` (`.mp-*`), `script.js` (player block: `mpAdd()`, `mpReadId3()`, `mpNext()`, `mpPrev()`, `mpBuildOrder()`). Songs from the file picker or a folder; natural-order list; MP3 title, artist, album and picture from ID3v2.2/2.3/2.4 and ID3v1; Shuffle and Repeat saved in `localStorage`; music keeps playing on other screens. Cache-bust: `script.js?v=50→51`, `styles.css?v=45→46`. Version: v1.45→v1.46.
-- Worked? Yes, 0 JS errors. Portrait and landscape screenshots looked at. Test songs made with ffmpeg (ID3v2.3 with picture, v2.4, ID3v1 only, no tag, .m4a, a broken file): all checks pass. My shuffle check failed once because the broken file is skipped; the check was wrong, not the app.
-- **Not checked:** a real phone, screen-off playback, the folder picker on Android, ID3v2.2 and UTF-16 tags (no test file), real MP3s from Jon's collection.
-
 ### Build 107: Wind-Shear Audio: Next no longer scrolls the page to the song list (completed)
 - [x] `script.js`: `mpMarkRow()` now scrolls only the list box (`#mpList`) instead of calling `scrollIntoView`. Cache-bust: `script.js?v=51→52`. Version: v1.46→v1.47.
 - Worked? Yes, 0 JS errors. Page was scrollable; four Next presses and one Previous left the page at the top, and the highlight moved.
@@ -35,18 +30,17 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - [x] `script.js`: new optional text `make` on the rental stop, in the rental step (right of Confirmation #, in the empty grid cell), the default state, and the saved-trip normalizer (same pattern as `color` and `plate`). Cache-bust `script.js?v=53→54`. Version v1.49→v1.50.
 - Worked? Yes, 0 JS errors. Field shows right of Confirmation #; the value stays after leaving the step and after a reload. Screenshot looked at.
 
+### Build 111: Rental Class read from the pasted "Type" line (completed)
+- [x] `booking-parser.js`: new `carClassOf()`, and `carBlock()` now gives each car a `cls`. `script.js`: `itinCarObj()` passes `cls` only when one was found (an unknown Type leaves Class as it was). Cache-bust `booking-parser.js?v=2→3`, `script.js?v=54→55`. Version v1.50→v1.51.
+- [x] `parser-tests/`: `run.js` now compares the class too; new redacted sample `national-car-type-fullsize` (Jon's booking, name, numbers and address changed); three old expected cars now carry their real class (Full-Size, Full-Size, Intermediate/Midsize).
+- Worked? Yes, 0 JS errors. Reproduced first: Jon's pasted booking gave Economy. Now the Rental step shows Full-Size. `node parser-tests/run.js`: 12 passed.
+- **Not checked:** other rental companies' Type wording beyond Fullsize and Midsize; an .ics car (it has no Type line).
+
 ## Build Queue
 
 | # | Item | Target version |
 |---|---|---|
-| #8 | Text Clipboard Parser and Import: read the rental "Type" line into Class | v1.51 |
 | #9 | Import Itinerary: "Text Clipboard Parser" button that reads the whole itinerary from the clipboard | v1.52 |
-
-### #8 Rental Class from the pasted "Type" line
-Not yet authorized to build. Jon pasted a National booking. The Type line said "Fullsize,2/4 Door,Auto,Hybrid Air Con", but the Wizard showed Economy. Cause (read, not changed): `carBlock()` in `booking-parser.js` never reads the "Type" label, and `itinCarObj()` in `script.js` never sets `cls`, so Class stays at its default, Economy.
-- [ ] `booking-parser.js`: read the first word of Type into a car class (Fullsize→Full-Size, Economy, Compact, Intermediate/Midsize, Standard, Premium, Luxury, SUV, Minivan). `script.js`: `itinCarObj()` passes it as `cls`. A Type that is not recognised leaves Class as it is. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] New redacted sample and expected result in `parser-tests/` (name, confirmation, phones, discount and renter IDs removed; the folder is public). Then `node parser-tests/run.js`.
-- Cache-bust `booking-parser.js?v=2→3`, `script.js?v=54→55`. Version v1.50→v1.51 (after #7; the numbers shift if built alone).
 
 ### #9 Import Itinerary: Text Clipboard Parser button
 Not yet authorized to build. Jon: he already had the whole itinerary on the clipboard; the Import Itinerary dialog should have a button that imports it directly, like the single steps do.
