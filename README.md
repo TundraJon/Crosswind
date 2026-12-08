@@ -38,7 +38,18 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #13 | Hotel parser: find the Chain and Brand from the hotel name (reverse lookup, with abbreviations) | v1.56 |
+
+### #13 Hotel parser: find the Chain and Brand from the hotel name
+Not yet authorized to build. Jon pasted "HOLIDAY INN EXP STES MADISONVILLE". The Hotel step filled the name, address, dates and confirmation, but no Chain and no Brand. He wants it to see that Holiday Inn Express is an IHG property, for every hotel the parser pulls in.
+- Cause (read, tested, not changed): `hotelChainAndBrand()` in `script.js` finds a chain only when the hotel name contains the chain's own name ("ihg", "marriott", "hilton"…). A name that holds only a brand ("Holiday Inn", "Courtyard", "Hampton") never matches, and "EXP STES" is not "Express" or "Suites" in the brand list, so the Brand stays empty too.
+- [ ] Reverse lookup in `hotelChainAndBrand()`: when the name has no chain word, look for any brand in `hotel-brands.js` as whole words in the name (longest brand first, so "Hilton Garden Inn" beats "Hilton"). A hit gives the Brand and its Chain (IHG, using the Setup program name when there is one, as today).
+- [ ] Abbreviations expanded before the lookup (not in the saved name): EXP→Express, STE and STES→Suites, plus the usual airline-booking cuts. *(Added by Claude. Change before authorizing if wanted.)* The hotel name stays as pasted.
+- [ ] Works everywhere the hotel parser is used: the Hotel step's Text Clipboard Parser and Import Itinerary.
+- Files: `script.js` only. Cache-bust `script.js` +1. Version +0.01 (v1.56).
+- **Not included:** chains and brands not already in `hotel-brands.js` (a name with an unknown brand still leaves Chain and Brand empty).
 
 ## Build Planner
 
