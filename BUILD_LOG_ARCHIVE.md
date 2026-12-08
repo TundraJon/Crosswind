@@ -741,3 +741,7 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - Worked? Yes, 0 JS errors. No address: button off with the hint. Orlando coordinates: MCO 9 mi, SFB 18, DAB 48, MLB 54, LAL 54; a tap fills the field; editing the address turns the button off. Screenshot looked at.
 - **Not checked:** the km unit, a real phone.
 - **Surprise:** the old note "Needs online lookup — coming soon" under the button is still on screen. Not touched (not asked). Queue it if you want it gone.
+
+### Build 109: Setup: old note under Suggest Nearest Airport removed (completed)
+- [x] `index.html`: removed the one `fld-note` line under `#suggestAirportBtn`. The Verify Address note stays. No JS or CSS change, so no cache-bust. Version v1.48→v1.49.
+- Worked? Yes, 0 JS errors. The button now has no sibling after it; the Verify Address note is still there.

@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 109: Setup: old note under Suggest Nearest Airport removed (completed)
-- [x] `index.html`: removed the one `fld-note` line under `#suggestAirportBtn`. The Verify Address note stays. No JS or CSS change, so no cache-bust. Version v1.48→v1.49.
-- Worked? Yes, 0 JS errors. The button now has no sibling after it; the Verify Address note is still there.
-
 ### Build 110: Trip Wizard, Rental: Make/Model field (completed)
 - [x] `script.js`: new optional text `make` on the rental stop, in the rental step (right of Confirmation #, in the empty grid cell), the default state, and the saved-trip normalizer (same pattern as `color` and `plate`). Cache-bust `script.js?v=53→54`. Version v1.49→v1.50.
 - Worked? Yes, 0 JS errors. Field shows right of Confirmation #; the value stays after leaving the step and after a reload. Screenshot looked at.
@@ -35,15 +31,15 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes, 0 JS errors. Reproduced first (the bug Jon reported: Economy on the step, Full-Size on the clipboard). Now the parser says "This will change: Class, Economy → Full-Size"; Fill sets Full-Size; a second tap says everything matches.
 - **Not checked:** the re-import change list for Class (one key added to the existing check; not run).
 
+### Build 114: Rental: Make/Model label says "(at pickup)" (completed)
+- [x] `script.js`: the label text of the Make/Model field only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54.
+- Worked? Yes, 0 JS errors. The label reads "Make/Model (at pickup)".
+
 ## Build Queue
 
 | # | Item | Target version |
 |---|---|---|
-| #11 | Rental step: Make/Model label says "(at pickup)" | v1.54 |
 | #12 | Show the app version "(v1.55)" at the top right, on the icon row | v1.55 |
-
-### #11 Rental step: Make/Model label
-Not yet authorized to build. Jon: the label should say "(at pickup)", not "(optional)", like Color and License Plate. `script.js`, the rental step: text of the `fld-opt` span on the Make/Model label only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54 (the numbers shift if built alone).
 
 ### #12 Show the app version at the top right, from one variable
 Not yet authorized to build. Jon: option 1 (a small dim "(v1.55)" at the right edge of the header, level with the Crosswind icon), with the version kept in one variable that both the header and the offline status use.

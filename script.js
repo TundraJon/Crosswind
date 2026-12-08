@@ -1078,7 +1078,7 @@
         '<div><label class="fld">Pickup Time</label>' + timeFieldHTML('wf-rental-picktime', 'e.g. 2:00 PM', r.pickupTime) + '</div>' +
         '<div><label class="fld">Return Time</label>' + timeFieldHTML('wf-rental-rettime', 'e.g. 6:00 PM', r.retTime) + '</div>' +
         '<div><label class="fld">Confirmation # <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-conf" placeholder="—" value="' + esc(r.conf) + '"></div>' +
-        '<div><label class="fld">Make/Model <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-make" placeholder="—" value="' + esc(r.make) + '"></div>' +
+        '<div><label class="fld">Make/Model <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-make" placeholder="—" value="' + esc(r.make) + '"></div>' +
         '<div><label class="fld">Color <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-color" placeholder="—" value="' + esc(r.color) + '"></div>' +
         '<div><label class="fld">License Plate <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-plate" placeholder="—" value="' + esc(r.plate) + '"></div>' +
         '</div>' + parserButtonHTML('Rental');
