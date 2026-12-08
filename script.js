@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.64';
+  const APP_VERSION = '1.65';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -1198,8 +1198,8 @@
         '<div class="suggest-list" id="wf-brand-suggest" style="display:none;"></div>' +
         '<label class="fld">Hotel Name</label><input type="text" id="wf-hotel-name" autocapitalize="words" placeholder="e.g. Lambeau Field Hilton" value="' + esc(h.name) + '">' +
         '<label class="fld">Address</label><input type="text" id="wf-hotel-address" placeholder="—" value="' + esc(h.address) + '"><div class="fld-note" id="wf-hotel-loc"></div>' +
-        '<button class="suggest-btn" id="wf-hotel-suggest" disabled title="Needs online lookup — coming soon">📍 Suggest Address</button>' +
-        '<div class="fld-note">Needs online lookup — coming soon</div>' +
+        '<button class="suggest-btn" id="wf-hotel-suggest"' + (h.name.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
+        '<div class="suggest-list" id="wf-hotel-sug" style="display:none;"></div><div class="fld-note" id="wf-hotel-sugmsg"></div>' +
         '<div class="fld-grid">' +
         '<div>' + dateFieldHTML('wf-hotel-in', 'Check-in Date', 'hIn:' + si + ':0') + '</div>' +
         '<div>' + dateFieldHTML('wf-hotel-out', 'Check-out Date', 'hOut:' + si + ':0') + '</div>' +
@@ -1213,8 +1213,8 @@
       html = '<div class="step-head">' + esc(node.label.toUpperCase()) + '</div>' +
         '<label class="fld">Place Name</label><input type="text" id="wf-dest-name" autocapitalize="words" placeholder="e.g. Hollywood Health Center" value="' + esc(d.name) + '">' +
         '<label class="fld">Address</label><input type="text" id="wf-dest-address" placeholder="—" value="' + esc(d.address) + '"><div class="fld-note" id="wf-dest-loc"></div>' +
-        '<button class="suggest-btn" id="wf-dest-suggest" disabled title="Needs online lookup — coming soon">📍 Suggest Address</button>' +
-        '<div class="fld-note">Needs online lookup — coming soon</div>' +
+        '<button class="suggest-btn" id="wf-dest-suggest"' + (d.name.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
+        '<div class="suggest-list" id="wf-dest-sug" style="display:none;"></div><div class="fld-note" id="wf-dest-sugmsg"></div>' +
         '<div class="fld-grid"><div><label class="fld">Contact Name</label><input type="text" id="wf-dest-contact" autocapitalize="words" value="' + esc(d.contact) + '"></div><div><label class="fld">Contact Phone</label><input type="text" id="wf-dest-phone" value="' + esc(formatPhone(d.phone)) + '"></div></div>' +
         parserButtonHTML('Destination');
     }
@@ -1370,7 +1370,8 @@
       const chainSel = document.getElementById('wf-hotel-chain');
       if (chainSel) chainSel.addEventListener('change', e => h.chain = e.target.value);
       const nameEl = document.getElementById('wf-hotel-name'), brandEl = document.getElementById('wf-hotel-brand');
-      nameEl.addEventListener('input', e => h.name = e.target.value);
+      nameEl.addEventListener('input', e => { h.name = e.target.value; document.getElementById('wf-hotel-suggest').disabled = !h.name.trim(); });
+      wireSuggestAddress('wf-hotel', () => h.name, rentalAirportCode(node.stopIndex), r => { h.address = r.address; h.lat = r.lat; h.lon = r.lon; });
       brandEl.addEventListener('input', e => h.brand = e.target.value);
       attachSuggest(brandEl, document.getElementById('wf-brand-suggest'), {
         find: text => brandItems(h.chain, text),
@@ -1389,7 +1390,8 @@
     }
     else if (node.type === 'destination') {
       const d = wizardState.stops[node.stopIndex].destination;
-      document.getElementById('wf-dest-name').addEventListener('input', e => { d.name = e.target.value; renderNodeTrack(); });
+      document.getElementById('wf-dest-name').addEventListener('input', e => { d.name = e.target.value; document.getElementById('wf-dest-suggest').disabled = !d.name.trim(); renderNodeTrack(); });
+      wireSuggestAddress('wf-dest', () => d.name, rentalAirportCode(node.stopIndex), r => { d.address = r.address; d.lat = r.lat; d.lon = r.lon; });
       document.getElementById('wf-dest-address').addEventListener('input', e => { d.address = e.target.value; d.lat = d.lon = null; setLocNote(document.getElementById('wf-dest-loc'), d.address.trim() ? 'pending' : ''); });
       document.getElementById('wf-dest-address').addEventListener('blur', () => locatePlace(destPlace(d)));
       setLocNote(document.getElementById('wf-dest-loc'), !d.address.trim() ? '' : (d.lat != null ? 'ok' : 'pending'));
@@ -2064,6 +2066,53 @@
 
   /* ============ PLACE LOOKUP + DRIVING COMPASS (works offline once an address is located) ============ */
   /* An address is turned into coordinates once, while online (OpenStreetMap Nominatim, address text only, one request at a time), and saved with the address. */
+  /* Suggest Address (Hotel and Objective steps): one OpenStreetMap search per tap (their rules forbid search-as-you-type), sharing the address lookup's one-a-second queue.
+     Leans toward the airport the trip lands at, else the home airport. Each answer carries its map position, so picking one saves it with no second lookup. */
+  function placeAddressLine(r) {
+    const ad = r.address || {}, street = [ad.house_number, ad.road].filter(Boolean).join(' ');
+    const city = ad.city || ad.town || ad.village || ad.hamlet || ad.county || '', st = CrosswindBooking.STATES[String(ad.state || '').toLowerCase()] || ad.state || '';
+    const line = [street, city, [st, ad.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    return street ? line : String(r.display_name || '');
+  }
+  function suggestPlaces(name, nearCode) {
+    const q = String(name).replace(/\bexp\b/gi, 'Express').replace(/\bstes?\b/gi, 'Suites').trim(), ap = airportByCode(nearCode || '') || airportByCode(airportCode(homeAirportInput.value));
+    const run = async () => {
+      const wait = geoLast + 1100 - Date.now();
+      if (wait > 0) await new Promise(res => setTimeout(res, wait));
+      geoLast = Date.now();
+      let url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q=' + encodeURIComponent(q);
+      if (ap) url += '&viewbox=' + [ap.lon - 1.5, ap.lat + 1.5, ap.lon + 1.5, ap.lat - 1.5].join(',');
+      const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!resp.ok) throw new Error('lookup failed');
+      const a = await resp.json();
+      return (Array.isArray(a) ? a : []).map(r => ({ name: r.name || '', address: placeAddressLine(r), lat: parseFloat(r.lat), lon: parseFloat(r.lon) })).filter(r => r.address && isFinite(r.lat) && isFinite(r.lon));
+    };
+    const p = geoChain.then(run, run);
+    geoChain = p.catch(() => {});
+    return p;
+  }
+  function wireSuggestAddress(prefix, getName, nearCode, apply) {
+    const btn = document.getElementById(prefix + '-suggest'), list = document.getElementById(prefix + '-sug'), msg = document.getElementById(prefix + '-sugmsg');
+    btn.addEventListener('mousedown', e => e.preventDefault());
+    btn.addEventListener('click', async () => {
+      const name = String(getName() || '').trim(); if (!name) return;
+      list.style.display = 'none'; list.innerHTML = '';
+      if (!navigator.onLine) { msg.textContent = 'Needs a connection. Try again when you are online.'; return; }
+      msg.textContent = 'Looking up…'; btn.disabled = true;
+      let found = [];
+      try { found = await suggestPlaces(name, nearCode); } catch (e) { msg.textContent = 'The lookup failed. Try again in a moment.'; btn.disabled = !String(getName() || '').trim(); return; }
+      btn.disabled = !String(getName() || '').trim();
+      if (!found.length) { msg.textContent = 'No match found. Add the city to the name and try again.'; return; }
+      msg.textContent = '';
+      found.forEach(r => {
+        const d = document.createElement('div'); d.className = 'suggest-item'; d.textContent = (r.name ? r.name + ' — ' : '') + r.address;
+        d.addEventListener('mousedown', e => e.preventDefault());
+        d.addEventListener('click', () => { apply(r); renderStepForm(); commitTrips(); });
+        list.appendChild(d);
+      });
+      list.style.display = 'block';
+    });
+  }
   let geoChain = Promise.resolve(), geoLast = 0;
   function geocodeAddress(addr) {
     const run = async () => {

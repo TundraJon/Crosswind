@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 120: Dashboard, Rental: Make/Model field (completed)
-- [x] `script.js`: a full-width Make/Model box above Plate # and Color on the Dashboard Rental card (`dash-make`), sharing `r.make` with the Wizard (same pattern as Color). `APP_VERSION` 1.59→1.60, `script.js?v=63→64`.
-- Worked? Yes. Tests: 4 (box shows; a Dashboard entry shows in the Wizard; a Wizard entry shows on the Dashboard; the version label). JS errors: 0 (page and console). Screenshot looked at.
-
 ### Build 121: Address for Home, Hotel and Returning Rental (Dashboard card and Ground RTT card) (completed)
 - [x] `script.js`: new optional `retAddr` on the rental (Wizard "Return Address" field; saved-trip code; the parser and Import Itinerary fill it from `retLocation`, tidied with `niceCase()`; the clipboard parser and the re-import check compare it). `rentalReturnAddress()`: the Return Address, else the return airport as "SDF — Louisville, KY", else nothing. The Return Rental Dashboard card gets an ADDRESS line. `dashCompassTarget()` passes an `addr` (home, hotel, rental return) that `startDrive()` shows. `index.html`: `#driveDestAddr` under `#driveDest`. `styles.css`: `.ground-addr`. `APP_VERSION` 1.60→1.61, `script.js?v=64→65`, `styles.css?v=49→50`.
 - Worked? Yes. Tests: 8 (Return Address filled from a booking; Dashboard card shows it; blank falls back to the airport; Ground card line for rental return; Home Ground line; the version label; portrait and landscape full-screen screenshots looked at). JS errors: 0 (page and console).
@@ -38,22 +34,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - **Surprise (old wording, not changed):** the empty-text message reads "Paste the place booking text for this step."
 - **Not checked:** the address lookup after Fill (needs the network); a real client's text beyond Jon's three layouts.
 
+### Build 125: Suggest Address on the Hotel and Objective steps (completed)
+- [x] `script.js`: `suggestPlaces()` (one OpenStreetMap search per tap, sharing the address lookup's one-a-second queue, leaning toward the trip's landing airport or the home airport), `placeAddressLine()`, `wireSuggestAddress()`; the two buttons are on when the name is filled; a pick fills the Address and saves the map position with no second lookup. The old "Needs online lookup" notes under those buttons are gone. `APP_VERSION` 1.64→1.65, `script.js?v=68→69`.
+- Worked? Yes. Tests: 13 (a stand-in answer, not the live service: button on and off, 2 suggestions, EXP and STES spelled out in the query with a viewbox, pick fills the address and shows Located, no second lookup, no result, failure, empty name, Objective pick, version label). JS errors: 0 page errors; 1 console line is the deliberate 500 in the failure test. Screenshot looked at.
+- **Not checked:** the live OpenStreetMap search (this machine cannot reach it): whether it knows the hotel, and the real address format it returns.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #22 | Suggest Address on the Hotel and Objective steps (free OpenStreetMap lookup) | v1.65 |
-
-### #22 Suggest Address (Hotel and Objective steps)
-Not yet authorized to build. Jon: turn on the "📍 Suggest Address" buttons on the Hotel step and the Objective step (both disabled today, "Needs online lookup").
-- Service: OpenStreetMap's free search (Nominatim), the same one the app already uses to find the map position of an address. No key, no account. A tap is one search (their rules forbid search-as-you-type, so there is none).
-- [ ] `script.js`: tap the button with a hotel name (or place name) in the field: up to 5 matching places listed with their address; tap one and it fills the Address field. The result already carries its map position, so it is saved at once and no second lookup is needed (Fill clears and looks up again today). Reuses the suggestion-list look (`.suggest-list`, `.suggest-item`) and the existing lookup queue (`geocodeAddress()` rules: one search a second).
-- [ ] The search uses the name as typed, with the common cuts spelled out first ("EXP" → Express, "STES" → Suites), and leans toward where the trip is (the airport the trip lands at; the home airport if none). *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] The button is off while the name field is empty. Offline or no result: a short message under the button, nothing changes.
-- [ ] The old "Needs online lookup — coming soon" note under each button is removed. The Verify Address (USPS) button in Setup is not part of this.
-- Files: `script.js`. Cache-bust +1. `APP_VERSION` +0.01 (v1.65).
-- **Privacy:** the typed hotel or place name is sent to OpenStreetMap when the button is tapped (the app already sends addresses the same way).
-- **Cannot be checked here:** the live service (this test machine cannot reach it). I would test with a stand-in answer; the real search is untested until Jon uses it.
+_Empty — nothing queued right now._
 
 ## Build Planner
 

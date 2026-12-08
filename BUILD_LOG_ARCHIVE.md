@@ -798,3 +798,7 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - [x] `script.js` (`loyRender()`): a class on the description line by state. `styles.css`: `.restore-row small.bad` (red); "Already there" reuses the existing `small.warn` (amber). Plain "New" is unchanged. `APP_VERSION` 1.58→1.59, `script.js?v=62→63`, `styles.css?v=48→49`.
 - Worked? Yes. Tests: 4 (the colors read from the page: already there amber, changed number red, New grey; the KTN row New). JS errors: 0 (page and console). Screenshot looked at.
 - **Not checked:** a changed KTN row in red (same code path as the changed hotel row).
+
+### Build 120: Dashboard, Rental: Make/Model field (completed)
+- [x] `script.js`: a full-width Make/Model box above Plate # and Color on the Dashboard Rental card (`dash-make`), sharing `r.make` with the Wizard (same pattern as Color). `APP_VERSION` 1.59→1.60, `script.js?v=63→64`.
+- Worked? Yes. Tests: 4 (box shows; a Dashboard entry shows in the Wizard; a Wizard entry shows on the Dashboard; the version label). JS errors: 0 (page and console). Screenshot looked at.
