@@ -1,0 +1,15 @@
+Itinerary summary
+ 	From / To	Flight / Provider	Departure / Arrival	 
+Flight	Mon Jan 04, 2027
+Orlando(MCO) - Standiford Field, Louisville, KY(SDF)	Southwest Airlines WN1662	9:05 AM-
+11:30 AM	Check in
+Car	Mon Jan 04, 2027-
+Fri Jan 15, 2027
+600 TERMINAL DR STE 8 40209 LOUISVILLE,KY,US	National	12:00 PM-
+5:00 PM	 
+Hotel	Mon Jan 04, 2027-
+Fri Jan 15, 2027	Holiday Inn
+HOLIDAY INN EXP STES MADISONVILLE	 	 
+Flight	Fri Jan 15, 2027
+Standiford Field, Louisville, KY(SDF) - Orlando(MCO)	Southwest Airlines WN1918	5:30 PM-
+7:45 PM	Check in

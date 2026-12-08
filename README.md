@@ -11,12 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 111: Rental Class read from the pasted "Type" line (completed)
-- [x] `booking-parser.js`: new `carClassOf()`, and `carBlock()` now gives each car a `cls`. `script.js`: `itinCarObj()` passes `cls` only when one was found (an unknown Type leaves Class as it was). Cache-bust `booking-parser.js?v=2→3`, `script.js?v=54→55`. Version v1.50→v1.51.
-- [x] `parser-tests/`: `run.js` now compares the class too; new redacted sample `national-car-type-fullsize` (Jon's booking, name, numbers and address changed); three old expected cars now carry their real class (Full-Size, Full-Size, Intermediate/Midsize).
-- Worked? Yes, 0 JS errors. Reproduced first: Jon's pasted booking gave Economy. Now the Rental step shows Full-Size. `node parser-tests/run.js`: 12 passed.
-- **Not checked:** other rental companies' Type wording beyond Fullsize and Midsize; an .ics car (it has no Type line).
-
 ### Build 112: Import Itinerary: Text Clipboard Parser button (completed)
 - [x] `index.html`: button `#itinClip` in the Import Itinerary dialog, above "Or paste text". `script.js`: its handler reads the clipboard (same try/catch as `startClipParser()`), fills `#itinPaste`, and calls `readItinerary()`. Cache-bust `script.js?v=55→56`. Version v1.51→v1.52.
 - Worked? Yes, 0 JS errors. Empty clipboard: "Nothing could be read from the clipboard. Paste the text here." Jon's National booking on the clipboard: one tap shows the preview "Rental car — National"; Import trip; the Rental step shows Full-Size.
@@ -36,21 +30,16 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes, 0 JS errors. Header shows "(v1.55)" at the top right at phone and wide widths (screenshot looked at); the offline status reads "…, version v1.55".
 - **Not checked:** the offline status after a real app update on a phone.
 
+### Build 116: Hotel parser finds the Chain and Brand from the hotel name (completed)
+- [x] `script.js`: `hotelChainAndBrand()` expands EXP and STE/STES for the lookup only, and when the name has no chain word it looks up the brand (whole words, longest first) and takes that brand's chain. `parser-tests/`: new sample `itinerary-summary-flights-car-hotel` (no personal data). `APP_VERSION` 1.55→1.56, `script.js?v=59→60`.
+- Worked? Yes. Tests: 20 (7 hotel names through the Hotel step parser, 13 parser tests). JS errors: 0 (page errors counted; console errors not).
+- Results: Holiday Inn Exp Stes → IHG / Holiday Inn Express; Hampton → Hilton / Hampton; Hilton Garden Inn; Courtyard → Marriott; Holiday Inn → IHG; "Joes Motel" → nothing, as it should.
+- **Surprise (old behaviour, not changed):** "Tru by Hilton" gives the brand "Hilton", not "Tru", because the chain word is found first. 
+- **Not checked:** Import Itinerary with the summary (same function); the version label after the bump.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #13 | Hotel parser: find the Chain and Brand from the hotel name (reverse lookup, with abbreviations) | v1.56 |
-
-### #13 Hotel parser: find the Chain and Brand from the hotel name
-Not yet authorized to build. Jon pasted "HOLIDAY INN EXP STES MADISONVILLE". The Hotel step filled the name, address, dates and confirmation, but no Chain and no Brand. He wants it to see that Holiday Inn Express is an IHG property, for every hotel the parser pulls in.
-- Cause (read, tested, not changed): `hotelChainAndBrand()` in `script.js` finds a chain only when the hotel name contains the chain's own name ("ihg", "marriott", "hilton"…). A name that holds only a brand ("Holiday Inn", "Courtyard", "Hampton") never matches, and "EXP STES" is not "Express" or "Suites" in the brand list, so the Brand stays empty too.
-- [ ] Reverse lookup in `hotelChainAndBrand()`: when the name has no chain word, look for any brand in `hotel-brands.js` as whole words in the name (longest brand first, so "Hilton Garden Inn" beats "Hilton"). A hit gives the Brand and its Chain (IHG, using the Setup program name when there is one, as today).
-- [ ] Abbreviations expanded before the lookup (not in the saved name): EXP→Express, STE and STES→Suites, plus the usual airline-booking cuts. *(Added by Claude. Change before authorizing if wanted.)* The hotel name stays as pasted.
-- [ ] Works everywhere the hotel parser is used: the Hotel step's Text Clipboard Parser and Import Itinerary.
-- [ ] Jon's second paste, an "Itinerary summary" (two Southwest flights, the National car, the hotel row), becomes a sample and expected result in `parser-tests/` (no personal data in it). The parser already reads it correctly; the test guards the format. `node parser-tests/run.js` after.
-- Files: `script.js`, plus `parser-tests/` (sample and expected). Cache-bust `script.js` +1. Version +0.01 (v1.56).
-- **Not included:** chains and brands not already in `hotel-brands.js` (a name with an unknown brand still leaves Chain and Brand empty).
+_Empty — nothing queued right now._
 
 ## Build Planner
 

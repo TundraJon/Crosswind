@@ -749,3 +749,9 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 ### Build 110: Trip Wizard, Rental: Make/Model field (completed)
 - [x] `script.js`: new optional text `make` on the rental stop, in the rental step (right of Confirmation #, in the empty grid cell), the default state, and the saved-trip normalizer (same pattern as `color` and `plate`). Cache-bust `script.js?v=53→54`. Version v1.49→v1.50.
 - Worked? Yes, 0 JS errors. Field shows right of Confirmation #; the value stays after leaving the step and after a reload. Screenshot looked at.
+
+### Build 111: Rental Class read from the pasted "Type" line (completed)
+- [x] `booking-parser.js`: new `carClassOf()`, and `carBlock()` now gives each car a `cls`. `script.js`: `itinCarObj()` passes `cls` only when one was found (an unknown Type leaves Class as it was). Cache-bust `booking-parser.js?v=2→3`, `script.js?v=54→55`. Version v1.50→v1.51.
+- [x] `parser-tests/`: `run.js` now compares the class too; new redacted sample `national-car-type-fullsize` (Jon's booking, name, numbers and address changed); three old expected cars now carry their real class (Full-Size, Full-Size, Intermediate/Midsize).
+- Worked? Yes, 0 JS errors. Reproduced first: Jon's pasted booking gave Economy. Now the Rental step shows Full-Size. `node parser-tests/run.js`: 12 passed.
+- **Not checked:** other rental companies' Type wording beyond Fullsize and Midsize; an .ics car (it has no Type line).

@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.55';
+  const APP_VERSION = '1.56';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2242,11 +2242,17 @@
     const p = programs.find(x => x.type === type && x.name.toLowerCase().indexOf(w) >= 0); return p ? p.name : '';
   }
   function hotelChainAndBrand(name) {
-    const n = String(name || '').toLowerCase(); const hit = hotelBrandData.find(x => x.match.some(k => n.indexOf(k) >= 0));
+    /* Booking text cuts words ("HOLIDAY INN EXP STES"): expand them for the lookup only; the saved hotel name stays as pasted */
+    const n = String(name || '').toLowerCase().replace(/\bexp\b/g, 'express').replace(/\bstes?\b/g, 'suites');
+    const inName = b => new RegExp('(^|[^a-z0-9])' + b.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(n);
+    let hit = hotelBrandData.find(x => x.match.some(k => n.indexOf(k) >= 0)), brand = '';
+    if (!hit) { /* no chain word in the name: look for a brand (whole words, longest first) and take its chain */
+      hotelBrandData.forEach(x => x.brands.forEach(b => { if (b.length > brand.length && inName(b)) { brand = b; hit = x; } }));
+    }
     if (!hit) return { chain: '', brand: '' };
     const prog = programs.find(x => x.type === 'hotel' && hit.match.some(k => x.name.toLowerCase().indexOf(k) >= 0));
     const major = majorHotelChains.find(m => m.match.some(k => hit.match.indexOf(k) >= 0));
-    const brand = hit.brands.slice().sort((a, b) => b.length - a.length).find(b => n.indexOf(b.toLowerCase()) >= 0) || '';
+    brand = brand || hit.brands.slice().sort((a, b) => b.length - a.length).find(b => n.indexOf(b.toLowerCase()) >= 0) || '';
     return { chain: prog ? prog.name : (major ? major.name : ''), brand };
   }
   function itinFlightObj(f) {

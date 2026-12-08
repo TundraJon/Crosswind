@@ -406,5 +406,60 @@
    "hotels": [],
    "warnings": []
   }
+ },
+ "itinerary-summary-flights-car-hotel": {
+  "note": "Itinerary summary table (Build 116): two Southwest flights, the National car, the hotel row. Nothing personal in it.",
+  "samples": [
+   "itinerary-summary-flights-car-hotel"
+  ],
+  "expect": {
+   "rides": [],
+   "flights": [
+    [
+     "WN1662",
+     "MCO",
+     "SDF",
+     "2027-01-04",
+     "9:05 AM",
+     "2027-01-04",
+     "11:30 AM",
+     "",
+     ""
+    ],
+    [
+     "WN1918",
+     "SDF",
+     "MCO",
+     "2027-01-15",
+     "5:30 PM",
+     "2027-01-15",
+     "7:45 PM",
+     "",
+     ""
+    ]
+   ],
+   "cars": [
+    [
+     "National",
+     "",
+     "2027-01-04",
+     "12:00 PM",
+     "2027-01-15",
+     "5:00 PM",
+     "600 TERMINAL DR STE 8 40209 LOUISVILLE,KY,US",
+     ""
+    ]
+   ],
+   "hotels": [
+    [
+     "HOLIDAY INN EXP STES MADISONVILLE",
+     "",
+     "2027-01-04",
+     "2027-01-15",
+     ""
+    ]
+   ],
+   "warnings": []
+  }
  }
 }
