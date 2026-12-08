@@ -41,7 +41,18 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #23 | Suggest Address works from the Address field: check it, flag not found or several found | v1.66 |
+
+### #23 Suggest Address uses the Address field, and the address is checked automatically
+Not yet authorized to build. Jon: Suggest Address (Build 125) searches by name and found hotels in other states. He wants it to use only the Address field, to validate the address the way Home already does: check it automatically, flag "not found" or "several found", and when the button is pressed give a list or ask for a fix.
+- [ ] `script.js`: the button is on when the Address field has text and off when it is empty (the name is no longer used). The old name search and its spelled-out "EXP/STES" are removed.
+- [ ] Tap: one search of the address text (OpenStreetMap, up to 5 answers). **Several or one:** a list of the full, clean addresses; a pick replaces the Address and saves its map position. **None:** the message "Not found. Fix the address (add the city, state and zip) and try again." and the Address note shows "Address not found — adjust it". The search leans toward the trip's landing airport only when the address has no zip. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] Automatic check, when the Address field is left and after the parser or a pick fills it (the same moment Home is checked today, `locatePlace()`): not found shows "Address not found — adjust it" (as now); **several places match** shows a new note, "Several places match — tap Suggest Address to choose", and no map position is saved until one is chosen; one match is located as now. "Several" means answers more than 1 km apart, so the same building listed twice does not count. *(The 1 km rule is Claude's.)*
+- [ ] Applies to the Hotel and Objective steps. Home keeps today's behaviour (the first match is used).
+- Files: `script.js` (`geocodeAddress()` asks for 5 answers and tells `locatePlace()` whether they are far apart; the Suggest Address code is changed). Cache-bust +1. `APP_VERSION` +0.01 (v1.66).
+- **Cannot be checked here:** the live OpenStreetMap answers (a stand-in answer is used in the test).
 
 ## Build Planner
 
