@@ -11,13 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 117: Loyalty programs: paste them all, the app sorts them (completed)
-- [x] `script.js`: `loyGuess()`, `loyParse()`, `loyState()`, `loyRender()`, the Add handler; button "📋 Text Clipboard Parser" on the Loyalty Programs card; `index.html`: the `#loyClipModal` window; `booking-parser.js`: exposes `RENTALS`. Sorting uses the airline names (`CARRIERS`), `RENTALS` and the hotel brand data. A TSA line goes to the KTN field. Cache-bust `booking-parser.js?v=3→4`, `script.js?v=60→61`. `APP_VERSION` 1.56→1.57.
-- Worked? Yes. Tests: 31 (15 sorting, save, replace and skip checks; 3 all-in-one paste checks with the version label; 13 parser tests). JS errors: 0 (page and console errors counted).
-- Found and fixed while testing: the Add count did not update when a row was unticked; the picker for an unknown name sat inside a label of a disabled box (now a plain row). Screenshot looked at.
-- **Differs from the Queue wording:** a heading line is recognised only for the words Airlines, Car rentals (and Rentals), Hotels, Lodging, not any line without a number. A line with no tab splits at the last word that holds a digit.
-- **Not checked:** a real phone's clipboard prompt; other airline or hotel names beyond Jon's lists.
-
 ### Build 118: Tappable text no longer starts text selection (completed)
 - [x] `styles.css`: one rule (`user-select: none`, `-webkit-touch-callout: none`) on the tappable non-button elements: chips, Wizard nodes, project, suggestion, pick, calendar-day, airline and legend rows, and a few small tap targets. `APP_VERSION` 1.57→1.58, `script.js?v=61→62`, `styles.css?v=47→48`.
 - Worked? Partly. Tests: 5. JS errors: 0 (page and console). The rule is applied: chips and Wizard nodes read `none`; the address field and card text still read `auto`, so they can still be selected and copied.
@@ -37,17 +30,15 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 8 (Return Address filled from a booking; Dashboard card shows it; blank falls back to the airport; Ground card line for rental return; Home Ground line; the version label; portrait and landscape full-screen screenshots looked at). JS errors: 0 (page and console).
 - **Not checked:** the Hotel on the Ground card (it needs a geocoded hotel; same code as Home); Copy Address for the rental return (not changed); the Objective step (not included).
 
+### Build 122: Suggest Nearest Airport stays open on the first tap (completed)
+- [x] `script.js`: the button's `mousedown` is cancelled so pressing it does not take focus from the Home Airport field (no blur, so the field's 150 ms close timer never starts). `APP_VERSION` 1.61→1.62, `script.js?v=65→66`.
+- Worked? Yes. Tests: 4 (touch taps: the first tap with the field focused keeps 5 rows open; picking a row fills the field; the first tap with the field not focused opens it; typing still shows the normal suggestions). JS errors: 0 (page and console). Reproduced first (0 rows on the first tap).
+- **Surprise:** my first try also cancelled `touchstart`, which broke the tap on touch (it cancels the click). Caught by the touch test; removed.
+- **Not checked:** a real phone.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #19 | Suggest Nearest Airport: the list must stay open on the first tap | v1.62 |
-
-### #19 Suggest Nearest Airport closes on the first tap
-Not yet authorized to build. Jon: the first tap on "Suggest Nearest Airport" always closes the list at once; a second tap opens it. Reproduced here: with the Home Airport field focused, the first tap shows 0 rows; the second shows 5.
-- Cause: tapping the button takes focus from the Home Airport field. That "blur" starts a 150 ms timer (in `attachSuggest()`, so the suggestion list closes after you leave the field). The list is shown by the tap, then the timer closes it. On the second tap the field is no longer focused, so no timer runs.
-- [ ] `script.js`: the button keeps the field's focus from being taken on press (`mousedown` and `touchstart` `preventDefault`, the same trick the suggestion rows already use), so no blur and no timer. *(Added by Claude. Change before authorizing if wanted.)*
-- Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.61→v1.62.
+_Empty — nothing queued right now._
 
 ## Build Planner
 

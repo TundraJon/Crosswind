@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.61';
+  const APP_VERSION = '1.62';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -383,6 +383,8 @@
     nearBtn.disabled = !ok; nearBtn.title = ok ? '' : 'Save a home address first';
     if (!ok) { nearList.style.display = 'none'; nearList.innerHTML = ''; }
   }
+  /* pressing the button must not take focus from the Home Airport field: that blur starts the list's 150 ms close timer, which then closed the list this tap opened */
+  nearBtn.addEventListener('mousedown', e => e.preventDefault()); /* mousedown only: cancelling touchstart would also cancel the tap's click */
   nearBtn.addEventListener('click', () => {
     if (homeLat == null || homeLon == null) return;
     const km = currentUnits().dist === 'km';
