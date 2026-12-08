@@ -11,13 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 104: Ground RTT speed no longer drops to 0 on a duplicate GPS fix (completed)
-Jon, driving about 50 mph on the Ground RTT: about every 3 seconds the speed showed 0 and then jumped back to 50, while the GPS light stayed green. Reproduced first in a scratch Playwright test (mocked GPS, 50 mph east, one fix a second): clean fixes read 50 all the time; with every third callback handing back the same fix again, the card read `0 50 50 0 50 50 ...` (18 zeros in 53 readings); a stale network-style fix did not cause it. Cause: `gpsMotion()` cleared its whole memory and set "stopped" whenever a fix had the same timestamp as the last one.
-- [x] `script.js`, `gpsMotion()`: a fix whose timestamp is the same as or older than the last accepted one is ignored: not added, memory not cleared, not counted as a failed sample; it returns the current speed and heading. The 8 s gap rule is unchanged. The Airborne RTT shares `gpsMotion()` (below 10 mph), so it gets the same fix. No other change to the speed rules.
-- [x] Cache-bust bumped: `script.js?v=48→49`. Version: v1.43→v1.44.
-- **Verification:** the same test, now with the fix: clean 50 mph: 0 zeros; every 3rd fix a duplicate: 0 zeros (was 18); every 2nd fix a duplicate: 0; the same fix three times in a row then a new one: 0; an older fix (earlier time and position) every 3rd: 0; a stale network fix every 3rd: 0; a real stop (speed 0 fixes after 50 mph) reads 0 at the first sample and stays 0. Regression: verify19 (46), gps (13), hd (18), air (30), air_ui (40), clip2 (27), off2 (30), `node parser-tests/run.js` (11), zero JS errors. I did not add the duplicate case to the `gps.js` suite (a scratch file); the new test is the scratch file `mph50.js`.
-- **Not checked:** Jon's phone while driving. The cause is proven in the mock, but not confirmed against a log from a real drive. If the dips continue, a short drive log would show what the fixes look like.
-
 ### Build 105: Ground RTT zeroes the speed after 8 s with no new fix, and keeps the position moving between fixes (completed)
 Queue 1 and Queue 2, built together (they touch the same code). Jon asked what the cutoff for stale fixes is: the Ground speed never zeroed itself when fixes stopped or only repeated an old fix. He also wanted the position to keep moving at the same speed and heading while fixes are missing, so a house beside the road slides past about as it really does.
 - [x] `script.js`, `onDrivePos()`: a fix with a timestamp that is the same as or older than the last accepted one is dropped before anything is touched (so an older fix can no longer move `driveHold` backwards; the light still sees the callback). A new fix records when it arrived (`driveNewAt`) and ends any held estimate (`driveRecon`); after a gap, the first real fix takes over the position at once (it did not before: a car "not yet moving" kept showing the position from before the gap).
@@ -44,14 +37,13 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - **Not checked:** the km unit, a real phone.
 - **Surprise:** the old note "Needs online lookup — coming soon" under the button is still on screen. Not touched (not asked). Queue it if you want it gone.
 
+### Build 109: Setup: old note under Suggest Nearest Airport removed (completed)
+- [x] `index.html`: removed the one `fld-note` line under `#suggestAirportBtn`. The Verify Address note stays. No JS or CSS change, so no cache-bust. Version v1.48→v1.49.
+- Worked? Yes, 0 JS errors. The button now has no sibling after it; the Verify Address note is still there.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #6 | Setup: remove the old "Needs online lookup — coming soon" note under Suggest Nearest Airport | v1.49 |
-
-### #6 Setup: remove the old note under Suggest Nearest Airport
-Not yet authorized to build. Jon: remove it. The note "Needs online lookup — coming soon" under the button is out of date since Build 108. Remove that one line from `index.html` only. Cache-bust: none (no JS or CSS change). Version v1.48→v1.49.
+_Empty — nothing queued right now._
 
 ## Build Planner
 
