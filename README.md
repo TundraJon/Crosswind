@@ -38,7 +38,20 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #21 | Objective step: Text Clipboard Parser (clinic details, Maps listing, Maps result list) | v1.64 |
+
+### #21 Objective step: Text Clipboard Parser
+Not yet authorized to build. Jon: add the clipboard parser to the Objective step (the button is switched off today). He sent three real layouts of a clinic: (1) a "demographics" note (heading, place name, address, phone, "Name, office manager - point of contact", staff count, parking note); (2) a Google Maps listing (name, rating and category line, address, hours, phone); (3) three Maps search results, each one run together on one line with no spaces between the name, the address, the hours and the phone ("…Kentucky1497 Nashville St, RussellvilleOpen · Closes 6:30 PM · (270) 726-9568"), the second with a rating in the middle.
+- [ ] `booking-parser.js`: a new kind of result, `places` (name, address, contact, phone), like `rides` and `cars`. `script.js`: the Objective step's parser button turns on and uses the same flow as the other steps (read the clipboard, preview what changes, Fill; several found: "Several were found. Pick the one for this step.").
+- [ ] Fields filled: Place Name, Address, Contact Name, Contact Phone. The preview compares all four. Fill clears the saved map position of the address, as typing a new address does, so the position is looked up again.
+- [ ] How each part is found: the address is the part that starts with a street number and a street word (St, Ave, Blvd, Dr, Rd, Hwy…) and runs to the zip, or to the city when there is no zip; the phone is a 10-digit number in any of the usual shapes; the name is the closest line above the address that is not a rating, category or hours line (so the "Clinic demographics" heading is skipped), or, in the run-together results, the text before the street number ("Kentucky" and "1497" are split where letters meet the number); "Open", "Closed", "Opens" and "Closes" hours are cut off the address. A line like "Name, office manager - point of contact" gives the contact name. *(These rules are Claude's. Change before authorizing if wanted.)*
+- [ ] Each run-together result in layout 3 is one candidate, so three results show a pick list of "name, address".
+- [ ] `parser-tests/`: redacted samples of all three layouts (invented clinic, street, city, phone and contact; the folder is public, so no real client place), with expected results; `node parser-tests/run.js` after. The Planner note "Destination parser button (leave disabled)" is updated.
+- **Not used:** staff count, parking notes, hours, rating (the Objective step has nowhere to keep them).
+- **Risk to know:** an address with no state (layout 3 gives "Russellville") may look up the wrong city; Jon can add the state by hand.
+- Files: `booking-parser.js`, `script.js` (and `index.html` if the disabled button text is there). Cache-bust +1 on each file edited. `APP_VERSION` +0.01 (v1.64).
 
 ## Build Planner
 
@@ -72,7 +85,7 @@ Audit only; nothing here is decided. "Real" = works; "Cosmetic" = looks finished
   - Two ways to avoid typing the flight number: (1) pasting the Concur or airline email text: built as Import Itinerary (Build 58); (2) a route lookup from airline + date + from-airport + to-airport (the airport table in `airports.js` helps), listing candidate flights to pick from, then filling the number, gate, and times (needs internet and an API key). Only (2) is open.
   - Recommendation: route lookup for gates and live times. The app is a static site, so an API key cannot be hidden; each user would enter their own key in Setup (or a small backend proxy is needed). Provider free-tier limits are unchecked.
 - USPS/CASS address validation, reused for Hotel/Destination addresses. (The nearest-airports suggestion is built, Build 108.)
-- Text Clipboard Parser for Flight, Rental, and Hotel steps is built (Build 91). Uber is built too (Build 92). Still open: the Destination parser button (Jon: leave disabled; no matching text format yet) and the generic fallback for booking layouts the parser does not recognise (Build 58 limit).
+- Text Clipboard Parser for Flight, Rental, and Hotel steps is built (Build 91). Uber is built too (Build 92). Still open: the Destination parser button (queued as #21) and the generic fallback for booking layouts the parser does not recognise (Build 58 limit).
 - WhatsApp Report (content and layout not designed; Markdown to clipboard).
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today only `crosswindLastRequest` and `crosswindFavorites` use localStorage.
 - Compass and cockpit telemetry are live from GPS (Builds 54, 57; haversine distance done). Still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
