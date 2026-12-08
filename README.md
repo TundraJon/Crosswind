@@ -41,20 +41,19 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 | # | Item | Target version |
 |---|---|---|
-| #14 | Loyalty programs: Text Clipboard Parser (airline, hotel, rental) to load many at once | v1.57 |
+| #14 | Loyalty programs: paste them all in one shot, the app sorts them (airline, rental, hotel, TSA) | v1.57 |
 
-### #14 Loyalty programs: Text Clipboard Parser
-Not yet authorized to build. Jon: a faster way to load loyalty programs, with a Text Clipboard Parser for each kind (airline, hotel, rental). His airline example is a list, one program per line: the name, a tab, the member number (Alaska Airlines, American Airlines, Delta, Frontier, Jet Blue, Southwest, Spirit, United). A program today is `{ type, name, id }`.
-- [ ] `index.html`, `script.js`: one "Text Clipboard Parser" button in the Add Loyalty Program window, which already has the Airline / Rental / Hotel buttons. It loads the kind that is selected, so one button serves all three. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] Tap: reads the clipboard (same try/catch as the other parsers), or shows a paste box if it cannot. Each line becomes a name and a number. The split is at the tab; if there is no tab, at the last space, colon, or dash. A line with only a name is added with no number. Blank lines are skipped.
-- [ ] A preview list before anything is saved, one row per line with a tick box: **New** (ticked), **Number changes** old → new for a name that already exists (ticked), **Already there** with the same number (not ticked). Names are compared ignoring case and spaces, so "Jet Blue" finds an existing "JetBlue". Button: "Add N programs". *(The tick defaults are Claude's choice.)*
-- [ ] A TSA line (a name with "TSA", "Known Traveler" or "Known Traveller" or "PreCheck") in any of the three kinds is not added as a program. Its number goes to the KTN field in the TSA PreCheck card (`ktnInput`). In the preview it is a row "KTN (TSA PreCheck)" with the same states: New, Number changes old → new, Already there. Jon's example line: "TSA Known Traveller" and a number. Saved with the profile, not shown in the program list.
-- [ ] Every preview row says where it goes ("Airline programs", "Hotel programs", "Rental programs" or "KTN field"). Any row that would replace something shows the old and the new value, and its tick box lets Jon skip the replacement. Nothing is replaced unless its box is ticked, so a wrong guess (a name that only looks like TSA) is Jon's to untick.
-- [ ] Names are saved as typed in the list. Saves with `saveProfile()` and refreshes the list. Works offline.
-- Jon's rental example has the same shape (AAA, Avis, Enterprise, National, with a space after "National"). Extra spaces around a name or number are trimmed. AAA loads as a rental program like the others, so it shows in the Rental step's Company list. Jon's hotel example is the same again (Best Western, Hilton, Hyatt, Marriott, Radisson, Wyndham). All three examples become test cases, with made-up numbers.
-- Test with made-up numbers only (the real numbers are never put in the repo).
-- Files: `index.html`, `script.js`, maybe `styles.css`. Cache-bust +1 on each file edited. Version +0.01 (v1.57).
-- **Not included:** hotel or rental names that are tidied or matched to a master list; importing from a file.
+### #14 Loyalty programs: paste them all, the app sorts them
+Not yet authorized to build. Jon: a faster way to load loyalty programs; he can paste all of them in one shot (airline, rental and hotel lists, and a TSA line) and the app works out where each goes. A program today is `{ type, name, id }`. His examples are lists, one program per line: a name, a tab, a number (airlines: Alaska Airlines, American Airlines, Delta, Frontier, Jet Blue, Southwest, Spirit, United; rentals: AAA, Avis, Enterprise, National; hotels: Best Western, Hilton, Hyatt, Marriott, Radisson, Wyndham; plus "TSA Known Traveller").
+- [ ] `index.html`, `script.js`: one "Text Clipboard Parser" button on the Setup Loyalty Programs card, next to "+ Add Program". It reads the clipboard (same try/catch as the other parsers), or shows a paste box if it cannot. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] Each line becomes a name and a number: split at the tab; with no tab, at the last space, colon, or dash. A name with no number is added with no number. Extra spaces and blank lines are dropped.
+- [ ] Sorting, by name, against lists the app already has: the airline names (`CrosswindBooking.CARRIERS`, which needs to be exposed more fully, plus the longer names such as Alaska Airlines), the rental companies (`RENTALS` in `booking-parser.js`, exposed the same way), and the hotel chains and brands (`hotel-brands.js`). A name with "TSA", "Known Traveler", "Known Traveller" or "PreCheck" goes to the KTN field (`ktnInput`), not to the programs. A heading line in the paste (a line with no number, like "Airlines", "Car rentals", "Hotels") sets the kind for the lines under it, and wins over a guess.
+- [ ] A name that cannot be sorted (for example AAA, or a spelling the lists do not know) shows an Airline / Rental / Hotel picker; its box is not ticked until Jon picks one.
+- [ ] The preview, before anything is saved: grouped by where each row goes (Airline programs, Rental programs, Hotel programs, KTN field). Each row has a tick box and a state: **New** (ticked), **Number changes** old → new for a name that already exists (shows both values; ticked, and the tick lets Jon skip the replacement), **Already there** with the same number (not ticked). Names are compared ignoring case and spaces, so "Jet Blue" finds an existing "JetBlue". Nothing is replaced unless its box is ticked. Button: "Add N". Names are saved as typed in the list.
+- [ ] Saves with `saveProfile()` and refreshes the lists. Works offline.
+- Test with made-up numbers only (the real numbers are never put in the repo). Jon's four lists are the test cases, pasted separately and all in one; plus the TSA line, a heading-led paste, a name that is not recognised, and a changed number.
+- Files: `index.html`, `script.js`, `booking-parser.js` (expose the lists), maybe `styles.css`. Cache-bust +1 on each file edited. `parser-tests/run.js` after any `booking-parser.js` change. Version +0.01 (v1.57).
+- **Not included:** tidying names to a master list; importing from a file; a button per kind (the one button covers all).
 
 ## Build Planner
 
