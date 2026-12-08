@@ -41,7 +41,15 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #15 | Tappable chips and rows must not start text selection (the Google lookup bar) | v1.58 |
+
+### #15 Stop taps from starting text selection
+Not yet authorized to build. Jon: tapping the new Text Clipboard Parser button brings up the Google word lookup at the bottom of the screen. Cause (read, not changed): the buttons that look like chips are plain text (`<span class="chip">`) and `styles.css` never turns text selection off, so Android selects the word and shows its lookup bar. The same would happen on every chip (+ Add Program, + Create New Project, Import Itinerary) and other tappable text.
+- [ ] `styles.css`: `user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;` on `.chip` and on the other tappable non-button elements (the Wizard step nodes, project rows, suggestion rows, pick rows). Fields, text boxes and the text on the screens stay selectable, so Jon can still copy a confirmation number or an address. *(Added by Claude. Change before authorizing if wanted.)*
+- Files: `styles.css`, `script.js` (`APP_VERSION` only). Cache-bust `styles.css` +1, `script.js` +1. Version +0.01 (v1.58).
+- **Cannot be checked here:** the lookup bar itself (it needs a phone). I can check that the rule is applied to the elements, and that text in fields still selects.
 
 ## Build Planner
 
