@@ -50,8 +50,14 @@ Not yet authorized to build. Jon: the Rental step showed Economy, the clipboard 
 ### #11 Rental step: Make/Model label
 Not yet authorized to build. Jon: the label should say "(at pickup)", not "(optional)", like Color and License Plate. `script.js`, the rental step: text of the `fld-opt` span on the Make/Model label only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54 (the numbers shift if built alone).
 
-### #12 Show the app version at the top right
-Not yet authorized to build. Jon: option 1 (a small dim "(v1.55)" at the right edge of the header, level with the Crosswind icon), and show the version that is already stored in `index.html`, not a second copy. Plan: `index.html` gets one empty `<span id="appVer">` in the header. `script.js` finds the header comment in the page itself (the first comment node of `document`), reads its `(vX.YY)` with the same pattern the offline-status code already uses, and writes it into the span. `styles.css`: right-aligned, small, dim, no wrap. The comment stays the one and only place to bump, so there is no new rule and nothing to forget. Cache-bust `script.js` +1, `styles.css` +1. Version +0.01 (v1.55 if #10 and #11 are built first).
+### #12 Show the app version at the top right, from one variable
+Not yet authorized to build. Jon: option 1 (a small dim "(v1.55)" at the right edge of the header, level with the Crosswind icon), with the version kept in one variable that both the header and the offline status use.
+- `script.js`: one line at the top, `const APP_VERSION = '1.55';`. The header span and the Setup offline status line (`offlineStatus`, around line 2906) both read it. The offline code stops fetching `index.html` just to find the number.
+- `index.html`: one empty `<span id="appVer">` in the header; the `(vX.YY)` in the header comment is removed, so there is only one number.
+- `styles.css`: the span is right-aligned, small, dim, no wrap.
+- New build rule (I update `CLAUDE.md` in the same build): every build bumps `APP_VERSION` in `script.js` (and `script.js?v=N`) instead of the comment. Every build therefore touches `script.js`.
+- Small change in meaning: the offline status shows the version of the running app, not of the cached `index.html`. They match in normal use. *(Added by Claude. Change before authorizing if wanted.)*
+- Cache-bust `script.js` +1, `styles.css` +1. Version +0.01 (v1.55 if #10 and #11 are built first).
 
 ## Build Planner
 
