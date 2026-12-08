@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CROSSWIND — Step 1: Static Shell + Navigation (v1.45) -->
+<!-- CROSSWIND — Step 1: Static Shell + Navigation (v1.46) -->
 <!-- HTML shell; styles in styles.css, logic in script.js. Show/hide div nav. Trip Wizard models a full round trip with -->
 <!-- repeatable Stops (Flight(s)->Rental->Hotel->Destination->Rental Return), then a single -->
 <!-- Return Flight leg + Uber Home. Smart Date/Time inputs and calendar, In-Flight Favorites. -->
@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#10161f">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=45">
+<link rel="stylesheet" href="styles.css?v=46">
 </head>
 <body>
 
@@ -420,10 +420,25 @@
   <div class="panel">
     <div class="card">
       <div class="card-title">Wind-Shear Audio</div>
-      <div class="mp-art">🎵</div>
-      <div class="mp-meta"><div class="ttl">Track Title Placeholder</div><div class="art">Artist Name — Album</div></div>
-      <div class="mp-controls"><button class="mp-btn">⏮</button><button class="mp-btn play">▶</button><button class="mp-btn">⏭</button></div>
-      <div class="mp-note">LOCAL .MP3 — ID3 PARSING WIRED IN A LATER PASS</div>
+      <div class="mp-top">
+        <div class="mp-art" id="mpArt">🎵</div>
+        <div class="mp-deck">
+          <div class="mp-meta"><div class="ttl" id="mpTitle">No songs yet</div><div class="art" id="mpArtist" style="display:none"></div><div class="art" id="mpAlbum" style="display:none"></div></div>
+          <div class="mp-seekrow"><span id="mpCur">0:00</span><input type="range" id="mpSeek" min="0" max="1000" value="0" aria-label="Seek"><span id="mpDur">0:00</span></div>
+          <div class="mp-controls"><button class="mp-btn" id="mpPrev" aria-label="Previous">⏮</button><button class="mp-btn play" id="mpPlay" aria-label="Play or pause">▶</button><button class="mp-btn" id="mpNext" aria-label="Next">⏭</button></div>
+          <div class="mp-opts"><button class="mp-opt" id="mpShuffle">Shuffle: Off</button><button class="mp-opt" id="mpRepeat">Repeat: On</button></div>
+        </div>
+      </div>
+      <div class="mp-add">
+        <button class="btn primary" id="mpAddFiles">Add Songs</button>
+        <button class="btn" id="mpAddFolder" style="display:none">Add Folder</button>
+        <button class="btn" id="mpClear" style="display:none">Clear</button>
+      </div>
+      <div class="mp-note" id="mpMsg"></div>
+      <div class="mp-list" id="mpList"></div>
+      <input type="file" id="mpFiles" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple hidden>
+      <input type="file" id="mpFolder" webkitdirectory multiple hidden>
+      <audio id="mpAudio" preload="metadata"></audio>
     </div>
   </div>
 </div>
@@ -431,7 +446,7 @@
 <script src="airports.js?v=1"></script>
 <script src="hotel-brands.js?v=2"></script>
 <script src="booking-parser.js?v=2"></script>
-<script src="script.js?v=50"></script>
+<script src="script.js?v=51"></script>
 
 </body>
 </html>

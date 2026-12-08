@@ -2897,6 +2897,185 @@
   if (offlineAvailable()) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(updateOfflineStatus, 800), () => {}); });
   updateOfflineStatus();
 
+  /* ============ WIND-SHEAR AUDIO: local music player ============
+     Songs are picked from the phone (nothing is copied or uploaded), played through one <audio> element, and keep playing when another screen is open.
+     MP3 tags (ID3v2.2/2.3/2.4, then ID3v1) give the title, artist, album and picture; only the tag part at the start of a file is read, never the whole song. */
+  const mp = { items: [], order: [], pos: -1, cur: null, shuffle: false, repeat: true, url: '', artUrl: '', fails: 0, seq: 0, tagBusy: false, seeking: false, msgTimer: 0 };
+  try { const s = JSON.parse(localStorage.getItem('crosswindPlayer') || 'null'); if (s) { mp.shuffle = !!s.shuffle; mp.repeat = s.repeat !== false; } } catch (e) {}
+  function mpSave() { try { localStorage.setItem('crosswindPlayer', JSON.stringify({ shuffle: mp.shuffle, repeat: mp.repeat })); } catch (e) {} }
+  const mpEl = id => document.getElementById(id), mpAudio = mpEl('mpAudio');
+  const MP_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i, mpIsMp3 = f => /\.mp3$/i.test(f.name) || f.type === 'audio/mpeg';
+  const mpCollate = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare;
+  const mpBase = n => n.replace(/\.[^.]+$/, '');
+  function mpCompare(a, b) { const pa = a.path.split('/'), pb = b.path.split('/'); return mpCollate(pa.slice(0, -1).join('/'), pb.slice(0, -1).join('/')) || mpCollate(pa[pa.length - 1], pb[pb.length - 1]); }
+  function mpMsg(t) { const m = mpEl('mpMsg'); m.textContent = t || ''; clearTimeout(mp.msgTimer); if (t) mp.msgTimer = setTimeout(() => { m.textContent = ''; }, 5000); }
+  function mpFmt(s) { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+  function mpShuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function mpLabel(it) { const tg = it.tags || {}; return (tg.title || it.name) + (tg.artist ? ' — ' + tg.artist : ''); }
+
+  /* ---- tags ---- */
+  const mpSynch = (b, o) => ((b[o] & 127) << 21) | ((b[o + 1] & 127) << 14) | ((b[o + 2] & 127) << 7) | (b[o + 3] & 127);
+  function mpUnsync(b) { const o = []; for (let i = 0; i < b.length; i++) { o.push(b[i]); if (b[i] === 0xFF && b[i + 1] === 0) i++; } return Uint8Array.from(o); }
+  function mpText(b, enc) {
+    try {
+      if (enc === 1 || enc === 2) { let le = enc === 1, s = 0; if (b[0] === 0xFF && b[1] === 0xFE) { le = true; s = 2; } else if (b[0] === 0xFE && b[1] === 0xFF) { le = false; s = 2; } return new TextDecoder(le ? 'utf-16le' : 'utf-16be').decode(b.subarray(s)); }
+      return new TextDecoder(enc === 3 ? 'utf-8' : 'iso-8859-1').decode(b);
+    } catch (e) { return ''; }
+  }
+  const mpFrameText = d => d.length < 2 ? '' : mpText(d.subarray(1), d[0]).split('\u0000').map(s => s.trim()).filter(Boolean).join(', ');
+  function mpPicture(d, v2) { /* the picture bytes and type of an APIC (or v2.2 PIC) frame */
+    const enc = d[0]; let i = 1, mime = '';
+    if (v2) { mime = String.fromCharCode(d[1], d[2], d[3]); i = 4; } else { const s = i; while (i < d.length && d[i] !== 0) i++; mime = String.fromCharCode.apply(null, d.subarray(s, i)); i++; }
+    const type = d[i++];
+    if (enc === 1 || enc === 2) { while (i + 1 < d.length && !(d[i] === 0 && d[i + 1] === 0)) i += 2; i += 2; } else { while (i < d.length && d[i] !== 0) i++; i++; }
+    const b = d.subarray(i); if (b.length < 8) return null;
+    const type2 = b[0] === 0xFF && b[1] === 0xD8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0x47 && b[1] === 0x49 ? 'image/gif' : b[0] === 0x52 && b[8] === 0x57 ? 'image/webp' : (/^image\//i.test(mime) ? mime : /png/i.test(mime) ? 'image/png' : 'image/jpeg');
+    return { type, blob: new Blob([b], { type: type2 }) };
+  }
+  async function mpReadId3(file, wantPic) {
+    const out = { title: '', artist: '', album: '', pic: null }, albumArtist = { v: '' };
+    const rd = async (o, l) => new Uint8Array(await file.slice(o, Math.min(o + l, file.size)).arrayBuffer());
+    const head = await rd(0, 10);
+    if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33 && head[3] >= 2 && head[3] <= 4) {
+      const ver = head[3], flags = head[5], end = Math.min(10 + mpSynch(head, 6), file.size), hl = ver === 2 ? 6 : 10; let off = 10, buf = null, bufOff = 0, bestType = 99;
+      if (ver >= 3 && (flags & 0x40)) { const e = await rd(off, 4); off += ver === 4 ? mpSynch(e, 0) : (((e[0] << 24) | (e[1] << 16) | (e[2] << 8) | e[3]) >>> 0) + 4; }
+      const get = async (o, l) => { if (!(buf && o >= bufOff && o + l <= bufOff + buf.length)) { buf = await rd(o, Math.max(l, 65536)); bufOff = o; } return buf.subarray(o - bufOff, o - bufOff + l); };
+      const names = ver === 2 ? { t: 'TT2', a: 'TP1', aa: 'TP2', l: 'TAL', p: 'PIC' } : { t: 'TIT2', a: 'TPE1', aa: 'TPE2', l: 'TALB', p: 'APIC' };
+      while (off + hl <= end) {
+        const h = await get(off, hl); if (!h[0]) break;
+        let id, size, fl = 0;
+        if (ver === 2) { id = String.fromCharCode(h[0], h[1], h[2]); size = (h[3] << 16) | (h[4] << 8) | h[5]; }
+        else { id = String.fromCharCode(h[0], h[1], h[2], h[3]); size = ver === 4 ? mpSynch(h, 4) : (((h[4] << 24) | (h[5] << 16) | (h[6] << 8) | h[7]) >>> 0); fl = (h[8] << 8) | h[9]; }
+        if (size <= 0 || off + hl + size > end) break;
+        const want = id === names.t || id === names.a || id === names.aa || id === names.l || (wantPic && id === names.p);
+        const skip = ver === 3 ? (fl & 0xC0) : ver === 4 ? (fl & 0x0C) : 0; /* compressed or encrypted: not read */
+        if (want && !skip) {
+          let d = new Uint8Array(await get(off + hl, size));
+          if (ver === 4 && (fl & 0x01)) d = d.subarray(4);
+          if ((ver === 4 && (fl & 0x02)) || (ver < 4 && (flags & 0x80))) d = mpUnsync(d);
+          if (id === names.t) out.title = out.title || mpFrameText(d);
+          else if (id === names.a) out.artist = out.artist || mpFrameText(d);
+          else if (id === names.aa) albumArtist.v = albumArtist.v || mpFrameText(d);
+          else if (id === names.l) out.album = out.album || mpFrameText(d);
+          else { const p = mpPicture(d, ver === 2); if (p && (!out.pic || (p.type === 3 && bestType !== 3))) { out.pic = p.blob; bestType = p.type; } }
+        }
+        off += hl + size;
+      }
+    }
+    out.artist = out.artist || albumArtist.v;
+    if ((!out.title || !out.artist || !out.album) && file.size > 128) { /* the older ID3v1 tag, the last 128 bytes */
+      const t = await rd(file.size - 128, 128);
+      if (t[0] === 0x54 && t[1] === 0x41 && t[2] === 0x47) { const f = (a, b) => new TextDecoder('iso-8859-1').decode(t.subarray(a, b)).replace(/\u0000.*$/s, '').trim(); out.title = out.title || f(3, 33); out.artist = out.artist || f(33, 63); out.album = out.album || f(63, 93); }
+    }
+    return out;
+  }
+  async function mpTags(it, withPic) {
+    if (!mpIsMp3(it.file)) { it.tags = it.tags || {}; return; }
+    let t = null; try { t = await mpReadId3(it.file, withPic); } catch (e) { t = null; }
+    it.tags = t ? { title: t.title, artist: t.artist, album: t.album } : {};
+    const row = mpEl(it.id); if (row) row.textContent = mpLabel(it);
+    if (withPic && mp.cur === it) { mpShowArt(t && t.pic); mpRenderNow(); }
+  }
+  async function mpTagLoop() {
+    if (mp.tagBusy) return; mp.tagBusy = true;
+    try { for (;;) { const it = mp.items.find(i => i.tags == null); if (!it) break; await mpTags(it, false); await new Promise(r => setTimeout(r, 0)); } } finally { mp.tagBusy = false; }
+  }
+
+  /* ---- screen ---- */
+  function mpShowArt(blob) {
+    if (mp.artUrl) { URL.revokeObjectURL(mp.artUrl); mp.artUrl = ''; }
+    const a = mpEl('mpArt'); a.textContent = '🎵';
+    if (blob) { mp.artUrl = URL.createObjectURL(blob); const im = document.createElement('img'); im.alt = ''; im.src = mp.artUrl; a.textContent = ''; a.appendChild(im); }
+  }
+  function mpRenderNow() {
+    const it = mp.cur, tg = (it && it.tags) || {};
+    mpEl('mpTitle').textContent = it ? (tg.title || it.name) : 'No songs yet';
+    [['mpArtist', tg.artist], ['mpAlbum', tg.album]].forEach(([id, v]) => { const e = mpEl(id); e.textContent = v || ''; e.style.display = v ? '' : 'none'; });
+  }
+  function mpRenderPlay() { mpEl('mpPlay').textContent = mpAudio.paused ? '▶' : '⏸'; }
+  function mpRenderOpts() { const s = mpEl('mpShuffle'), r = mpEl('mpRepeat'); s.textContent = 'Shuffle: ' + (mp.shuffle ? 'On' : 'Off'); s.classList.toggle('on', mp.shuffle); r.textContent = 'Repeat: ' + (mp.repeat ? 'On' : 'Off'); r.classList.toggle('on', mp.repeat); }
+  function mpRenderList() {
+    mpEl('mpList').innerHTML = mp.items.map(it => '<button class="mp-row' + (it === mp.cur ? ' on' : '') + '" id="' + it.id + '">' + esc(mpLabel(it)) + '</button>').join('');
+    mpEl('mpClear').style.display = mp.items.length ? '' : 'none';
+  }
+  function mpMarkRow() { mpEl('mpList').querySelectorAll('.mp-row.on').forEach(e => e.classList.remove('on')); const r = mp.cur && mpEl(mp.cur.id); if (r) { r.classList.add('on'); r.scrollIntoView({ block: 'nearest' }); } }
+
+  /* ---- order and playing ---- */
+  function mpBuildOrder() { /* in order: the list; shuffle: what already played, then the rest in random order */
+    if (!mp.shuffle) { mp.order = mp.items.slice(); mp.pos = mp.cur ? mp.order.indexOf(mp.cur) : -1; return; }
+    const played = mp.order.slice(0, mp.pos + 1).filter(i => mp.items.includes(i)), rest = mpShuffleArr(mp.items.filter(i => !played.includes(i)));
+    mp.order = played.concat(rest); mp.pos = played.length - 1;
+  }
+  function mpLoad(it, play) {
+    mp.cur = it; if (mp.url) URL.revokeObjectURL(mp.url); mp.url = URL.createObjectURL(it.file); mpAudio.src = mp.url;
+    mpShowArt(null); mpRenderNow(); mpMarkRow(); mpTags(it, true);
+    mpEl('mpSeek').value = 0; mpEl('mpCur').textContent = '0:00'; mpEl('mpDur').textContent = '0:00';
+    if (play) { const p = mpAudio.play(); if (p && p.catch) p.catch(() => {}); }
+  }
+  function mpPick(it) { /* a song chosen by hand: it plays next in the order */
+    if (mp.shuffle) { const i = mp.order.indexOf(it); if (i >= 0) mp.order.splice(i, 1); mp.order.splice(mp.pos + 1, 0, it); mp.pos++; } else mp.pos = mp.order.indexOf(it);
+    mpLoad(it, true);
+  }
+  function mpNext(auto) {
+    if (!mp.order.length) return;
+    let np = mp.pos + 1;
+    if (np >= mp.order.length) {
+      if (!mp.repeat) { if (auto) { mpAudio.pause(); try { mpAudio.currentTime = 0; } catch (e) {} mpRenderPlay(); } return; }
+      if (mp.shuffle) { const last = mp.order[mp.order.length - 1]; mp.order = mpShuffleArr(mp.items.slice()); if (mp.order.length > 1 && mp.order[0] === last) mp.order.push(mp.order.shift()); }
+      np = 0;
+    }
+    mp.pos = np; mpLoad(mp.order[np], true);
+  }
+  function mpPrev() { if (mpAudio.currentTime > 3 || mp.pos <= 0) { try { mpAudio.currentTime = 0; } catch (e) {} return; } mp.pos--; mpLoad(mp.order[mp.pos], true); }
+  function mpAdd(entries) {
+    const have = new Set(mp.items.map(i => i.key)); let n = 0;
+    entries.forEach(e => {
+      const f = e.file; if (!(f.type.indexOf('audio/') === 0 || MP_EXT.test(f.name))) return;
+      const key = e.path + '|' + f.size + '|' + f.lastModified; if (have.has(key)) return; have.add(key);
+      mp.items.push({ file: f, key, path: e.path, name: mpBase(f.name), id: 'mpr' + (++mp.seq), tags: mpIsMp3(f) ? null : {} }); n++;
+    });
+    if (!n) { mpMsg(entries.length ? 'No new songs found.' : 'No songs found.'); return; }
+    mp.items.sort(mpCompare);
+    if (!mp.cur) { mp.cur = mp.items[0]; mp.pos = -1; mpBuildOrder(); mpLoad(mp.cur, false); } else mpBuildOrder();
+    mpRenderList(); mpMarkRow(); mpTagLoop(); mpMsg(n + (n === 1 ? ' song added.' : ' songs added.'));
+  }
+  function mpClear() {
+    mpAudio.pause(); mpAudio.removeAttribute('src'); mpAudio.load(); if (mp.url) URL.revokeObjectURL(mp.url); mp.url = ''; mpShowArt(null);
+    mp.items = []; mp.order = []; mp.pos = -1; mp.cur = null; mpRenderNow(); mpRenderList(); mpRenderPlay(); mpMsg('');
+    mpEl('mpSeek').value = 0; mpEl('mpCur').textContent = '0:00'; mpEl('mpDur').textContent = '0:00';
+  }
+  async function mpWalk(dir, prefix, out) { for await (const [name, h] of dir.entries()) { if (h.kind === 'file') { if (MP_EXT.test(name)) out.push({ file: await h.getFile(), path: prefix + name }); } else await mpWalk(h, prefix + name + '/', out); } }
+  mpEl('mpAddFiles').addEventListener('click', () => mpEl('mpFiles').click());
+  mpEl('mpFiles').addEventListener('change', e => { mpAdd(Array.from(e.target.files).map(f => ({ file: f, path: f.name }))); e.target.value = ''; });
+  const mpCanPickDir = !!window.showDirectoryPicker || 'webkitdirectory' in document.createElement('input');
+  if (mpCanPickDir) mpEl('mpAddFolder').style.display = '';
+  mpEl('mpAddFolder').addEventListener('click', async () => {
+    if (window.showDirectoryPicker) {
+      try { const d = await window.showDirectoryPicker(), out = []; await mpWalk(d, d.name + '/', out); mpAdd(out); } catch (e) { if (!e || e.name !== 'AbortError') mpMsg('Could not read that folder.'); }
+    } else mpEl('mpFolder').click();
+  });
+  mpEl('mpFolder').addEventListener('change', e => { mpAdd(Array.from(e.target.files).map(f => ({ file: f, path: f.webkitRelativePath || f.name }))); e.target.value = ''; });
+  mpEl('mpClear').addEventListener('click', mpClear);
+  mpEl('mpList').addEventListener('click', e => { const b = e.target.closest('.mp-row'); const it = b && mp.items.find(i => i.id === b.id); if (it) mpPick(it); });
+  mpEl('mpPlay').addEventListener('click', () => { if (!mp.cur) return; if (mpAudio.paused) { const p = mpAudio.play(); if (p && p.catch) p.catch(() => {}); } else mpAudio.pause(); });
+  mpEl('mpNext').addEventListener('click', () => mpNext(false));
+  mpEl('mpPrev').addEventListener('click', mpPrev);
+  mpEl('mpShuffle').addEventListener('click', () => {
+    mp.shuffle = !mp.shuffle;
+    if (mp.shuffle) { mp.order = mp.cur ? [mp.cur] : []; mp.pos = mp.cur ? 0 : -1; }
+    mpBuildOrder(); mpSave(); mpRenderOpts();
+  });
+  mpEl('mpRepeat').addEventListener('click', () => { mp.repeat = !mp.repeat; mpSave(); mpRenderOpts(); });
+  mpEl('mpSeek').addEventListener('input', e => { mp.seeking = true; const d = mpAudio.duration; if (isFinite(d)) { mpAudio.currentTime = e.target.value / 1000 * d; mpEl('mpCur').textContent = mpFmt(mpAudio.currentTime); } });
+  mpEl('mpSeek').addEventListener('change', () => { mp.seeking = false; });
+  mpAudio.addEventListener('timeupdate', () => { if (mp.seeking) return; const d = mpAudio.duration; mpEl('mpCur').textContent = mpFmt(mpAudio.currentTime); if (isFinite(d) && d > 0) mpEl('mpSeek').value = Math.round(mpAudio.currentTime / d * 1000); });
+  mpAudio.addEventListener('loadedmetadata', () => { mpEl('mpDur').textContent = mpFmt(mpAudio.duration); });
+  mpAudio.addEventListener('play', mpRenderPlay); mpAudio.addEventListener('pause', mpRenderPlay);
+  mpAudio.addEventListener('playing', () => { mp.fails = 0; });
+  mpAudio.addEventListener('ended', () => mpNext(true));
+  mpAudio.addEventListener('error', () => { if (!mp.cur || !mpAudio.getAttribute('src')) return; mpMsg('Skipped (will not play): ' + mp.cur.name); mp.fails++; if (mp.fails < mp.items.length) mpNext(true); else { mpAudio.pause(); mpRenderPlay(); } });
+  mpRenderOpts(); mpRenderNow(); mpRenderList(); mpRenderPlay();
+
   applyProfile(loadProfile());
   loadTrips();
   setTimeout(retryLocations, 1500);
