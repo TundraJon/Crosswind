@@ -760,3 +760,8 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - [x] `index.html`: button `#itinClip` in the Import Itinerary dialog, above "Or paste text". `script.js`: its handler reads the clipboard (same try/catch as `startClipParser()`), fills `#itinPaste`, and calls `readItinerary()`. Cache-bust `script.js?v=55→56`. Version v1.51→v1.52.
 - Worked? Yes, 0 JS errors. Empty clipboard: "Nothing could be read from the clipboard. Paste the text here." Jon's National booking on the clipboard: one tap shows the preview "Rental car — National"; Import trip; the Rental step shows Full-Size.
 - **Not checked:** a real phone's clipboard permission prompt; the dialog's look (no screenshot looked at).
+
+### Build 113: Rental: the Class is compared (Text Clipboard Parser and Import Itinerary update check) (completed)
+- [x] `script.js`: `CLIP_FIELDS.rental` gets `['Class', 'cls']`; `itineraryDiff()` compares `'cls'` for the rental. Cache-bust `script.js?v=56→57`. Version v1.52→v1.53.
+- Worked? Yes, 0 JS errors. Reproduced first (the bug Jon reported: Economy on the step, Full-Size on the clipboard). Now the parser says "This will change: Class, Economy → Full-Size"; Fill sets Full-Size; a second tap says everything matches.
+- **Not checked:** the re-import change list for Class (one key added to the existing check; not run).

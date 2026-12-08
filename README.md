@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 113: Rental: the Class is compared (Text Clipboard Parser and Import Itinerary update check) (completed)
-- [x] `script.js`: `CLIP_FIELDS.rental` gets `['Class', 'cls']`; `itineraryDiff()` compares `'cls'` for the rental. Cache-bust `script.js?v=56→57`. Version v1.52→v1.53.
-- Worked? Yes, 0 JS errors. Reproduced first (the bug Jon reported: Economy on the step, Full-Size on the clipboard). Now the parser says "This will change: Class, Economy → Full-Size"; Fill sets Full-Size; a second tap says everything matches.
-- **Not checked:** the re-import change list for Class (one key added to the existing check; not run).
-
 ### Build 114: Rental: Make/Model label says "(at pickup)" (completed)
 - [x] `script.js`: the label text of the Make/Model field only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54.
 - Worked? Yes, 0 JS errors. The label reads "Make/Model (at pickup)".
@@ -39,17 +34,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - **Differs from the Queue wording:** a heading line is recognised only for the words Airlines, Car rentals (and Rentals), Hotels, Lodging, not any line without a number. A line with no tab splits at the last word that holds a digit.
 - **Not checked:** a real phone's clipboard prompt; other airline or hotel names beyond Jon's lists.
 
+### Build 118: Tappable text no longer starts text selection (completed)
+- [x] `styles.css`: one rule (`user-select: none`, `-webkit-touch-callout: none`) on the tappable non-button elements: chips, Wizard nodes, project, suggestion, pick, calendar-day, airline and legend rows, and a few small tap targets. `APP_VERSION` 1.57→1.58, `script.js?v=61→62`, `styles.css?v=47→48`.
+- Worked? Partly. Tests: 5. JS errors: 0 (page and console). The rule is applied: chips and Wizard nodes read `none`; the address field and card text still read `auto`, so they can still be selected and copied.
+- **Not checked:** the Google lookup bar itself (it needs a phone), so the fix is not proven; other tappable text I did not list could still trigger it.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #15 | Tappable chips and rows must not start text selection (the Google lookup bar) | v1.58 |
-
-### #15 Stop taps from starting text selection
-Not yet authorized to build. Jon: tapping the new Text Clipboard Parser button brings up the Google word lookup at the bottom of the screen. Cause (read, not changed): the buttons that look like chips are plain text (`<span class="chip">`) and `styles.css` never turns text selection off, so Android selects the word and shows its lookup bar. The same would happen on every chip (+ Add Program, + Create New Project, Import Itinerary) and other tappable text.
-- [ ] `styles.css`: `user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;` on `.chip` and on the other tappable non-button elements (the Wizard step nodes, project rows, suggestion rows, pick rows). Fields, text boxes and the text on the screens stay selectable, so Jon can still copy a confirmation number or an address. *(Added by Claude. Change before authorizing if wanted.)*
-- Files: `styles.css`, `script.js` (`APP_VERSION` only). Cache-bust `styles.css` +1, `script.js` +1. Version +0.01 (v1.58).
-- **Cannot be checked here:** the lookup bar itself (it needs a phone). I can check that the rule is applied to the elements, and that text in fields still selects.
+_Empty — nothing queued right now._
 
 ## Build Planner
 
