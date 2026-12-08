@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.59';
+  const APP_VERSION = '1.60';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -1538,6 +1538,7 @@
       html += line('COMPANY: <b>' + dv(r.company) + '</b> | CLASS: <b>' + dv(r.cls) + '</b>') +
         line('PICKUP: <b>' + dv([effDateText('rPick:' + node.stopIndex + ':0'), r.pickupTime].filter(Boolean).join(' ')) + '</b> | RETURN: <b>' + dv([effDateText('rRet:' + node.stopIndex + ':0'), r.retTime].filter(Boolean).join(' ')) + '</b>') +
         line('CONFIRMATION: <b>' + dv(r.conf) + '</b>') +
+        '<div class="qc-inputs one"><div><label class="fld">Make/Model</label><input type="text" id="dash-make"></div></div>' +
         '<div class="qc-inputs"><div><label class="fld">Plate #</label><input type="text" id="dash-plate"></div>' +
         '<div><label class="fld">Color</label><input type="text" id="dash-color"></div></div>';
     }
@@ -1563,6 +1564,7 @@
     if (node.type === 'rental') {
       const r = wizardState.stops[node.stopIndex].rental;
       const plate = document.getElementById('dash-plate'), color = document.getElementById('dash-color');
+      const make = document.getElementById('dash-make'); make.value = r.make; make.addEventListener('input', e => r.make = e.target.value);
       plate.value = r.plate; color.value = r.color;
       upperInput(plate, v => r.plate = v);
       color.addEventListener('input', e => r.color = e.target.value);

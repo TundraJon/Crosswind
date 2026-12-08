@@ -769,3 +769,8 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 ### Build 114: Rental: Make/Model label says "(at pickup)" (completed)
 - [x] `script.js`: the label text of the Make/Model field only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54.
 - Worked? Yes, 0 JS errors. The label reads "Make/Model (at pickup)".
+
+### Build 115: App version shown at the top right, from one variable (completed)
+- [x] `script.js`: `const APP_VERSION = '1.55'` at the top; it fills the header label and the Setup offline status (which no longer fetches `index.html` for the number). `index.html`: `<span id="appVer">` in the header; the `(vX.YY)` in the header comment removed. `styles.css`: `#appVer`. `CLAUDE.md`: the version rule now bumps `APP_VERSION`. Cache-bust `script.js?v=58→59`, `styles.css?v=46→47`. Version v1.54→v1.55.
+- Worked? Yes, 0 JS errors. Header shows "(v1.55)" at the top right at phone and wide widths (screenshot looked at); the offline status reads "…, version v1.55".
+- **Not checked:** the offline status after a real app update on a phone.

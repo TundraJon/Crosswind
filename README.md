@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 115: App version shown at the top right, from one variable (completed)
-- [x] `script.js`: `const APP_VERSION = '1.55'` at the top; it fills the header label and the Setup offline status (which no longer fetches `index.html` for the number). `index.html`: `<span id="appVer">` in the header; the `(vX.YY)` in the header comment removed. `styles.css`: `#appVer`. `CLAUDE.md`: the version rule now bumps `APP_VERSION`. Cache-bust `script.js?v=58→59`, `styles.css?v=46→47`. Version v1.54→v1.55.
-- Worked? Yes, 0 JS errors. Header shows "(v1.55)" at the top right at phone and wide widths (screenshot looked at); the offline status reads "…, version v1.55".
-- **Not checked:** the offline status after a real app update on a phone.
-
 ### Build 116: Hotel parser finds the Chain and Brand from the hotel name (completed)
 - [x] `script.js`: `hotelChainAndBrand()` expands EXP and STE/STES for the lookup only, and when the name has no chain word it looks up the brand (whole words, longest first) and takes that brand's chain. `parser-tests/`: new sample `itinerary-summary-flights-car-hotel` (no personal data). `APP_VERSION` 1.55→1.56, `script.js?v=59→60`.
 - Worked? Yes. Tests: 20 (7 hotel names through the Hotel step parser, 13 parser tests). JS errors: 0 (page errors counted; console errors not).
@@ -40,17 +35,15 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 4 (the colors read from the page: already there amber, changed number red, New grey; the KTN row New). JS errors: 0 (page and console). Screenshot looked at.
 - **Not checked:** a changed KTN row in red (same code path as the changed hotel row).
 
+### Build 120: Dashboard, Rental: Make/Model field (completed)
+- [x] `script.js`: a full-width Make/Model box above Plate # and Color on the Dashboard Rental card (`dash-make`), sharing `r.make` with the Wizard (same pattern as Color). `APP_VERSION` 1.59→1.60, `script.js?v=63→64`.
+- Worked? Yes. Tests: 4 (box shows; a Dashboard entry shows in the Wizard; a Wizard entry shows on the Dashboard; the version label). JS errors: 0 (page and console). Screenshot looked at.
+
 ## Build Queue
 
 | # | Item | Target version |
 |---|---|---|
-| #17 | Dashboard, Rental: Make/Model field | v1.60 |
 | #18 | Show the address for Home, Hotel and Returning Rental (Dashboard card and Ground RTT card) | v1.61 |
-
-### #17 Dashboard, Rental: Make/Model field
-Not yet authorized to build. Jon: the Dashboard's Rental card has no place to enter the Make/Model. Today it has only Plate # and Color (`dash-plate`, `dash-color` in `script.js`). The Wizard's Rental step already has the Make/Model (Build 110), saved as `make` on the rental.
-- [ ] `script.js`: a Make/Model text box in the same card, with the same value as the Wizard's (typing in either one shows in the other). It sits on its own full-width row above Plate # and Color, so the text has room (the grid is two columns). Reuses the same pattern as Color: `.qc-inputs`, an `input` listener that sets `r.make`. *(Added by Claude. Change before authorizing if wanted.)*
-- Files: `script.js` (also `styles.css` only if the full-width row needs it; the grid already has a `.one` variant). Cache-bust `script.js` +1 (and `styles.css` +1 if edited). `APP_VERSION` v1.59→v1.60.
 
 ### #18 Show the address for Home, Hotel and Returning Rental
 Not yet authorized to build. Jon: both the Dashboard card and the Ground RTT card should show the address for the returning rental, and the same for home and hotel, whenever it is available. Returning the rental is typically at the airport.
@@ -60,7 +53,6 @@ Not yet authorized to build. Jon: both the Dashboard card and the Ground RTT car
 - [ ] Dashboard: a new "ADDRESS" line on the Return Rental card.
 - [ ] Ground RTT card: a smaller second line under the destination name with the address, for Home, Hotel and Return Rental. Nothing shows when there is none. `index.html`: one new line element under `#driveDest`; `script.js`: fill it where the destination name is set; `styles.css`: its look, and it must fit portrait, landscape and full screen. The Objective step is not included. *(Added by Claude. Change before authorizing if wanted.)*
 - Files: `index.html`, `script.js`, `styles.css`. Cache-bust +1 on each. `APP_VERSION` +0.01 (v1.61 if #17 is built first).
-
 
 ## Build Planner
 
