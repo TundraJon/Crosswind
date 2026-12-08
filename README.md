@@ -40,7 +40,20 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #22 | Suggest Address on the Hotel and Objective steps (free OpenStreetMap lookup) | v1.65 |
+
+### #22 Suggest Address (Hotel and Objective steps)
+Not yet authorized to build. Jon: turn on the "📍 Suggest Address" buttons on the Hotel step and the Objective step (both disabled today, "Needs online lookup").
+- Service: OpenStreetMap's free search (Nominatim), the same one the app already uses to find the map position of an address. No key, no account. A tap is one search (their rules forbid search-as-you-type, so there is none).
+- [ ] `script.js`: tap the button with a hotel name (or place name) in the field: up to 5 matching places listed with their address; tap one and it fills the Address field. The result already carries its map position, so it is saved at once and no second lookup is needed (Fill clears and looks up again today). Reuses the suggestion-list look (`.suggest-list`, `.suggest-item`) and the existing lookup queue (`geocodeAddress()` rules: one search a second).
+- [ ] The search uses the name as typed, with the common cuts spelled out first ("EXP" → Express, "STES" → Suites), and leans toward where the trip is (the airport the trip lands at; the home airport if none). *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] The button is off while the name field is empty. Offline or no result: a short message under the button, nothing changes.
+- [ ] The old "Needs online lookup — coming soon" note under each button is removed. The Verify Address (USPS) button in Setup is not part of this.
+- Files: `script.js`. Cache-bust +1. `APP_VERSION` +0.01 (v1.65).
+- **Privacy:** the typed hotel or place name is sent to OpenStreetMap when the button is tapped (the app already sends addresses the same way).
+- **Cannot be checked here:** the live service (this test machine cannot reach it). I would test with a stand-in answer; the real search is untested until Jon uses it.
 
 ## Build Planner
 
