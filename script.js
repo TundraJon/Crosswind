@@ -2374,6 +2374,13 @@
   document.getElementById('itinChoose').addEventListener('click', () => document.getElementById('itinFiles').click());
   document.getElementById('itinFiles').addEventListener('change', e => { itinFiles = Array.from(e.target.files); document.getElementById('itinFileList').textContent = itinFiles.map(f => f.name).join(', '); });
   document.getElementById('itinRead').addEventListener('click', readItinerary);
+  /* Text Clipboard Parser: the clipboard text goes into the paste box and is read like the Read button (same try/catch as startClipParser) */
+  document.getElementById('itinClip').addEventListener('click', async () => {
+    let text = '';
+    try { if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText(); } catch (e) { text = ''; }
+    if (text && text.trim()) { document.getElementById('itinPaste').value = text; readItinerary(); }
+    else itinMsg(navigator.clipboard && navigator.clipboard.readText ? 'Nothing could be read from the clipboard. Paste the text here.' : 'This browser cannot read the clipboard. Paste the text here.');
+  });
   document.getElementById('itinCancel').addEventListener('click', closeItin);
   document.getElementById('itinBack').addEventListener('click', () => { document.getElementById('itinStep1').style.display = 'block'; document.getElementById('itinStep2').style.display = 'none'; });
   itinModal.addEventListener('click', e => { if (e.target === itinModal) closeItin(); });

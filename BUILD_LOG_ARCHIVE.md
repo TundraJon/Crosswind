@@ -730,3 +730,8 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - [x] `index.html` (Media screen), `styles.css` (`.mp-*`), `script.js` (player block: `mpAdd()`, `mpReadId3()`, `mpNext()`, `mpPrev()`, `mpBuildOrder()`). Songs from the file picker or a folder; natural-order list; MP3 title, artist, album and picture from ID3v2.2/2.3/2.4 and ID3v1; Shuffle and Repeat saved in `localStorage`; music keeps playing on other screens. Cache-bust: `script.js?v=50→51`, `styles.css?v=45→46`. Version: v1.45→v1.46.
 - Worked? Yes, 0 JS errors. Portrait and landscape screenshots looked at. Test songs made with ffmpeg (ID3v2.3 with picture, v2.4, ID3v1 only, no tag, .m4a, a broken file): all checks pass. My shuffle check failed once because the broken file is skipped; the check was wrong, not the app.
 - **Not checked:** a real phone, screen-off playback, the folder picker on Android, ID3v2.2 and UTF-16 tags (no test file), real MP3s from Jon's collection.
+
+### Build 107: Wind-Shear Audio: Next no longer scrolls the page to the song list (completed)
+- [x] `script.js`: `mpMarkRow()` now scrolls only the list box (`#mpList`) instead of calling `scrollIntoView`. Cache-bust: `script.js?v=51→52`. Version: v1.46→v1.47.
+- Worked? Yes, 0 JS errors. Page was scrollable; four Next presses and one Previous left the page at the top, and the highlight moved.
+- **Not checked:** a long list (the list box following the playing song), a real phone.

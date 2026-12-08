@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 107: Wind-Shear Audio: Next no longer scrolls the page to the song list (completed)
-- [x] `script.js`: `mpMarkRow()` now scrolls only the list box (`#mpList`) instead of calling `scrollIntoView`. Cache-bust: `script.js?v=51→52`. Version: v1.46→v1.47.
-- Worked? Yes, 0 JS errors. Page was scrollable; four Next presses and one Previous left the page at the top, and the highlight moved.
-- **Not checked:** a long list (the list box following the playing song), a real phone.
-
 ### Build 108: Setup: Suggest Nearest Airport fills the Home Airport (completed)
 - [x] `script.js`: `nearRefresh()` and the button handler beside the Home Airport suggest list; reuses `#airportSuggest`, `.suggest-item`, `distanceM()` and `currentUnits()`. `index.html`: button hint. Cache-bust `script.js?v=52→53`. Version v1.47→v1.48.
 - Worked? Yes, 0 JS errors. No address: button off with the hint. Orlando coordinates: MCO 9 mi, SFB 18, DAB 48, MLB 54, LAL 54; a tap fills the field; editing the address turns the button off. Screenshot looked at.
@@ -36,17 +31,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes, 0 JS errors. Reproduced first: Jon's pasted booking gave Economy. Now the Rental step shows Full-Size. `node parser-tests/run.js`: 12 passed.
 - **Not checked:** other rental companies' Type wording beyond Fullsize and Midsize; an .ics car (it has no Type line).
 
+### Build 112: Import Itinerary: Text Clipboard Parser button (completed)
+- [x] `index.html`: button `#itinClip` in the Import Itinerary dialog, above "Or paste text". `script.js`: its handler reads the clipboard (same try/catch as `startClipParser()`), fills `#itinPaste`, and calls `readItinerary()`. Cache-bust `script.js?v=55→56`. Version v1.51→v1.52.
+- Worked? Yes, 0 JS errors. Empty clipboard: "Nothing could be read from the clipboard. Paste the text here." Jon's National booking on the clipboard: one tap shows the preview "Rental car — National"; Import trip; the Rental step shows Full-Size.
+- **Not checked:** a real phone's clipboard permission prompt; the dialog's look (no screenshot looked at).
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #9 | Import Itinerary: "Text Clipboard Parser" button that reads the whole itinerary from the clipboard | v1.52 |
-
-### #9 Import Itinerary: Text Clipboard Parser button
-Not yet authorized to build. Jon: he already had the whole itinerary on the clipboard; the Import Itinerary dialog should have a button that imports it directly, like the single steps do.
-- [ ] `index.html`: a "Text Clipboard Parser" button in the Import Itinerary dialog (`#itinStep1`), above "Or paste text". `script.js`: on tap it reads the clipboard (same `navigator.clipboard.readText` try/catch as `startClipParser()`), puts the text in `#itinPaste`, and runs the same Read as the "Read" button, so the next screen is the normal import preview. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] If the clipboard cannot be read or is empty: the message "Nothing could be read from the clipboard. Paste the text here." and the paste box stays. Nothing is imported until Jon taps "Import trip" on the preview, as today.
-- Cache-bust `script.js` +1. Version +0.01 (v1.52 if #7 and #8 are built first).
+_Empty — nothing queued right now._
 
 ## Build Planner
 
