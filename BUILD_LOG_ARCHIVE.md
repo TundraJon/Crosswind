@@ -788,3 +788,8 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - Found and fixed while testing: the Add count did not update when a row was unticked; the picker for an unknown name sat inside a label of a disabled box (now a plain row). Screenshot looked at.
 - **Differs from the Queue wording:** a heading line is recognised only for the words Airlines, Car rentals (and Rentals), Hotels, Lodging, not any line without a number. A line with no tab splits at the last word that holds a digit.
 - **Not checked:** a real phone's clipboard prompt; other airline or hotel names beyond Jon's lists.
+
+### Build 118: Tappable text no longer starts text selection (completed)
+- [x] `styles.css`: one rule (`user-select: none`, `-webkit-touch-callout: none`) on the tappable non-button elements: chips, Wizard nodes, project, suggestion, pick, calendar-day, airline and legend rows, and a few small tap targets. `APP_VERSION` 1.57→1.58, `script.js?v=61→62`, `styles.css?v=47→48`.
+- Worked? Partly. Tests: 5. JS errors: 0 (page and console). The rule is applied: chips and Wizard nodes read `none`; the address field and card text still read `auto`, so they can still be selected and copied.
+- **Not checked:** the Google lookup bar itself (it needs a phone), so the fix is not proven; other tappable text I did not list could still trigger it.

@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 118: Tappable text no longer starts text selection (completed)
-- [x] `styles.css`: one rule (`user-select: none`, `-webkit-touch-callout: none`) on the tappable non-button elements: chips, Wizard nodes, project, suggestion, pick, calendar-day, airline and legend rows, and a few small tap targets. `APP_VERSION` 1.57→1.58, `script.js?v=61→62`, `styles.css?v=47→48`.
-- Worked? Partly. Tests: 5. JS errors: 0 (page and console). The rule is applied: chips and Wizard nodes read `none`; the address field and card text still read `auto`, so they can still be selected and copied.
-- **Not checked:** the Google lookup bar itself (it needs a phone), so the fix is not proven; other tappable text I did not list could still trigger it.
-
 ### Build 119: Loyalty paste preview: red for a changed number, yellow for already there (completed)
 - [x] `script.js` (`loyRender()`): a class on the description line by state. `styles.css`: `.restore-row small.bad` (red); "Already there" reuses the existing `small.warn` (amber). Plain "New" is unchanged. `APP_VERSION` 1.58→1.59, `script.js?v=62→63`, `styles.css?v=48→49`.
 - Worked? Yes. Tests: 4 (the colors read from the page: already there amber, changed number red, New grey; the KTN row New). JS errors: 0 (page and console). Screenshot looked at.
@@ -36,18 +31,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - **Surprise:** my first try also cancelled `touchstart`, which broke the tap on touch (it cancels the click). Caught by the touch test; removed.
 - **Not checked:** a real phone.
 
+### Build 123: Screen stays awake on Ground RTT and Airborne RTT (completed)
+- [x] `script.js`: Screen Wake Lock (`wakeOn()`, `wakeOff()`, `wakeTake()`, `wakeRelease()`): taken in `startDrive()` and `startAir()`, released in `stopDrive()` and `stopAir()`, taken again on `visibilitychange` when the app returns and a card is still open; in try/catch. `APP_VERSION` 1.62→1.63, `script.js?v=66→67`.
+- Worked? Yes. Tests: 9 (nothing held before opening; Ground RTT open holds the lock; leaving the Dashboard releases it; reopening holds again; the app returning asks again after the phone drops it; a refusing phone raises no error; the version label; Airborne RTT holds on open and releases on leaving). JS errors: 0 (page and console). Used a mocked wake lock.
+- **Not checked:** the phone really staying awake (a real phone; Battery Saver can override); the full GPS and dial suites (`startDrive()`/`startAir()` got one added line each, nothing else changed in them).
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #20 | Keep the screen awake on the Ground RTT and Airborne RTT screens | v1.63 |
-
-### #20 Keep the screen awake on Ground RTT and Airborne RTT
-Not yet authorized to build. Jon: stop the phone from sleeping while the ground transportation navigation screen is open, and the same for Airborne RTT.
-- [ ] `script.js`: the browser's Screen Wake Lock (`navigator.wakeLock.request('screen')`). Taken when the Ground card or the Airborne card opens (where `startDrive()` and the Airborne start already run), released when it closes. Taken again when the app comes back to the front (the phone drops the lock when the app is hidden), as long as a card is still open. Wrapped in try/catch: a phone that refuses, or a browser without it, changes nothing.
-- No setting and no message. *(Added by Claude. Change before authorizing if wanted.)*
-- Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.62→v1.63.
-- **Not checkable here:** the phone actually staying awake (needs a real phone, and Battery Saver can override it). I can check that the lock is requested on open, released on close, and requested again after the app returns.
+_Empty — nothing queued right now._
 
 ## Build Planner
 

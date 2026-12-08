@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.62';
+  const APP_VERSION = '1.63';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2038,7 +2038,21 @@
     renderAir();
   }
   function pingAir() { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(onAirPos, onAirErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 3000 }); }
+  /* Keep the screen awake while the Ground RTT or Airborne RTT card is running (Screen Wake Lock). The phone drops the lock when the app is hidden, so it is taken again on return. A refusal or a browser without it changes nothing. */
+  const wakeSet = new Set(); let wakeLock = null;
+  async function wakeTake() {
+    try {
+      if (!navigator.wakeLock || !wakeSet.size || wakeLock) return;
+      const l = await navigator.wakeLock.request('screen'); wakeLock = l; l.addEventListener('release', () => { if (wakeLock === l) wakeLock = null; });
+      if (!wakeSet.size) wakeRelease();
+    } catch (e) {}
+  }
+  function wakeRelease() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+  function wakeOn(k) { wakeSet.add(k); wakeTake(); }
+  function wakeOff(k) { wakeSet.delete(k); if (!wakeSet.size) wakeRelease(); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeTake(); });
   function startAir() {
+    wakeOn('air');
     buildAir();
     if (airTimer) return;
     airFix = null; airMotion = newMotion(); airKnots = null; airHdg = null; airDenied = false; turnReset('airDial');
@@ -2046,7 +2060,7 @@
     renderAir(); pingAir();
     airTimer = setInterval(pingAir, 3000); airStatusTimer = setInterval(renderAir, 1000);
   }
-  function stopAir() { closeAirFull(); if (airTimer) { clearInterval(airTimer); clearInterval(airStatusTimer); airTimer = airStatusTimer = null; } }
+  function stopAir() { wakeOff('air'); closeAirFull(); if (airTimer) { clearInterval(airTimer); clearInterval(airStatusTimer); airTimer = airStatusTimer = null; } }
 
   /* ============ PLACE LOOKUP + DRIVING COMPASS (works offline once an address is located) ============ */
   /* An address is turned into coordinates once, while online (OpenStreetMap Nominatim, address text only, one request at a time), and saved with the address. */
@@ -2269,6 +2283,7 @@
   }
   let driveDialBuilt = false;
   function startDrive(target) {
+    wakeOn('drive');
     document.getElementById('driveDestAddr').textContent = target.addr || '';
     if (drivePing) { driveDest = target; driveDestFull = target.name; fitDriveDest(); renderDrive(driveLastFix); return; }
     driveDest = target; driveMotion = newMotion(); driveWalkState = newWalk(); driveHold = null; driveNewAt = null; driveLastT = null; driveRecon = null; driveFixAt = null; driveDenied = false; driveSpeed = null; driveCourse = null; driveMph = currentUnits().speed !== 'kph'; driveBuiltUnit = '';
@@ -2315,7 +2330,7 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGroundFull(); });
   window.addEventListener('resize', () => { if (cardGround.style.display !== 'none') groundRerender(); });
-  function stopDrive() { closeGroundFull(); if (drivePing) { clearInterval(drivePing); clearInterval(driveStatusTimer); } drivePing = driveStatusTimer = null; }
+  function stopDrive() { wakeOff('drive'); closeGroundFull(); if (drivePing) { clearInterval(drivePing); clearInterval(driveStatusTimer); } drivePing = driveStatusTimer = null; }
   rttBtn.addEventListener('click', () => {
     if (!rttMode || rttBtn.disabled) return;
     rttOn = !(rttOn && rttKey === dashSelected); rttKey = dashSelected; renderDash();
