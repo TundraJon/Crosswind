@@ -11,13 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 102: Compass dials turn smoothly (Ground RTT and Airborne RTT) (completed)
-Jon: the compass snapped to each new direction instead of turning. It should turn to the new heading over 2 seconds, speeding up and slowing down at the ends, like a real compass. He asked for the Airborne RTT too.
-- [x] `script.js`: new `turnTo(id, target, apply)` and `turnReset(id)` (with `dialApply()`). A new angle is reached in 2 s with an ease-in-out curve (cosine), through `requestAnimationFrame` (an SVG `transform` attribute cannot use a CSS transition). It takes the short way round (359 to 1 turns 2 degrees). A new angle while still turning continues from the angle on screen, with an ease-out only (so it does not stop and restart from rest each second); a target within 0.01 degrees of the current one starts nothing. The first angle after a reset (card opened, or no heading) is set at once. Used for the Ground RTT dial (`#driveDial`), the destination arrow (`#driveArrow`), and the Airborne RTT dial (`#airDial`). The heading number over each dial is computed from the dial's angle, so it counts through the turn with the dial. `startDrive()` and `startAir()` reset the turn state. The heading and speed maths, `data-course`, `data-rel`, and `data-heading` (they keep the target value), the tape, and Distance are unchanged.
-- [x] Cache-bust bumped: `script.js?v=46→47` (`styles.css` unchanged). Version: v1.41→v1.42.
-- **Verification:** new Playwright test with real-time mocked GPS (15 m/s on the Rental step, 200 m/s on the Airborne card), sampling the dial on every animation frame. Ground: the first heading after the card opens sets the dial at once (no spin from 0); a 90 to 180 turn takes 1.88 s; at 0.1 s it has moved 1.0 degree of 90 (slow start); at 1 s it is at 48.6 of 90; at 1.9 s it is at 179.9 (slow stop); it turns one way only; the heading box counts through (112, 120, 129, 139, 148); the arrow turns too; `data-course` shows 180 at once; 350 to 10 goes 350, 351 ... 359, 360, 001 (the short way); a new heading in the middle of a turn: the largest step between two frames is 1.18 degrees (no jump); it ends at 60; full screen opens and closes without moving the dial. Airborne: the first heading sets at once; a 90 to 200 turn takes 1.88 s; slow start; the box counts through. Screenshots looked at: the Ground full screen and an Airborne mid-turn frame (box 260, dial between headings). Regression: verify19 (46), gps (13), hd (18), air (30), air_ui (40), clip2 (27), off2 (30), `node parser-tests/run.js` (11), zero JS errors. The test in `gps.js` that timed how fast the heading box follows a 90-degree turn read the box; it now reads `data-course` (the target), because the box takes 2 s by design.
-- **Not checked:** a real phone (frame rate and feel on the real device); the steady real-GPS case where the heading changes a degree or two every second, which makes the dial move in many small turns (each one 2 s and eased).
-
 ### Build 103: Distance to Home updates itself every 30 minutes (completed)
 Jon: so he does not have to remember to tap it, Distance to Home should calculate itself every 30 minutes, with the time of the calculation stored. He chose to keep the reading on every Dashboard open.
 - [x] `script.js` (Distance to Home block): the number, the time it was taken, and the home position it used are saved in `localStorage` (`crosswindHomeDist`) after every successful reading, whatever started it (open, step change, tap, or the new check). New `homeDistCheck()`: every minute while the Dashboard is on screen, and when the app comes back to the front (`visibilitychange`), it takes a reading when the saved number is 30 minutes old or more; a failed reading is retried at most every 5 minutes; with no number yet, it tries every 30 minutes. The existing readings stay (Dashboard open, step change, tap). While a reading is pending, the saved number stays on screen (before: `…`); `…` only shows when there is no saved number for the current home. A failed reading keeps the last good number instead of the reason (the reason still shows when there is none). If the home address is cleared or not located, or the saved number is for another home position, it is dropped. Units still follow Setup (the saved value is in metres).
@@ -47,14 +40,14 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - Worked? Yes, 0 JS errors. Portrait and landscape screenshots looked at. Test songs made with ffmpeg (ID3v2.3 with picture, v2.4, ID3v1 only, no tag, .m4a, a broken file): all checks pass. My shuffle check failed once because the broken file is skipped; the check was wrong, not the app.
 - **Not checked:** a real phone, screen-off playback, the folder picker on Android, ID3v2.2 and UTF-16 tags (no test file), real MP3s from Jon's collection.
 
+### Build 107: Wind-Shear Audio: Next no longer scrolls the page to the song list (completed)
+- [x] `script.js`: `mpMarkRow()` now scrolls only the list box (`#mpList`) instead of calling `scrollIntoView`. Cache-bust: `script.js?v=51→52`. Version: v1.46→v1.47.
+- Worked? Yes, 0 JS errors. Page was scrollable; four Next presses and one Previous left the page at the top, and the highlight moved.
+- **Not checked:** a long list (the list box following the playing song), a real phone.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #5 | Wind-Shear Audio: Next must not scroll the page to the song list | v1.47 |
-
-### #5 Wind-Shear Audio: Next must not scroll the page to the song list
-Not yet authorized to build. Jon: pressing Next jumps the screen down to the file list; it should stay on the player. Cause: `mpMarkRow()` in `script.js` calls `scrollIntoView` on the playing row, which also scrolls the whole page. Fix: scroll only inside the list box (`#mpList`), and only the list, never the page. *(Added by Claude. Change before authorizing if wanted.)*
+_Empty — nothing queued right now._
 
 ## Build Planner
 

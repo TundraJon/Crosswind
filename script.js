@@ -2998,7 +2998,7 @@
     mpEl('mpList').innerHTML = mp.items.map(it => '<button class="mp-row' + (it === mp.cur ? ' on' : '') + '" id="' + it.id + '">' + esc(mpLabel(it)) + '</button>').join('');
     mpEl('mpClear').style.display = mp.items.length ? '' : 'none';
   }
-  function mpMarkRow() { mpEl('mpList').querySelectorAll('.mp-row.on').forEach(e => e.classList.remove('on')); const r = mp.cur && mpEl(mp.cur.id); if (r) { r.classList.add('on'); r.scrollIntoView({ block: 'nearest' }); } }
+  function mpMarkRow() { mpEl('mpList').querySelectorAll('.mp-row.on').forEach(e => e.classList.remove('on')); const r = mp.cur && mpEl(mp.cur.id); if (r) { r.classList.add('on'); const l = mpEl('mpList'), top = r.offsetTop - l.offsetTop; /* scroll only the list box; scrollIntoView would also scroll the whole page */ if (top < l.scrollTop) l.scrollTop = top; else if (top + r.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = top + r.offsetHeight - l.clientHeight; } }
 
   /* ---- order and playing ---- */
   function mpBuildOrder() { /* in order: the list; shuffle: what already played, then the rest in random order */
