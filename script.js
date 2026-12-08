@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.58';
+  const APP_VERSION = '1.59';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -602,7 +602,8 @@
         const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!it.on && st.s !== 'pick'; cb.disabled = st.s === 'pick';
         cb.addEventListener('change', () => { it.on = cb.checked; loyCount(); });
         const info = document.createElement('div'), b = document.createElement('b'); b.textContent = (it.kind === 'ktn' ? 'KTN (TSA PreCheck)' : it.name) + (it.id ? ' — ' + it.id : ''); info.appendChild(b);
-        const sm = document.createElement('small'); sm.textContent = st.s === 'new' ? 'New' : st.s === 'change' ? 'Number changes: ' + (st.old || '(none)') + ' → ' + it.id : st.s === 'same' ? 'Already there' : ''; if (sm.textContent) info.appendChild(sm);
+        const sm = document.createElement('small'); sm.textContent = st.s === 'new' ? 'New' : st.s === 'change' ? 'Number changes: ' + (st.old || '(none)') + ' → ' + it.id : st.s === 'same' ? 'Already there' : ''; if (st.s === 'change') sm.className = 'bad'; else if (st.s === 'same') sm.className = 'warn'; /* red: a number is replaced; yellow: already there */
+        if (sm.textContent) info.appendChild(sm);
         row.appendChild(cb); row.appendChild(info);
         if (st.s === 'pick') {
           const sel = document.createElement('select'); sel.className = 'mini-select'; sel.innerHTML = '<option value="">Choose…</option><option value="airline">Airline</option><option value="rental">Rental</option><option value="hotel">Hotel</option>';

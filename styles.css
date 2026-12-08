@@ -77,6 +77,7 @@
   .restore-row.check { justify-content: flex-start; cursor: pointer; }
   .restore-row.check input { accent-color: var(--cyan); width: 18px; height: 18px; flex-shrink: 0; }
   .restore-row small.warn { color: var(--amber); }
+  .restore-row small.bad { color: var(--red); }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .proj-edit { background: transparent; border: none; color: var(--text-dim); cursor: pointer; font-size: 0.85rem; padding: 0 4px; }
   .proj-edit:hover { color: var(--cyan); }

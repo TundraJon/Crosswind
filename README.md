@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 114: Rental: Make/Model label says "(at pickup)" (completed)
-- [x] `script.js`: the label text of the Make/Model field only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54.
-- Worked? Yes, 0 JS errors. The label reads "Make/Model (at pickup)".
-
 ### Build 115: App version shown at the top right, from one variable (completed)
 - [x] `script.js`: `const APP_VERSION = '1.55'` at the top; it fills the header label and the Setup offline status (which no longer fetches `index.html` for the number). `index.html`: `<span id="appVer">` in the header; the `(vX.YY)` in the header comment removed. `styles.css`: `#appVer`. `CLAUDE.md`: the version rule now bumps `APP_VERSION`. Cache-bust `script.js?v=58→59`, `styles.css?v=46→47`. Version v1.54→v1.55.
 - Worked? Yes, 0 JS errors. Header shows "(v1.55)" at the top right at phone and wide widths (screenshot looked at); the offline status reads "…, version v1.55".
@@ -39,16 +35,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Partly. Tests: 5. JS errors: 0 (page and console). The rule is applied: chips and Wizard nodes read `none`; the address field and card text still read `auto`, so they can still be selected and copied.
 - **Not checked:** the Google lookup bar itself (it needs a phone), so the fix is not proven; other tappable text I did not list could still trigger it.
 
+### Build 119: Loyalty paste preview: red for a changed number, yellow for already there (completed)
+- [x] `script.js` (`loyRender()`): a class on the description line by state. `styles.css`: `.restore-row small.bad` (red); "Already there" reuses the existing `small.warn` (amber). Plain "New" is unchanged. `APP_VERSION` 1.58→1.59, `script.js?v=62→63`, `styles.css?v=48→49`.
+- Worked? Yes. Tests: 4 (the colors read from the page: already there amber, changed number red, New grey; the KTN row New). JS errors: 0 (page and console). Screenshot looked at.
+- **Not checked:** a changed KTN row in red (same code path as the changed hotel row).
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #16 | Loyalty paste preview: color the description line (red for a changed number, yellow for already there) | v1.59 |
-
-### #16 Loyalty paste preview: colored description line
-Not yet authorized to build. Jon: in the loyalty Text Clipboard Parser preview, the small line under each row gets a color. Option 1: "Number changes: old → new" in red, "Already there" in yellow, plain "New" stays as it is today. Other colors stay as they are.
-- [ ] `script.js` (`loyRender()`): a class on the description line for each state. `styles.css`: the two colors, using the app's existing red and yellow if it has them (else the amber the GPS light uses for yellow). Applies to the KTN row too.
-- Files: `script.js`, `styles.css`. Cache-bust +1 on each. `APP_VERSION` v1.58→v1.59.
+_Empty — nothing queued right now._
 
 ## Build Planner
 

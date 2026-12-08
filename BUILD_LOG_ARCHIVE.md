@@ -765,3 +765,7 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - [x] `script.js`: `CLIP_FIELDS.rental` gets `['Class', 'cls']`; `itineraryDiff()` compares `'cls'` for the rental. Cache-bust `script.js?v=56→57`. Version v1.52→v1.53.
 - Worked? Yes, 0 JS errors. Reproduced first (the bug Jon reported: Economy on the step, Full-Size on the clipboard). Now the parser says "This will change: Class, Economy → Full-Size"; Fill sets Full-Size; a second tap says everything matches.
 - **Not checked:** the re-import change list for Class (one key added to the existing check; not run).
+
+### Build 114: Rental: Make/Model label says "(at pickup)" (completed)
+- [x] `script.js`: the label text of the Make/Model field only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54.
+- Worked? Yes, 0 JS errors. The label reads "Make/Model (at pickup)".
