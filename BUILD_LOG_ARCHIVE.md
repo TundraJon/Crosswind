@@ -745,3 +745,7 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 ### Build 109: Setup: old note under Suggest Nearest Airport removed (completed)
 - [x] `index.html`: removed the one `fld-note` line under `#suggestAirportBtn`. The Verify Address note stays. No JS or CSS change, so no cache-bust. Version v1.48→v1.49.
 - Worked? Yes, 0 JS errors. The button now has no sibling after it; the Verify Address note is still there.
+
+### Build 110: Trip Wizard, Rental: Make/Model field (completed)
+- [x] `script.js`: new optional text `make` on the rental stop, in the rental step (right of Confirmation #, in the empty grid cell), the default state, and the saved-trip normalizer (same pattern as `color` and `plate`). Cache-bust `script.js?v=53→54`. Version v1.49→v1.50.
+- Worked? Yes, 0 JS errors. Field shows right of Confirmation #; the value stays after leaving the step and after a reload. Screenshot looked at.

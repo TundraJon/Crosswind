@@ -1,6 +1,10 @@
 (function(){
   'use strict';
 
+  /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
+  const APP_VERSION = '1.55';
+  document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
+
   /* ============ SCREEN NAV ============ */
   const screens = document.querySelectorAll('.screen');
   const navBtns = document.querySelectorAll('#devNav button');
@@ -2902,8 +2906,7 @@
       if (!reg || !reg.active) { offlineStatus.textContent = 'Not ready yet: open the app once while online and wait a moment.'; clearCacheBtn.disabled = true; return; }
       const cache = await caches.open(OFFLINE_CACHE), keys = await cache.keys(); let bytes = 0;
       for (const k of keys) { const r = await cache.match(k); if (r) bytes += (await r.clone().blob()).size; }
-      let ver = ''; const page = await cache.match(new URL('index.html', document.baseURI).href);
-      if (page) { const m = (await page.text()).match(/\(v(\d+\.\d+)\)/); if (m) ver = ', version v' + m[1]; }
+      const ver = ', version v' + APP_VERSION;
       offlineStatus.textContent = keys.length ? 'Ready offline: ' + keys.length + ' files cached, ' + (bytes / 1048576).toFixed(1) + ' MB' + ver : 'Not ready yet: the offline copy is still downloading.';
       clearCacheBtn.disabled = !navigator.onLine || !keys.length;
       offlineNote.style.display = navigator.onLine ? 'none' : 'block'; if (!navigator.onLine) offlineNote.textContent = 'Clear cache needs an internet connection.';

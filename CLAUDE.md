@@ -56,6 +56,6 @@ Standard rules first (reusable in any project), Crosswind facts at the bottom. T
 ## Crosswind specifics
 - Files: `index.html`, `styles.css`, `script.js`, `booking-parser.js`, `sw.js`, `airports.js`, `hotel-brands.js` (not one file; several by design). Pages host: GitHub Pages from `main`.
 - Every build: bump `?v=N` by 1 for each edited local JS or CSS file in `index.html` (including `booking-parser.js`). `sw.js` never needs a bump.
-- Every build: bump the app version in the `index.html` header comment by 0.01 (`vX.YY`); log before and after.
+- Every build: bump `APP_VERSION` at the top of `script.js` by 0.01 (the one place the version lives; the header label and the Setup offline status read it), and bump `script.js?v=N`; log before and after. Check the number shows right at the top of the app in testing.
 - Cache not showing, or Jon says "still broken" right after a push? Check the `?v=N` numbers first (`?v=10` on the URL forces a fresh page; incognito also works) before doubting the code.
 - After any change to `booking-parser.js`: `node parser-tests/run.js`. A new booking format from Jon → a redacted sample and expected result in `parser-tests/` (the folder is public).

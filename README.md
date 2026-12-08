@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 110: Trip Wizard, Rental: Make/Model field (completed)
-- [x] `script.js`: new optional text `make` on the rental stop, in the rental step (right of Confirmation #, in the empty grid cell), the default state, and the saved-trip normalizer (same pattern as `color` and `plate`). Cache-bust `script.js?v=53→54`. Version v1.49→v1.50.
-- Worked? Yes, 0 JS errors. Field shows right of Confirmation #; the value stays after leaving the step and after a reload. Screenshot looked at.
-
 ### Build 111: Rental Class read from the pasted "Type" line (completed)
 - [x] `booking-parser.js`: new `carClassOf()`, and `carBlock()` now gives each car a `cls`. `script.js`: `itinCarObj()` passes `cls` only when one was found (an unknown Type leaves Class as it was). Cache-bust `booking-parser.js?v=2→3`, `script.js?v=54→55`. Version v1.50→v1.51.
 - [x] `parser-tests/`: `run.js` now compares the class too; new redacted sample `national-car-type-fullsize` (Jon's booking, name, numbers and address changed); three old expected cars now carry their real class (Full-Size, Full-Size, Intermediate/Midsize).
@@ -35,20 +31,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - [x] `script.js`: the label text of the Make/Model field only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54.
 - Worked? Yes, 0 JS errors. The label reads "Make/Model (at pickup)".
 
+### Build 115: App version shown at the top right, from one variable (completed)
+- [x] `script.js`: `const APP_VERSION = '1.55'` at the top; it fills the header label and the Setup offline status (which no longer fetches `index.html` for the number). `index.html`: `<span id="appVer">` in the header; the `(vX.YY)` in the header comment removed. `styles.css`: `#appVer`. `CLAUDE.md`: the version rule now bumps `APP_VERSION`. Cache-bust `script.js?v=58→59`, `styles.css?v=46→47`. Version v1.54→v1.55.
+- Worked? Yes, 0 JS errors. Header shows "(v1.55)" at the top right at phone and wide widths (screenshot looked at); the offline status reads "…, version v1.55".
+- **Not checked:** the offline status after a real app update on a phone.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #12 | Show the app version "(v1.55)" at the top right, on the icon row | v1.55 |
-
-### #12 Show the app version at the top right, from one variable
-Not yet authorized to build. Jon: option 1 (a small dim "(v1.55)" at the right edge of the header, level with the Crosswind icon), with the version kept in one variable that both the header and the offline status use.
-- `script.js`: one line at the top, `const APP_VERSION = '1.55';`. The header span and the Setup offline status line (`offlineStatus`, around line 2906) both read it. The offline code stops fetching `index.html` just to find the number.
-- `index.html`: one empty `<span id="appVer">` in the header; the `(vX.YY)` in the header comment is removed, so there is only one number.
-- `styles.css`: the span is right-aligned, small, dim, no wrap.
-- New build rule (I update `CLAUDE.md` in the same build): every build bumps `APP_VERSION` in `script.js` (and `script.js?v=N`) instead of the comment. Every build therefore touches `script.js`.
-- Small change in meaning: the offline status shows the version of the running app, not of the cached `index.html`. They match in normal use. *(Added by Claude. Change before authorizing if wanted.)*
-- Cache-bust `script.js` +1, `styles.css` +1. Version +0.01 (v1.55 if #10 and #11 are built first).
+_Empty — nothing queued right now._
 
 ## Build Planner
 
