@@ -49,6 +49,7 @@ Not yet authorized to build. Jon: a faster way to load loyalty programs, with a 
 - [ ] Tap: reads the clipboard (same try/catch as the other parsers), or shows a paste box if it cannot. Each line becomes a name and a number. The split is at the tab; if there is no tab, at the last space, colon, or dash. A line with only a name is added with no number. Blank lines are skipped.
 - [ ] A preview list before anything is saved, one row per line with a tick box: **New** (ticked), **Number changes** old → new for a name that already exists (ticked), **Already there** with the same number (not ticked). Names are compared ignoring case and spaces, so "Jet Blue" finds an existing "JetBlue". Button: "Add N programs". *(The tick defaults are Claude's choice.)*
 - [ ] Names are saved as typed in the list. Saves with `saveProfile()` and refreshes the list. Works offline.
+- Jon's rental example has the same shape (AAA, Avis, Enterprise, National, with a space after "National"). Extra spaces around a name or number are trimmed. AAA loads as a rental program like the others, so it shows in the Rental step's Company list. Both of Jon's examples (airline and rental) become test cases, with made-up numbers.
 - Test with made-up numbers only (the real numbers are never put in the repo).
 - Files: `index.html`, `script.js`, maybe `styles.css`. Cache-bust +1 on each file edited. Version +0.01 (v1.57).
 - **Not included:** hotel or rental names that are tidied or matched to a master list; importing from a file.
