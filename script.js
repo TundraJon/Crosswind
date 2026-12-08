@@ -299,7 +299,7 @@
     ktnNote.style.display = (v && !good) ? 'block' : 'none';
   }
   function applyProfile(p) {
-    addrInput.value = p.address; homeAirportInput.value = p.homeAirport; homeLat = p.addrLat; homeLon = p.addrLon;
+    addrInput.value = p.address; homeAirportInput.value = p.homeAirport; homeLat = p.addrLat; homeLon = p.addrLon; nearRefresh();
     ktnInput.value = p.ktn; ktnExpInput.value = p.ktnExp;
     programs = p.programs; touchless = p.touchless; stepCustom = p.stepDefaults;
     unitGroups.forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.val === p.units[g.dataset.unitGroup])));
@@ -308,7 +308,7 @@
     profileModified = p.modified || ''; lastProfileSnap = JSON.stringify(profileContent());
     renderLoyaltyList(); renderTsaAirlines(); renderNodeTrack(); renderStepForm();
   }
-  addrInput.addEventListener('input', () => { homeLat = homeLon = null; setLocNote(document.getElementById('addrLoc'), addrInput.value.trim() ? 'pending' : ''); saveProfile(); });
+  addrInput.addEventListener('input', () => { homeLat = homeLon = null; nearRefresh(); setLocNote(document.getElementById('addrLoc'), addrInput.value.trim() ? 'pending' : ''); saveProfile(); });
   addrInput.addEventListener('blur', () => locatePlace(homePlace()));
   homeAirportInput.addEventListener('input', saveProfile);
   ktnInput.addEventListener('input', () => {
@@ -371,6 +371,26 @@
     find: findAirports,
     onPick: () => saveProfile(),
     exactOnBlur: text => airportData.find(a => a.code === text.trim().toUpperCase())
+  });
+  /* Suggest Nearest Airport: the 5 closest airports to the saved home address coordinates; a tap fills Home Airport (nothing is filled without a tap) */
+  const nearBtn = document.getElementById('suggestAirportBtn'), nearList = document.getElementById('airportSuggest');
+  function nearRefresh() {
+    const ok = homeLat != null && homeLon != null;
+    nearBtn.disabled = !ok; nearBtn.title = ok ? '' : 'Save a home address first';
+    if (!ok) { nearList.style.display = 'none'; nearList.innerHTML = ''; }
+  }
+  nearBtn.addEventListener('click', () => {
+    if (homeLat == null || homeLon == null) return;
+    const km = currentUnits().dist === 'km';
+    const rows = airportData.map(a => ({ a, m: distanceM(homeLat, homeLon, a.lat, a.lon) })).sort((x, y) => x.m - y.m).slice(0, 5);
+    nearList.innerHTML = '';
+    rows.forEach(r => {
+      const d = document.createElement('div'); d.className = 'suggest-item';
+      d.textContent = r.a.label + ' — ' + (km ? Math.round(r.m / 1000) + ' km' : Math.round(r.m / 1609.344) + ' mi');
+      d.addEventListener('click', () => { homeAirportInput.value = r.a.label; nearList.style.display = 'none'; nearList.innerHTML = ''; saveProfile(); });
+      nearList.appendChild(d);
+    });
+    nearList.style.display = rows.length ? 'block' : 'none';
   });
 
   /* ============ LOYALTY PROGRAMS + TSA AIRLINES: shared state ============ */
@@ -1947,7 +1967,7 @@
   function quietSaveTrip(t) { tripSnaps[t.id] = tripContent(t); saveTrips(); }
   function hotelPlace(h, t) { return { addr: () => h.address, has: () => h.lat != null && h.lon != null, set: (a, o) => { h.lat = a; h.lon = o; }, note: () => document.getElementById('wf-hotel-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
   function destPlace(d, t) { return { addr: () => d.address, has: () => d.lat != null && d.lon != null, set: (a, o) => { d.lat = a; d.lon = o; }, note: () => document.getElementById('wf-dest-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
-  function homePlace() { return { addr: () => addrInput.value, has: () => homeLat != null && homeLon != null, set: (a, o) => { homeLat = a; homeLon = o; }, note: () => document.getElementById('addrLoc'), persist: () => { lastProfileSnap = JSON.stringify(profileContent()); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(snapshotProfile())); } catch (e) {} } }; }
+  function homePlace() { return { addr: () => addrInput.value, has: () => homeLat != null && homeLon != null, set: (a, o) => { homeLat = a; homeLon = o; nearRefresh(); }, note: () => document.getElementById('addrLoc'), persist: () => { lastProfileSnap = JSON.stringify(profileContent()); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(snapshotProfile())); } catch (e) {} } }; }
   async function locatePlace(place, silent) {
     const addr = place.addr().trim(), note = () => silent ? null : place.note();
     if (!addr) { place.set(null, null); setLocNote(note(), ''); return false; }

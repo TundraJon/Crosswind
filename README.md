@@ -11,13 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 103: Distance to Home updates itself every 30 minutes (completed)
-Jon: so he does not have to remember to tap it, Distance to Home should calculate itself every 30 minutes, with the time of the calculation stored. He chose to keep the reading on every Dashboard open.
-- [x] `script.js` (Distance to Home block): the number, the time it was taken, and the home position it used are saved in `localStorage` (`crosswindHomeDist`) after every successful reading, whatever started it (open, step change, tap, or the new check). New `homeDistCheck()`: every minute while the Dashboard is on screen, and when the app comes back to the front (`visibilitychange`), it takes a reading when the saved number is 30 minutes old or more; a failed reading is retried at most every 5 minutes; with no number yet, it tries every 30 minutes. The existing readings stay (Dashboard open, step change, tap). While a reading is pending, the saved number stays on screen (before: `…`); `…` only shows when there is no saved number for the current home. A failed reading keeps the last good number instead of the reason (the reason still shows when there is none). If the home address is cleared or not located, or the saved number is for another home position, it is dropped. Units still follow Setup (the saved value is in metres).
-- [x] Cache-bust bumped: `script.js?v=47→48`. Version: v1.42→v1.43.
-- **Verification:** new Playwright test with a faked clock (`clock.runFor`) and a mocked GPS that counts calls. Open: one reading, 6.9 MI, and the saved number, time, and home position are in `localStorage`. After 29 minutes on the Dashboard: no new reading. After 31 minutes: one new reading, 13.8 MI, saved time moved forward 31 minutes. Ten more minutes: no extra reading. A tap reads. A failed reading keeps 13.8 MI. A step change reads. Off the Dashboard (Setup) for 70 minutes: no readings; back on the Dashboard it reads on open. With every reading failing and the number stale: 1 retry in 31 minutes, 2 in the next 10 (not one a minute), and the last good number still shows. Restart (reload) with a saved number: 14.9 MI shows at once while the new reading is pending, then 3.5 MI replaces it. A saved number for another home position is not shown (shows `…`), and the new reading is saved for the current home. Screenshot looked at. Regression: verify19 (46), gps (13), hd (18, the Distance to Home suite), air (30), air_ui (40), clip2 (27), off2 (30), `node parser-tests/run.js` (11), zero JS errors.
-- **Not checked:** a real phone: the real GPS wake-up while the app sits open for 30 minutes, background throttling on Jon's phone (the check on coming back to the front covers it), and a real permission prompt.
-
 ### Build 104: Ground RTT speed no longer drops to 0 on a duplicate GPS fix (completed)
 Jon, driving about 50 mph on the Ground RTT: about every 3 seconds the speed showed 0 and then jumped back to 50, while the GPS light stayed green. Reproduced first in a scratch Playwright test (mocked GPS, 50 mph east, one fix a second): clean fixes read 50 all the time; with every third callback handing back the same fix again, the card read `0 50 50 0 50 50 ...` (18 zeros in 53 readings); a stale network-style fix did not cause it. Cause: `gpsMotion()` cleared its whole memory and set "stopped" whenever a fix had the same timestamp as the last one.
 - [x] `script.js`, `gpsMotion()`: a fix whose timestamp is the same as or older than the last accepted one is ignored: not added, memory not cleared, not counted as a failed sample; it returns the current speed and heading. The 8 s gap rule is unchanged. The Airborne RTT shares `gpsMotion()` (below 10 mph), so it gets the same fix. No other change to the speed rules.
@@ -45,21 +38,15 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - Worked? Yes, 0 JS errors. Page was scrollable; four Next presses and one Previous left the page at the top, and the highlight moved.
 - **Not checked:** a long list (the list box following the playing song), a real phone.
 
+### Build 108: Setup: Suggest Nearest Airport fills the Home Airport (completed)
+- [x] `script.js`: `nearRefresh()` and the button handler beside the Home Airport suggest list; reuses `#airportSuggest`, `.suggest-item`, `distanceM()` and `currentUnits()`. `index.html`: button hint. Cache-bust `script.js?v=52→53`. Version v1.47→v1.48.
+- Worked? Yes, 0 JS errors. No address: button off with the hint. Orlando coordinates: MCO 9 mi, SFB 18, DAB 48, MLB 54, LAL 54; a tap fills the field; editing the address turns the button off. Screenshot looked at.
+- **Not checked:** the km unit, a real phone.
+- **Surprise:** the old note "Needs online lookup — coming soon" under the button is still on screen. Not touched (not asked). Queue it if you want it gone.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #4 | Setup: Suggest Nearest Airport button picks the Home Airport | v1.48 |
-
-### #4 Setup: Suggest Nearest Airport (Home Airport)
-Not yet authorized to build. Jon: use the home address to pick the nearest Home Airport. Today the "📍 Suggest Nearest Airport" button under Home Airport in Setup is disabled.
-- [ ] The button turns on when a home address with saved coordinates exists (`homeLat`/`homeLon`). Without one it stays off, with the hint "Save a home address first".
-- [ ] Tap: a short list of the 5 nearest airports from `airports.js`, nearest first: code, name, distance in the Distance unit from Setup. Reuses the `#airportSuggest` list and the straight-line distance code from the driving screens.
-- [ ] Tap a row: it fills Home Airport and saves, as typing one does today. Nothing is filled without a tap.
-- [ ] Works offline: no service, no key.
-- **Limit:** only airports in the `airports.js` table can show up. *(Added by Claude. Change before authorizing if wanted.)*
-- **Not included:** the USPS address check, the Hotel/Destination reuse.
-- Files: `index.html`, `script.js`. Cache-bust `script.js?v=52→53`. Version v1.47→v1.48.
+_Empty — nothing queued right now._
 
 ## Build Planner
 
@@ -92,7 +79,7 @@ Audit only; nothing here is decided. "Real" = works; "Cosmetic" = looks finished
   - A confirmation number plus last name only works inside an airline's own booking system; flight-data services do not accept it (they take flight number plus date, or route plus date). Reaching the reservation from outside would mean scraping each airline's site, which is brittle, breaks their rules, and sends the confirmation number and name to a third party.
   - Two ways to avoid typing the flight number: (1) pasting the Concur or airline email text: built as Import Itinerary (Build 58); (2) a route lookup from airline + date + from-airport + to-airport (the airport table in `airports.js` helps), listing candidate flights to pick from, then filling the number, gate, and times (needs internet and an API key). Only (2) is open.
   - Recommendation: route lookup for gates and live times. The app is a static site, so an API key cannot be hidden; each user would enter their own key in Setup (or a small backend proxy is needed). Provider free-tier limits are unchecked.
-- Nearest-airports suggestion (a short list of nearby airports from the geocoded home address, using the coordinates already in `airports.js`) and USPS/CASS address validation, reused for Hotel/Destination addresses.
+- USPS/CASS address validation, reused for Hotel/Destination addresses. (The nearest-airports suggestion is built, Build 108.)
 - Text Clipboard Parser for Flight, Rental, and Hotel steps is built (Build 91). Uber is built too (Build 92). Still open: the Destination parser button (Jon: leave disabled; no matching text format yet) and the generic fallback for booking layouts the parser does not recognise (Build 58 limit).
 - WhatsApp Report (content and layout not designed; Markdown to clipboard).
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today only `crosswindLastRequest` and `crosswindFavorites` use localStorage.
