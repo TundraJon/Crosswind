@@ -43,7 +43,19 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #7 | Trip Wizard, Rental: Make/Model field right of Confirmation # | v1.50 |
+| #8 | Text Clipboard Parser and Import: read the rental "Type" line into Class | v1.51 |
+
+### #7 Trip Wizard, Rental: Make/Model field
+Not yet authorized to build. Jon: add a place to type the Make/Model to the right of Confirmation #. `script.js` (the rental step, where an empty `<div></div>` sits right of `#wf-rental-conf` today): new optional text field "Make/Model (optional)", saved with the stop as a new `make` value like `color` and `plate`. The parser does not fill it (the itinerary has no model). Cache-bust `script.js?v=53→54`. Version v1.49→v1.50.
+
+### #8 Rental Class from the pasted "Type" line
+Not yet authorized to build. Jon pasted a National booking. The Type line said "Fullsize,2/4 Door,Auto,Hybrid Air Con", but the Wizard showed Economy. Cause (read, not changed): `carBlock()` in `booking-parser.js` never reads the "Type" label, and `itinCarObj()` in `script.js` never sets `cls`, so Class stays at its default, Economy.
+- [ ] `booking-parser.js`: read the first word of Type into a car class (Fullsize→Full-Size, Economy, Compact, Intermediate/Midsize, Standard, Premium, Luxury, SUV, Minivan). `script.js`: `itinCarObj()` passes it as `cls`. A Type that is not recognised leaves Class as it is. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] New redacted sample and expected result in `parser-tests/` (name, confirmation, phones, discount and renter IDs removed; the folder is public). Then `node parser-tests/run.js`.
+- Cache-bust `booking-parser.js?v=2→3`, `script.js?v=54→55`. Version v1.50→v1.51 (after #7; the numbers shift if built alone).
 
 ## Build Planner
 
