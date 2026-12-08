@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 112: Import Itinerary: Text Clipboard Parser button (completed)
-- [x] `index.html`: button `#itinClip` in the Import Itinerary dialog, above "Or paste text". `script.js`: its handler reads the clipboard (same try/catch as `startClipParser()`), fills `#itinPaste`, and calls `readItinerary()`. Cache-bust `script.js?v=55→56`. Version v1.51→v1.52.
-- Worked? Yes, 0 JS errors. Empty clipboard: "Nothing could be read from the clipboard. Paste the text here." Jon's National booking on the clipboard: one tap shows the preview "Rental car — National"; Import trip; the Rental step shows Full-Size.
-- **Not checked:** a real phone's clipboard permission prompt; the dialog's look (no screenshot looked at).
-
 ### Build 113: Rental: the Class is compared (Text Clipboard Parser and Import Itinerary update check) (completed)
 - [x] `script.js`: `CLIP_FIELDS.rental` gets `['Class', 'cls']`; `itineraryDiff()` compares `'cls'` for the rental. Cache-bust `script.js?v=56→57`. Version v1.52→v1.53.
 - Worked? Yes, 0 JS errors. Reproduced first (the bug Jon reported: Economy on the step, Full-Size on the clipboard). Now the parser says "This will change: Class, Economy → Full-Size"; Fill sets Full-Size; a second tap says everything matches.
@@ -37,23 +32,16 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - **Surprise (old behaviour, not changed):** "Tru by Hilton" gives the brand "Hilton", not "Tru", because the chain word is found first. 
 - **Not checked:** Import Itinerary with the summary (same function); the version label after the bump.
 
+### Build 117: Loyalty programs: paste them all, the app sorts them (completed)
+- [x] `script.js`: `loyGuess()`, `loyParse()`, `loyState()`, `loyRender()`, the Add handler; button "📋 Text Clipboard Parser" on the Loyalty Programs card; `index.html`: the `#loyClipModal` window; `booking-parser.js`: exposes `RENTALS`. Sorting uses the airline names (`CARRIERS`), `RENTALS` and the hotel brand data. A TSA line goes to the KTN field. Cache-bust `booking-parser.js?v=3→4`, `script.js?v=60→61`. `APP_VERSION` 1.56→1.57.
+- Worked? Yes. Tests: 31 (15 sorting, save, replace and skip checks; 3 all-in-one paste checks with the version label; 13 parser tests). JS errors: 0 (page and console errors counted).
+- Found and fixed while testing: the Add count did not update when a row was unticked; the picker for an unknown name sat inside a label of a disabled box (now a plain row). Screenshot looked at.
+- **Differs from the Queue wording:** a heading line is recognised only for the words Airlines, Car rentals (and Rentals), Hotels, Lodging, not any line without a number. A line with no tab splits at the last word that holds a digit.
+- **Not checked:** a real phone's clipboard prompt; other airline or hotel names beyond Jon's lists.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #14 | Loyalty programs: paste them all in one shot, the app sorts them (airline, rental, hotel, TSA) | v1.57 |
-
-### #14 Loyalty programs: paste them all, the app sorts them
-Not yet authorized to build. Jon: a faster way to load loyalty programs; he can paste all of them in one shot (airline, rental and hotel lists, and a TSA line) and the app works out where each goes. A program today is `{ type, name, id }`. His examples are lists, one program per line: a name, a tab, a number (airlines: Alaska Airlines, American Airlines, Delta, Frontier, Jet Blue, Southwest, Spirit, United; rentals: AAA, Avis, Enterprise, National; hotels: Best Western, Hilton, Hyatt, Marriott, Radisson, Wyndham; plus "TSA Known Traveller").
-- [ ] `index.html`, `script.js`: one "Text Clipboard Parser" button on the Setup Loyalty Programs card, next to "+ Add Program". It reads the clipboard (same try/catch as the other parsers), or shows a paste box if it cannot. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] Each line becomes a name and a number: split at the tab; with no tab, at the last space, colon, or dash. A name with no number is added with no number. Extra spaces and blank lines are dropped.
-- [ ] Sorting, by name, against lists the app already has: the airline names (`CrosswindBooking.CARRIERS`, which needs to be exposed more fully, plus the longer names such as Alaska Airlines), the rental companies (`RENTALS` in `booking-parser.js`, exposed the same way), and the hotel chains and brands (`hotel-brands.js`). A name with "TSA", "Known Traveler", "Known Traveller" or "PreCheck" goes to the KTN field (`ktnInput`), not to the programs. A heading line in the paste (a line with no number, like "Airlines", "Car rentals", "Hotels") sets the kind for the lines under it, and wins over a guess.
-- [ ] A name that cannot be sorted (for example AAA, or a spelling the lists do not know) shows an Airline / Rental / Hotel picker; its box is not ticked until Jon picks one.
-- [ ] The preview, before anything is saved: grouped by where each row goes (Airline programs, Rental programs, Hotel programs, KTN field). Each row has a tick box and a state: **New** (ticked), **Number changes** old → new for a name that already exists (shows both values; ticked, and the tick lets Jon skip the replacement), **Already there** with the same number (not ticked). Names are compared ignoring case and spaces, so "Jet Blue" finds an existing "JetBlue". Nothing is replaced unless its box is ticked. Button: "Add N". Names are saved as typed in the list.
-- [ ] Saves with `saveProfile()` and refreshes the lists. Works offline.
-- Test with made-up numbers only (the real numbers are never put in the repo). Jon's four lists are the test cases, pasted separately and all in one; plus the TSA line, a heading-led paste, a name that is not recognised, and a changed number.
-- Files: `index.html`, `script.js`, `booking-parser.js` (expose the lists), maybe `styles.css`. Cache-bust +1 on each file edited. `parser-tests/run.js` after any `booking-parser.js` change. Version +0.01 (v1.57).
-- **Not included:** tidying names to a master list; importing from a file; a button per kind (the one button covers all).
+_Empty — nothing queued right now._
 
 ## Build Planner
 

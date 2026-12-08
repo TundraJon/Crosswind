@@ -755,3 +755,8 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - [x] `parser-tests/`: `run.js` now compares the class too; new redacted sample `national-car-type-fullsize` (Jon's booking, name, numbers and address changed); three old expected cars now carry their real class (Full-Size, Full-Size, Intermediate/Midsize).
 - Worked? Yes, 0 JS errors. Reproduced first: Jon's pasted booking gave Economy. Now the Rental step shows Full-Size. `node parser-tests/run.js`: 12 passed.
 - **Not checked:** other rental companies' Type wording beyond Fullsize and Midsize; an .ics car (it has no Type line).
+
+### Build 112: Import Itinerary: Text Clipboard Parser button (completed)
+- [x] `index.html`: button `#itinClip` in the Import Itinerary dialog, above "Or paste text". `script.js`: its handler reads the clipboard (same try/catch as `startClipParser()`), fills `#itinPaste`, and calls `readItinerary()`. Cache-bust `script.js?v=55→56`. Version v1.51→v1.52.
+- Worked? Yes, 0 JS errors. Empty clipboard: "Nothing could be read from the clipboard. Paste the text here." Jon's National booking on the clipboard: one tap shows the preview "Rental car — National"; Import trip; the Rental step shows Full-Size.
+- **Not checked:** a real phone's clipboard permission prompt; the dialog's look (no screenshot looked at).

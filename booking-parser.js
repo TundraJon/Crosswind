@@ -433,5 +433,5 @@
     return n;
   }
 
-  root.CrosswindBooking = { parse, rowsFromItems, layout, tripSummary, parseDate, parseTime, resolveAirport, splitLabels, addDays, CARRIERS, STATES };
+  root.CrosswindBooking = { parse, rowsFromItems, layout, tripSummary, parseDate, parseTime, resolveAirport, splitLabels, addDays, CARRIERS, RENTALS, STATES };
 })(typeof window !== 'undefined' ? window : this);

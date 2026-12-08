@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.56';
+  const APP_VERSION = '1.57';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -548,6 +548,96 @@
     programNameInput.focus();
   });
   modal.addEventListener('click', (e) => { if (e.target === modal) closeProgramModal(); });
+
+  /* ============ LOYALTY PROGRAMS: Text Clipboard Parser (paste them all, the app sorts them) ============ */
+  const loyModal = document.getElementById('loyClipModal');
+  let loyItems = [];
+  const loyKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const LOY_KINDS = { airline: 'Airline programs', rental: 'Rental programs', hotel: 'Hotel programs', ktn: 'KTN field' };
+  function loyMsg(t) { const m = document.getElementById('loyMsg'); m.textContent = t || ''; m.style.display = t ? 'block' : 'none'; }
+  function loyShow(id) { ['loyPaste', 'loyPreview'].forEach(x => { document.getElementById(x).style.display = x === id ? '' : 'none'; }); }
+  function loyClose() { loyModal.classList.remove('open'); loyItems = []; }
+  /* which kind a name belongs to, from lists the app already has; '' when unknown or when it fits more than one kind */
+  function loyGuess(name) {
+    const k = loyKey(name); if (!k) return '';
+    if (/tsa|knowntraveler|knowntraveller|precheck/.test(k)) return 'ktn';
+    const has = w => { const wk = loyKey(w); return wk.length > 2 && k.indexOf(wk) >= 0; };
+    const hits = [];
+    if (Object.values(CrosswindBooking.CARRIERS || {}).some(has)) hits.push('airline');
+    if ((CrosswindBooking.RENTALS || []).some(has)) hits.push('rental');
+    if (hotelBrandData.some(x => x.match.some(has) || x.brands.some(has)) || majorHotelChains.some(m => m.match.some(has))) hits.push('hotel');
+    return hits.length === 1 ? hits[0] : '';
+  }
+  /* each line to { name, id, kind }; a heading line (Airlines, Car rentals, Hotels) sets the kind for the lines under it and wins over the guess */
+  function loyParse(text) {
+    const out = []; let head = '';
+    String(text || '').split(/\r?\n/).forEach(raw => {
+      const line = raw.replace(/\s+/g, ' ').trim(); if (!line) return;
+      const hm = line.match(/^(airlines?|car rentals?|rental cars?|rentals?|hotels?|lodging)\s*:?$/i);
+      if (hm) { const w = hm[1].toLowerCase(); head = /^airline/.test(w) ? 'airline' : /^(hotel|lodging)/.test(w) ? 'hotel' : 'rental'; return; }
+      let name = line, id = '';
+      const tab = raw.split('\t').map(s => s.trim()).filter(Boolean);
+      if (tab.length > 1) { name = tab[0]; id = tab.slice(1).join(' '); }
+      else { const m = line.match(/^(.*?)[\s:–-]+([A-Za-z0-9]*\d[A-Za-z0-9]*)$/); if (m && m[1]) { name = m[1].trim(); id = m[2]; } }
+      name = name.replace(/\s+/g, ' ').trim(); if (!name) return;
+      const g = loyGuess(name); out.push({ name, id, kind: g === 'ktn' ? 'ktn' : (head || g) });
+    });
+    return out;
+  }
+  /* what saving the row would do: new, change (old to new), or same */
+  function loyState(it) {
+    if (!it.kind) return { s: 'pick', old: '' };
+    if (it.kind === 'ktn') { const cur = ktnInput.value.trim(); return !cur ? { s: 'new', old: '' } : (!it.id || cur.toUpperCase() === it.id.toUpperCase() ? { s: 'same', old: cur } : { s: 'change', old: cur }); }
+    const ex = programs.find(p => p.type === it.kind && loyKey(p.name) === loyKey(it.name));
+    if (!ex) return { s: 'new', old: '' };
+    return !it.id || (ex.id || '') === it.id ? { s: 'same', old: ex.id || '' } : { s: 'change', old: ex.id || '' };
+  }
+  function loyRender() {
+    const box = document.getElementById('loyRows'); box.innerHTML = '';
+    ['airline', 'rental', 'hotel', 'ktn', ''].forEach(kind => {
+      const rows = loyItems.filter(it => it.kind === kind); if (!rows.length) return;
+      const head = document.createElement('div'); head.className = 'loyalty-group-header'; head.textContent = kind ? LOY_KINDS[kind] : 'Not sure: choose where each goes'; box.appendChild(head);
+      rows.forEach(it => {
+        const st = loyState(it), row = document.createElement(st.s === 'pick' ? 'div' : 'label'); row.className = 'restore-row check'; /* a plain div when it holds the picker, so the picker is not inside a label of a disabled box */
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!it.on && st.s !== 'pick'; cb.disabled = st.s === 'pick';
+        cb.addEventListener('change', () => { it.on = cb.checked; loyCount(); });
+        const info = document.createElement('div'), b = document.createElement('b'); b.textContent = (it.kind === 'ktn' ? 'KTN (TSA PreCheck)' : it.name) + (it.id ? ' — ' + it.id : ''); info.appendChild(b);
+        const sm = document.createElement('small'); sm.textContent = st.s === 'new' ? 'New' : st.s === 'change' ? 'Number changes: ' + (st.old || '(none)') + ' → ' + it.id : st.s === 'same' ? 'Already there' : ''; if (sm.textContent) info.appendChild(sm);
+        row.appendChild(cb); row.appendChild(info);
+        if (st.s === 'pick') {
+          const sel = document.createElement('select'); sel.className = 'mini-select'; sel.innerHTML = '<option value="">Choose…</option><option value="airline">Airline</option><option value="rental">Rental</option><option value="hotel">Hotel</option>';
+          sel.addEventListener('change', () => { it.kind = sel.value; it.on = !!sel.value && loyState(it).s !== 'same'; loyRender(); }); row.appendChild(sel);
+        }
+        box.appendChild(row);
+      });
+    });
+    loyCount();
+  }
+  function loyCount() { const n = loyItems.filter(it => it.on && it.kind).length, add = document.getElementById('loyAdd'); add.textContent = 'Add ' + n; add.disabled = !n; }
+  function loyProcess(text) {
+    loyItems = loyParse(text);
+    if (!loyItems.length) { loyMsg('Nothing could be read. Paste one program per line: the name, then the number.'); loyShow('loyPaste'); loyModal.classList.add('open'); return; }
+    loyItems.forEach(it => { it.on = !!it.kind && loyState(it).s !== 'same'; });
+    loyRender(); loyShow('loyPreview'); loyModal.classList.add('open');
+  }
+  document.getElementById('loyClipBtn').addEventListener('click', async () => {
+    let text = ''; try { if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText(); } catch (e) { text = ''; }
+    document.getElementById('loyText').value = ''; loyMsg('');
+    if (text && text.trim()) loyProcess(text);
+    else { loyMsg(navigator.clipboard && navigator.clipboard.readText ? 'Nothing could be read from the clipboard. Paste the text here.' : 'This browser cannot read the clipboard. Paste the text here.'); loyShow('loyPaste'); loyModal.classList.add('open'); }
+  });
+  document.getElementById('loyRead').addEventListener('click', () => { loyMsg(''); loyProcess(document.getElementById('loyText').value); });
+  document.getElementById('loyCancel1').addEventListener('click', loyClose);
+  document.getElementById('loyCancel2').addEventListener('click', loyClose);
+  loyModal.addEventListener('click', e => { if (e.target === loyModal) loyClose(); });
+  document.getElementById('loyAdd').addEventListener('click', () => {
+    loyItems.filter(it => it.on && it.kind).forEach(it => {
+      if (it.kind === 'ktn') { ktnInput.value = it.id; ktnInput.dispatchEvent(new Event('input')); return; }
+      const ex = programs.find(p => p.type === it.kind && loyKey(p.name) === loyKey(it.name));
+      if (ex) ex.id = it.id || ex.id; else programs.push({ type: it.kind, name: it.name, id: it.id });
+    });
+    saveProfile(); renderAll(); loyClose();
+  });
 
   /* ============ TRIP STEP DEFAULTS ============ */
   const defaultsBody = document.querySelector('#defaultsTable tbody');

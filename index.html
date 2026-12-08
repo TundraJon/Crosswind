@@ -59,7 +59,7 @@
         </select>
       </div>
       <div id="loyaltyList" class="loyalty-columns"></div>
-      <div style="margin-top:8px;"><span class="chip add" id="addProgramBtn">+ Add Program</span></div>
+      <div style="margin-top:8px;"><span class="chip add" id="addProgramBtn">+ Add Program</span> <span class="chip add" id="loyClipBtn">📋 Text Clipboard Parser</span></div>
     </div>
 
     <div class="card">
@@ -196,6 +196,22 @@
 </div>
 
 <!-- Travel Horizon Calendar: read-only month view of booked trips -->
+<div class="modal-overlay" id="loyClipModal">
+  <div class="modal-card" style="max-height:88vh; overflow-y:auto;">
+    <div class="modal-title">Text Clipboard Parser: Loyalty Programs</div>
+    <div id="loyPaste">
+      <div class="card-sub">Paste your programs, one per line: the name, then the number. Airlines, rentals, hotels and TSA can all be in one paste. It is read on this phone.</div>
+      <textarea id="loyText" style="min-height:120px;" placeholder="Delta&#9;123456789"></textarea>
+      <div class="fld-note val-note" id="loyMsg" style="display:none;"></div>
+      <div class="btn-row" style="margin-top:10px;"><button class="btn ghost" id="loyCancel1">Cancel</button><button class="btn primary grow" id="loyRead">Read</button></div>
+    </div>
+    <div id="loyPreview" style="display:none;">
+      <div class="card-sub">Tick what to save. Nothing is saved or replaced until you tap Add.</div>
+      <div id="loyRows"></div>
+      <div class="btn-row" style="margin-top:10px;"><button class="btn ghost" id="loyCancel2">Cancel</button><button class="btn primary grow" id="loyAdd">Add</button></div>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="clipModal">
   <div class="modal-card" style="max-height:88vh; overflow-y:auto;">
     <div class="modal-title" id="clipTitle">Text Clipboard Parser</div>
@@ -446,8 +462,8 @@
 
 <script src="airports.js?v=1"></script>
 <script src="hotel-brands.js?v=2"></script>
-<script src="booking-parser.js?v=3"></script>
-<script src="script.js?v=60"></script>
+<script src="booking-parser.js?v=4"></script>
+<script src="script.js?v=61"></script>
 
 </body>
 </html>
