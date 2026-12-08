@@ -774,3 +774,10 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - [x] `script.js`: `const APP_VERSION = '1.55'` at the top; it fills the header label and the Setup offline status (which no longer fetches `index.html` for the number). `index.html`: `<span id="appVer">` in the header; the `(vX.YY)` in the header comment removed. `styles.css`: `#appVer`. `CLAUDE.md`: the version rule now bumps `APP_VERSION`. Cache-bust `script.js?v=58→59`, `styles.css?v=46→47`. Version v1.54→v1.55.
 - Worked? Yes, 0 JS errors. Header shows "(v1.55)" at the top right at phone and wide widths (screenshot looked at); the offline status reads "…, version v1.55".
 - **Not checked:** the offline status after a real app update on a phone.
+
+### Build 116: Hotel parser finds the Chain and Brand from the hotel name (completed)
+- [x] `script.js`: `hotelChainAndBrand()` expands EXP and STE/STES for the lookup only, and when the name has no chain word it looks up the brand (whole words, longest first) and takes that brand's chain. `parser-tests/`: new sample `itinerary-summary-flights-car-hotel` (no personal data). `APP_VERSION` 1.55→1.56, `script.js?v=59→60`.
+- Worked? Yes. Tests: 20 (7 hotel names through the Hotel step parser, 13 parser tests). JS errors: 0 (page errors counted; console errors not).
+- Results: Holiday Inn Exp Stes → IHG / Holiday Inn Express; Hampton → Hilton / Hampton; Hilton Garden Inn; Courtyard → Marriott; Holiday Inn → IHG; "Joes Motel" → nothing, as it should.
+- **Surprise (old behaviour, not changed):** "Tru by Hilton" gives the brand "Hilton", not "Tru", because the chain word is found first. 
+- **Not checked:** Import Itinerary with the summary (same function); the version label after the bump.

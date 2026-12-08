@@ -314,6 +314,9 @@
   .air-grid.ground-grid { grid-template-columns: 56px 1fr fit-content(104px); }
   #cardGround .air-rose { max-width: 190px; }
   .ground-dest { font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ground-addr { font-size: 0.6rem; color: var(--text-faint); line-height: 1.25; max-height: 2.5em; overflow: hidden; overflow-wrap: anywhere; margin: -4px 0 8px; }
+  .ground-addr:empty { display: none; }
+  #cardGround.ground-full .ground-addr { font-size: 0.75rem; }
   #cardGround .ground-dest { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; max-height: 3.75em; overflow: hidden; text-overflow: clip; }
   #cardGround .telem-col .t-val { font-size: 1.3rem; }
   .drive-speedbox .drive-tape { box-sizing: content-box; height: 150px; border-right: 2px solid var(--text); }

@@ -11,13 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 116: Hotel parser finds the Chain and Brand from the hotel name (completed)
-- [x] `script.js`: `hotelChainAndBrand()` expands EXP and STE/STES for the lookup only, and when the name has no chain word it looks up the brand (whole words, longest first) and takes that brand's chain. `parser-tests/`: new sample `itinerary-summary-flights-car-hotel` (no personal data). `APP_VERSION` 1.55→1.56, `script.js?v=59→60`.
-- Worked? Yes. Tests: 20 (7 hotel names through the Hotel step parser, 13 parser tests). JS errors: 0 (page errors counted; console errors not).
-- Results: Holiday Inn Exp Stes → IHG / Holiday Inn Express; Hampton → Hilton / Hampton; Hilton Garden Inn; Courtyard → Marriott; Holiday Inn → IHG; "Joes Motel" → nothing, as it should.
-- **Surprise (old behaviour, not changed):** "Tru by Hilton" gives the brand "Hilton", not "Tru", because the chain word is found first. 
-- **Not checked:** Import Itinerary with the summary (same function); the version label after the bump.
-
 ### Build 117: Loyalty programs: paste them all, the app sorts them (completed)
 - [x] `script.js`: `loyGuess()`, `loyParse()`, `loyState()`, `loyRender()`, the Add handler; button "📋 Text Clipboard Parser" on the Loyalty Programs card; `index.html`: the `#loyClipModal` window; `booking-parser.js`: exposes `RENTALS`. Sorting uses the airline names (`CARRIERS`), `RENTALS` and the hotel brand data. A TSA line goes to the KTN field. Cache-bust `booking-parser.js?v=3→4`, `script.js?v=60→61`. `APP_VERSION` 1.56→1.57.
 - Worked? Yes. Tests: 31 (15 sorting, save, replace and skip checks; 3 all-in-one paste checks with the version label; 13 parser tests). JS errors: 0 (page and console errors counted).
@@ -39,20 +32,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - [x] `script.js`: a full-width Make/Model box above Plate # and Color on the Dashboard Rental card (`dash-make`), sharing `r.make` with the Wizard (same pattern as Color). `APP_VERSION` 1.59→1.60, `script.js?v=63→64`.
 - Worked? Yes. Tests: 4 (box shows; a Dashboard entry shows in the Wizard; a Wizard entry shows on the Dashboard; the version label). JS errors: 0 (page and console). Screenshot looked at.
 
+### Build 121: Address for Home, Hotel and Returning Rental (Dashboard card and Ground RTT card) (completed)
+- [x] `script.js`: new optional `retAddr` on the rental (Wizard "Return Address" field; saved-trip code; the parser and Import Itinerary fill it from `retLocation`, tidied with `niceCase()`; the clipboard parser and the re-import check compare it). `rentalReturnAddress()`: the Return Address, else the return airport as "SDF — Louisville, KY", else nothing. The Return Rental Dashboard card gets an ADDRESS line. `dashCompassTarget()` passes an `addr` (home, hotel, rental return) that `startDrive()` shows. `index.html`: `#driveDestAddr` under `#driveDest`. `styles.css`: `.ground-addr`. `APP_VERSION` 1.60→1.61, `script.js?v=64→65`, `styles.css?v=49→50`.
+- Worked? Yes. Tests: 8 (Return Address filled from a booking; Dashboard card shows it; blank falls back to the airport; Ground card line for rental return; Home Ground line; the version label; portrait and landscape full-screen screenshots looked at). JS errors: 0 (page and console).
+- **Not checked:** the Hotel on the Ground card (it needs a geocoded hotel; same code as Home); Copy Address for the rental return (not changed); the Objective step (not included).
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #18 | Show the address for Home, Hotel and Returning Rental (Dashboard card and Ground RTT card) | v1.61 |
-
-### #18 Show the address for Home, Hotel and Returning Rental
-Not yet authorized to build. Jon: both the Dashboard card and the Ground RTT card should show the address for the returning rental, and the same for home and hotel, whenever it is available. Returning the rental is typically at the airport.
-- Today: the Dashboard cards already show "ADDRESS" for Home and Hotel; the Return Rental card shows none. The Ground RTT card's destination line shows only a name ("Home", the hotel name, "Return rental — CVG"). The Rental step has no address field.
-- [ ] `script.js`, Rental step: a new optional text field "Return Address" (saved as `retAddr` on the rental, with the saved-trip code that holds `make`). The Text Clipboard Parser and Import Itinerary fill it from the rental office address the parser already reads (`retLocation`, tidied like the hotel address), and the parser's change list compares it too.
-- [ ] The return address shown is, in this order: the Return Address; else the airport the rental returns to, as code and city ("CVG — Hebron, KY") because it is typically the airport; else nothing.
-- [ ] Dashboard: a new "ADDRESS" line on the Return Rental card.
-- [ ] Ground RTT card: a smaller second line under the destination name with the address, for Home, Hotel and Return Rental. Nothing shows when there is none. `index.html`: one new line element under `#driveDest`; `script.js`: fill it where the destination name is set; `styles.css`: its look, and it must fit portrait, landscape and full screen. The Objective step is not included. *(Added by Claude. Change before authorizing if wanted.)*
-- Files: `index.html`, `script.js`, `styles.css`. Cache-bust +1 on each. `APP_VERSION` +0.01 (v1.61 if #17 is built first).
+_Empty — nothing queued right now._
 
 ## Build Planner
 

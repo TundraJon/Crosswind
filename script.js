@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.60';
+  const APP_VERSION = '1.61';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -698,7 +698,7 @@
     return {
       destination: { name: '', address: '', contact: '', phone: '', lat: null, lon: null },
       flights: [ newFlight() ],
-      rental: { company: '', cls: 'Economy', make: '', color: '', plate: '', pickup: '', ret: '', conf: '', pickupTime: '', retTime: '' },
+      rental: { company: '', cls: 'Economy', make: '', retAddr: '', color: '', plate: '', pickup: '', ret: '', conf: '', pickupTime: '', retTime: '' },
       hotel: { chain: '', brand: '', name: '', address: '', room: '', checkIn: '', checkOut: '', conf: '', lat: null, lon: null }
     };
   }
@@ -914,6 +914,12 @@
     if (!fl || !fl.length) return '';
     const e = effAirports()['f:' + si + ':' + (fl.length - 1)];
     return e ? e.to : '';
+  }
+  /* The address of the returning rental: the typed Return Address, else the airport it returns to (typically the airport) as "CVG — Hebron, KY", else '' */
+  function rentalReturnAddress(si) {
+    const st = wizardState.stops[si], a = st && st.rental.retAddr.trim(); if (a) return a;
+    const code = rentalAirportCode(si), ap = code && airportByCode(code);
+    return ap ? code + ' — ' + ap.city + ', ' + ap.state : '';
   }
   /* Layover: the next flight's departure minus the previous flight's arrival (both local to the layover airport) */
   function layoverInfo(isReturn, si, i) {
@@ -1176,6 +1182,7 @@
         '<div><label class="fld">Make/Model <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-make" placeholder="—" value="' + esc(r.make) + '"></div>' +
         '<div><label class="fld">Color <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-color" placeholder="—" value="' + esc(r.color) + '"></div>' +
         '<div><label class="fld">License Plate <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-plate" placeholder="—" value="' + esc(r.plate) + '"></div>' +
+        '<div style="grid-column: 1 / -1;"><label class="fld">Return Address <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-retaddr" placeholder="Blank: the return airport is shown" value="' + esc(r.retAddr) + '"></div>' +
         '</div>' + parserButtonHTML('Rental');
     }
 
@@ -1348,6 +1355,7 @@
       document.getElementById('wf-rental-class').addEventListener('change', e => r.cls = e.target.value);
       upperInput(document.getElementById('wf-rental-conf'), v => r.conf = v);
       document.getElementById('wf-rental-make').addEventListener('input', e => r.make = e.target.value);
+      document.getElementById('wf-rental-retaddr').addEventListener('input', e => r.retAddr = e.target.value);
       document.getElementById('wf-rental-color').addEventListener('input', e => r.color = e.target.value);
       upperInput(document.getElementById('wf-rental-plate'), v => r.plate = v);
       const pt = document.getElementById('wf-rental-picktime'), rt = document.getElementById('wf-rental-rettime');
@@ -1556,7 +1564,7 @@
     }
     else if (node.type === 'rentalReturn') {
       const r = wizardState.stops[node.stopIndex].rental;
-      html += line('RETURNING: <b>' + dv(r.company) + ' — ' + dv(r.cls) + '</b>');
+      html += line('RETURNING: <b>' + dv(r.company) + ' — ' + dv(r.cls) + '</b>') + line('ADDRESS: <b>' + dv(rentalReturnAddress(node.stopIndex)) + '</b>');
     }
     return html;
   }
@@ -1684,7 +1692,7 @@
       out.stops.push({
         destination: { name: s(d.name), address: s(d.address), contact: s(d.contact), phone: parsePhone(s(d.phone)), lat: coordOrNull(d.lat, 90), lon: coordOrNull(d.lon, 180) },
         flights: flights.length ? flights : [ normalizeFlight() ],
-        rental: { company: s(r.company), cls: s(r.cls) || 'Economy', make: s(r.make), color: s(r.color), plate: s(r.plate).toUpperCase(), pickup: isoOrBlank(r.pickup), ret: isoOrBlank(r.ret), conf: s(r.conf), pickupTime: s(r.pickupTime), retTime: s(r.retTime) },
+        rental: { company: s(r.company), cls: s(r.cls) || 'Economy', make: s(r.make), retAddr: s(r.retAddr), color: s(r.color), plate: s(r.plate).toUpperCase(), pickup: isoOrBlank(r.pickup), ret: isoOrBlank(r.ret), conf: s(r.conf), pickupTime: s(r.pickupTime), retTime: s(r.retTime) },
         hotel: { chain: s(h.chain), brand: s(h.brand), name: s(h.name), address: s(h.address), room: s(h.room), checkIn: isoOrBlank(h.checkIn), checkOut: isoOrBlank(h.checkOut), conf: s(h.conf), lat: coordOrNull(h.lat, 90), lon: coordOrNull(h.lon, 180) }
       });
     });
@@ -2124,15 +2132,15 @@
     return 'Nothing to point at';
   }
   function dashCompassTarget(node) {
-    let name = '', lat = null, lon = null;
-    if (node.type === 'hotel') { const h = wizardState.stops[node.stopIndex].hotel; name = h.name.trim() || 'Hotel'; lat = h.lat; lon = h.lon; }
+    let name = '', lat = null, lon = null, addr = '';
+    if (node.type === 'hotel') { const h = wizardState.stops[node.stopIndex].hotel; name = h.name.trim() || 'Hotel'; lat = h.lat; lon = h.lon; addr = h.address.trim(); }
     else if (node.type === 'destination') { const d = wizardState.stops[node.stopIndex].destination; name = d.name.trim() || 'Objective'; lat = d.lat; lon = d.lon; }
-    else if (node.type === 'home' || node.type === 'uberHome') { name = 'Home'; lat = homeLat; lon = homeLon; }
+    else if (node.type === 'home' || node.type === 'uberHome') { name = 'Home'; lat = homeLat; lon = homeLon; addr = document.getElementById('addrInput').value.trim(); }
     else if (node.type === 'layover') return LAYOVER_SPEED_ON ? { name: 'Layover', walk: true } : null; /* parked: the Layover speed meter is switched off (see the Build Planner) */
     else if (node.type === 'uberOut') { const e = effAirports()['f:0:0'], ap = e && e.from ? airportByCode(e.from) : null; if (ap) { name = 'Airport — ' + e.from; lat = ap.lat; lon = ap.lon; } }
     else if (node.type === 'rental') { const code = rentalAirportCode(node.stopIndex), ap = airportByCode(code); if (ap) { name = 'Pick up rental — ' + code; lat = ap.lat; lon = ap.lon; } }
-    else if (node.type === 'rentalReturn') { const code = rentalAirportCode(node.stopIndex), ap = airportByCode(code); if (ap) { name = 'Return rental — ' + code; lat = ap.lat; lon = ap.lon; } }
-    return (lat != null && lon != null) ? { name, lat, lon } : null;
+    else if (node.type === 'rentalReturn') { const code = rentalAirportCode(node.stopIndex), ap = airportByCode(code); if (ap) { name = 'Return rental — ' + code; lat = ap.lat; lon = ap.lon; addr = rentalReturnAddress(node.stopIndex); } }
+    return (lat != null && lon != null) ? { name, lat, lon, addr } : null;
   }
 
   /* ---- The driving screen: arrow to the destination, relative to the direction of travel (GPS course only), ground speed, distance ---- */
@@ -2259,6 +2267,7 @@
   }
   let driveDialBuilt = false;
   function startDrive(target) {
+    document.getElementById('driveDestAddr').textContent = target.addr || '';
     if (drivePing) { driveDest = target; driveDestFull = target.name; fitDriveDest(); renderDrive(driveLastFix); return; }
     driveDest = target; driveMotion = newMotion(); driveWalkState = newWalk(); driveHold = null; driveNewAt = null; driveLastT = null; driveRecon = null; driveFixAt = null; driveDenied = false; driveSpeed = null; driveCourse = null; driveMph = currentUnits().speed !== 'kph'; driveBuiltUnit = '';
     if (!driveDialBuilt) { document.getElementById('driveDial').innerHTML = dialMarkup(); driveDialBuilt = true; }
@@ -2354,7 +2363,7 @@
   /* parsed hotel / car to the Wizard's fields (used by Import Itinerary and the Text Clipboard Parser) */
   function itinHotelObj(h) { const cb = hotelChainAndBrand(h.name); return { chain: cb.chain, brand: cb.brand, name: niceCase(h.name), address: niceCase(h.address), checkIn: h.checkIn || '', checkOut: h.checkOut || '', conf: h.conf || '' }; }
   function itinRideObj(r) { return { date: r.date || '', pickup: r.pickTime || '', dropoff: r.dropTime || '' }; }
-  function itinCarObj(c) { return { company: programMatch('rental', c.company) || c.company || '', conf: c.conf || '', pickup: c.pickDate || '', ret: c.retDate || '', pickupTime: c.pickTime || '', retTime: c.retTime || '', ...(c.cls ? { cls: c.cls } : {}) }; }
+  function itinCarObj(c) { return { company: programMatch('rental', c.company) || c.company || '', conf: c.conf || '', pickup: c.pickDate || '', ret: c.retDate || '', pickupTime: c.pickTime || '', retTime: c.retTime || '', ...(c.cls ? { cls: c.cls } : {}), ...(c.retLocation ? { retAddr: niceCase(c.retLocation) } : {}) }; }
   function itineraryFromLayout(L, keep) {
     const it = newItinerary(); it.stops = [];
     L.stops.forEach(sp => {
@@ -2372,7 +2381,7 @@
     const out = [], same = oldIt.stops.length === newIt.stops.length && oldIt.stops.every((s, i) => s.flights.length === newIt.stops[i].flights.length) && oldIt.returnFlights.length === newIt.returnFlights.length;
     if (!same) return { same: false, rows: out };
     const cmp = (label, o, n, keys) => keys.forEach(k => { if (n[k] !== '' && n[k] != null && n[k] !== o[k]) out.push({ label: label + ' ' + k, from: o[k], to: n[k], apply: () => { o[k] = n[k]; } }); });
-    oldIt.stops.forEach((s, i) => { s.flights.forEach((f, j) => cmp('Stop ' + (i + 1) + ' flight ' + (j + 1), f, newIt.stops[i].flights[j], ['airline', 'flightNum', 'conf', 'seat', 'date', 'from', 'to', 'dep', 'arr', 'arrDay'])); cmp('Stop ' + (i + 1) + ' hotel', s.hotel, newIt.stops[i].hotel, ['chain', 'brand', 'name', 'address', 'checkIn', 'checkOut', 'conf']); cmp('Stop ' + (i + 1) + ' rental', s.rental, newIt.stops[i].rental, ['company', 'cls', 'conf', 'pickup', 'ret', 'pickupTime', 'retTime']); });
+    oldIt.stops.forEach((s, i) => { s.flights.forEach((f, j) => cmp('Stop ' + (i + 1) + ' flight ' + (j + 1), f, newIt.stops[i].flights[j], ['airline', 'flightNum', 'conf', 'seat', 'date', 'from', 'to', 'dep', 'arr', 'arrDay'])); cmp('Stop ' + (i + 1) + ' hotel', s.hotel, newIt.stops[i].hotel, ['chain', 'brand', 'name', 'address', 'checkIn', 'checkOut', 'conf']); cmp('Stop ' + (i + 1) + ' rental', s.rental, newIt.stops[i].rental, ['company', 'cls', 'retAddr', 'conf', 'pickup', 'ret', 'pickupTime', 'retTime']); });
     oldIt.returnFlights.forEach((f, j) => cmp('Return flight ' + (j + 1), f, newIt.returnFlights[j], ['airline', 'flightNum', 'conf', 'seat', 'date', 'from', 'to', 'dep', 'arr', 'arrDay']));
     return { same: true, rows: out };
   }
@@ -2495,7 +2504,7 @@
   const CLIP_FIELDS = {
     flight: [['Airline', 'airline'], ['Flight #', 'flightNum'], ['Confirmation #', 'conf'], ['Seat #', 'seat'], ['Date', 'date'], ['From', 'from'], ['To', 'to'], ['Departure time', 'dep'], ['Arrival time', 'arr'], ['+1 day', 'arrDay']],
     uber: [['Date', 'date'], ['Pickup time', 'pickup'], ['Drop-off time', 'dropoff']],
-    rental: [['Company', 'company'], ['Class', 'cls'], ['Confirmation #', 'conf'], ['Pickup date', 'pickup'], ['Pickup time', 'pickupTime'], ['Return date', 'ret'], ['Return time', 'retTime']],
+    rental: [['Company', 'company'], ['Class', 'cls'], ['Return address', 'retAddr'], ['Confirmation #', 'conf'], ['Pickup date', 'pickup'], ['Pickup time', 'pickupTime'], ['Return date', 'ret'], ['Return time', 'retTime']],
     hotel: [['Chain', 'chain'], ['Brand', 'brand'], ['Hotel name', 'name'], ['Address', 'address'], ['Check-in', 'checkIn'], ['Check-out', 'checkOut'], ['Confirmation #', 'conf']]
   };
   /* which fields hold a date (the Uber "pickup" is a time, the rental "pickup" is a date) */
