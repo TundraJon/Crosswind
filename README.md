@@ -47,7 +47,19 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #4 | Setup: Suggest Nearest Airport button picks the Home Airport | v1.48 |
+
+### #4 Setup: Suggest Nearest Airport (Home Airport)
+Not yet authorized to build. Jon: use the home address to pick the nearest Home Airport. Today the "📍 Suggest Nearest Airport" button under Home Airport in Setup is disabled.
+- [ ] The button turns on when a home address with saved coordinates exists (`homeLat`/`homeLon`). Without one it stays off, with the hint "Save a home address first".
+- [ ] Tap: a short list of the 5 nearest airports from `airports.js`, nearest first: code, name, distance in the Distance unit from Setup. Reuses the `#airportSuggest` list and the straight-line distance code from the driving screens.
+- [ ] Tap a row: it fills Home Airport and saves, as typing one does today. Nothing is filled without a tap.
+- [ ] Works offline: no service, no key.
+- **Limit:** only airports in the `airports.js` table can show up. *(Added by Claude. Change before authorizing if wanted.)*
+- **Not included:** the USPS address check, the Hotel/Destination reuse.
+- Files: `index.html`, `script.js`. Cache-bust `script.js?v=52→53`. Version v1.47→v1.48.
 
 ## Build Planner
 
