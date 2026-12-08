@@ -39,7 +39,15 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #19 | Suggest Nearest Airport: the list must stay open on the first tap | v1.62 |
+
+### #19 Suggest Nearest Airport closes on the first tap
+Not yet authorized to build. Jon: the first tap on "Suggest Nearest Airport" always closes the list at once; a second tap opens it. Reproduced here: with the Home Airport field focused, the first tap shows 0 rows; the second shows 5.
+- Cause: tapping the button takes focus from the Home Airport field. That "blur" starts a 150 ms timer (in `attachSuggest()`, so the suggestion list closes after you leave the field). The list is shown by the tap, then the timer closes it. On the second tap the field is no longer focused, so no timer runs.
+- [ ] `script.js`: the button keeps the field's focus from being taken on press (`mousedown` and `touchstart` `preventDefault`, the same trick the suggestion rows already use), so no blur and no timer. *(Added by Claude. Change before authorizing if wanted.)*
+- Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.61→v1.62.
 
 ## Build Planner
 
