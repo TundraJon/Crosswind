@@ -461,5 +461,65 @@
    ],
    "warnings": []
   }
+ },
+ "place-clinic-notes": {
+  "note": "Objective step (Build 124): a clinic notes block, redacted and invented. Heading skipped, contact name from the \"Name, office manager\" line.",
+  "samples": [
+   "place-clinic-notes"
+  ],
+  "expect": {
+   "places": [
+    [
+     "Sample Family Clinic",
+     "100 Main St. Anytown, Ky. 40000",
+     "Pat Example",
+     "555-010-0100"
+    ]
+   ]
+  }
+ },
+ "place-maps-listing": {
+  "note": "Objective step (Build 124): a Google Maps listing, invented. The rating line is skipped; the name is the first line.",
+  "samples": [
+   "place-maps-listing"
+  ],
+  "expect": {
+   "places": [
+    [
+     "Sample Community Health Centers",
+     "100 Main St, Anytown, KY 40000",
+     "",
+     "(555) 010-0100"
+    ]
+   ]
+  }
+ },
+ "place-maps-results-run-together": {
+  "note": "Objective step (Build 124): three Maps results run together on one line, invented. Name and address glued, hours cut off, one with a rating in the middle.",
+  "samples": [
+   "place-maps-results-run-together"
+  ],
+  "expect": {
+   "places": [
+    [
+     "Sample Community Health Centers",
+     "200 Oak Ave, Springfield Town",
+     "",
+     "(555) 010-0200"
+    ],
+    [
+     "Sample Community Health Centers",
+     "100 Main St, Anytown",
+     "",
+     "(555) 010-0100"
+    ],
+    [
+     "Sample Community Health Centers",
+     "300 Elm Rd, Anytown",
+     "",
+     "(555) 010-0300"
+    ]
+   ]
+  }
  }
 }

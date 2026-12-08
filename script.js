@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.63';
+  const APP_VERSION = '1.64';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -1087,7 +1087,7 @@
   }
 
   function parserButtonHTML(label) {
-    if (label === 'Flight' || label === 'Rental' || label === 'Hotel' || label === 'Uber') return '<button class="parser-btn" data-parser="' + label.toLowerCase() + '">Text Clipboard Parser<small>Reads what you copied</small></button>';
+    if (label === 'Flight' || label === 'Rental' || label === 'Hotel' || label === 'Uber' || label === 'Destination') return '<button class="parser-btn" data-parser="' + label.toLowerCase() + '">Text Clipboard Parser<small>Reads what you copied</small></button>';
     return '<button class="parser-btn" disabled title="Coming soon">Text Clipboard Parser<small>Coming soon</small></button>';
   }
 
@@ -2379,6 +2379,7 @@
   }
   /* parsed hotel / car to the Wizard's fields (used by Import Itinerary and the Text Clipboard Parser) */
   function itinHotelObj(h) { const cb = hotelChainAndBrand(h.name); return { chain: cb.chain, brand: cb.brand, name: niceCase(h.name), address: niceCase(h.address), checkIn: h.checkIn || '', checkOut: h.checkOut || '', conf: h.conf || '' }; }
+  function itinPlaceObj(p) { return { name: p.name || '', address: p.address || '', contact: p.contact || '', phone: parsePhone(p.phone) }; }
   function itinRideObj(r) { return { date: r.date || '', pickup: r.pickTime || '', dropoff: r.dropTime || '' }; }
   function itinCarObj(c) { return { company: programMatch('rental', c.company) || c.company || '', conf: c.conf || '', pickup: c.pickDate || '', ret: c.retDate || '', pickupTime: c.pickTime || '', retTime: c.retTime || '', ...(c.cls ? { cls: c.cls } : {}), ...(c.retLocation ? { retAddr: niceCase(c.retLocation) } : {}) }; }
   function itineraryFromLayout(L, keep) {
@@ -2522,12 +2523,14 @@
     flight: [['Airline', 'airline'], ['Flight #', 'flightNum'], ['Confirmation #', 'conf'], ['Seat #', 'seat'], ['Date', 'date'], ['From', 'from'], ['To', 'to'], ['Departure time', 'dep'], ['Arrival time', 'arr'], ['+1 day', 'arrDay']],
     uber: [['Date', 'date'], ['Pickup time', 'pickup'], ['Drop-off time', 'dropoff']],
     rental: [['Company', 'company'], ['Class', 'cls'], ['Return address', 'retAddr'], ['Confirmation #', 'conf'], ['Pickup date', 'pickup'], ['Pickup time', 'pickupTime'], ['Return date', 'ret'], ['Return time', 'retTime']],
+    place: [['Place name', 'name'], ['Address', 'address'], ['Contact name', 'contact'], ['Contact phone', 'phone']],
     hotel: [['Chain', 'chain'], ['Brand', 'brand'], ['Hotel name', 'name'], ['Address', 'address'], ['Check-in', 'checkIn'], ['Check-out', 'checkOut'], ['Confirmation #', 'conf']]
   };
   /* which fields hold a date (the Uber "pickup" is a time, the rental "pickup" is a date) */
   function clipIsDate(key) { return key === 'date' || key === 'checkIn' || key === 'checkOut' || (clipKind === 'rental' && (key === 'pickup' || key === 'ret')); }
-  function clipWord() { return clipKind === 'rental' ? 'rental car' : clipKind === 'hotel' ? 'hotel' : clipKind === 'uber' ? 'Uber ride' : 'flight'; }
+  function clipWord() { return clipKind === 'place' ? 'place' : clipKind === 'rental' ? 'rental car' : clipKind === 'hotel' ? 'hotel' : clipKind === 'uber' ? 'Uber ride' : 'flight'; }
   function clipTarget() {
+    if (clipKind === 'place') return wizardState.stops[clipNode.stopIndex].destination;
     if (clipKind === 'uber') return clipNode.type === 'uberHome' ? wizardState.uberHome : wizardState.uberOut;
     if (clipKind === 'rental') return wizardState.stops[clipNode.stopIndex].rental;
     if (clipKind === 'hotel') return wizardState.stops[clipNode.stopIndex].hotel;
@@ -2545,13 +2548,14 @@
   function clipClose() { clipModal.classList.remove('open'); clipMatches = []; clipChanges = null; }
   function clipDate(iso) { const d = iso && fromISODate(iso); return d ? fmtDate(d) : ''; }
   function clipLine(m) {
+    if (clipKind === 'place') return [m.name, m.address].filter(Boolean).join(', ');
     if (clipKind === 'uber') return [m.date ? clipDate(m.date) : '', [m.pickTime, m.dropTime].filter(Boolean).join(' to '), [m.pickAddr, m.dropAddr].filter(Boolean).join(' to ')].filter(Boolean).join(', ');
     if (clipKind === 'flight') return [(m.code || '') + (m.number || ''), (m.from || m.fromName || '?') + ' to ' + (m.to || m.toName || '?') + (m.date ? ', ' + clipDate(m.date) : ''), [m.dep, m.arr].filter(Boolean).join(' to ')].filter(Boolean).join(' ');
     if (clipKind === 'rental') return (m.company || 'Rental car') + (m.pickDate ? ', pickup ' + clipDate(m.pickDate) : '') + (m.pickTime ? ' ' + m.pickTime : '');
     return (m.name || 'Hotel') + (m.checkIn ? ', ' + clipDate(m.checkIn) + (m.checkOut ? ' to ' + clipDate(m.checkOut) : '') : '');
   }
   async function startClipParser(node) {
-    clipNode = node; clipKind = node.type === 'hotel' ? 'hotel' : node.type === 'rental' ? 'rental' : (node.type === 'uberOut' || node.type === 'uberHome') ? 'uber' : 'flight';
+    clipNode = node; clipKind = node.type === 'destination' ? 'place' : node.type === 'hotel' ? 'hotel' : node.type === 'rental' ? 'rental' : (node.type === 'uberOut' || node.type === 'uberHome') ? 'uber' : 'flight';
     let text = '';
     try { if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText(); } catch (e) { text = ''; }
     if (text && text.trim()) clipProcess(text);
@@ -2559,7 +2563,8 @@
   }
   function clipProcess(text) {
     let model; try { model = CrosswindBooking.parse([{ name: 'clipboard', kind: 'text', text }], { airports: airportData, today: new Date() }); } catch (e) { model = { flights: [], cars: [], hotels: [], warnings: [] }; }
-    clipMatches = clipKind === 'flight' ? model.flights : clipKind === 'rental' ? model.cars : clipKind === 'uber' ? model.rides : model.hotels;
+    if (clipKind === 'place') { let pl = []; try { pl = CrosswindBooking.parsePlaces(text); } catch (e) { pl = []; } model = { places: pl, warnings: [] }; }
+    clipMatches = clipKind === 'place' ? model.places : clipKind === 'flight' ? model.flights : clipKind === 'rental' ? model.cars : clipKind === 'uber' ? model.rides : model.hotels;
     clipModel = model;
     if (!clipMatches.length) {
       const word = clipWord();
@@ -2575,13 +2580,13 @@
     clipShow('clipPick'); clipModal.classList.add('open');
   }
   function clipPreview(m) {
-    const cur = clipTarget(); const nw = clipKind === 'flight' ? itinFlightObj(m) : clipKind === 'rental' ? itinCarObj(m) : clipKind === 'uber' ? itinRideObj(m) : itinHotelObj(m);
+    const cur = clipTarget(); const nw = clipKind === 'place' ? itinPlaceObj(m) : clipKind === 'flight' ? itinFlightObj(m) : clipKind === 'rental' ? itinCarObj(m) : clipKind === 'uber' ? itinRideObj(m) : itinHotelObj(m);
     clipChanges = {}; const rows = [];
     CLIP_FIELDS[clipKind].forEach(([label, key]) => {
       const nv = nw[key], cv = cur[key];
       if (key === 'arrDay') { if (nv === 1 && cv !== 1) { clipChanges.arrDay = 1; rows.push([label, cv === 1 ? 'yes' : 'no', 'yes', '']); } return; }
       if (nv == null || nv === '' || nv === cv) return;
-      clipChanges[key] = nv; const show = v => clipIsDate(key) ? clipDate(v) : v; rows.push([label, show(cv || ''), show(nv), '']);
+      clipChanges[key] = nv; const show = v => clipIsDate(key) ? clipDate(v) : (clipKind === 'place' && key === 'phone') ? formatPhone(v) : v; rows.push([label, show(cv || ''), show(nv), '']);
     });
     if (clipKind === 'flight') {
       if (!m.from && (m.fromName || m.fromOptions)) rows.push(['From', '', 'not identified', 'nid']);
@@ -2601,9 +2606,12 @@
     const cur = clipTarget(); if (!cur || !clipChanges) { clipClose(); return; }
     Object.assign(cur, clipChanges);
     if (clipKind === 'hotel' && 'address' in clipChanges) { cur.lat = null; cur.lon = null; }
-    const hotelCur = clipKind === 'hotel' ? cur : null;
+    const addrChanged = 'address' in clipChanges; /* read before clipClose() clears the changes */
+    if (clipKind === 'place' && addrChanged) { cur.lat = null; cur.lon = null; }
+    const hotelCur = clipKind === 'hotel' ? cur : null, placeCur = clipKind === 'place' ? cur : null;
     clipClose(); renderNodeTrack(true); renderStepForm(); commitTrips();
     if (hotelCur && hotelCur.address.trim()) locatePlace(hotelPlace(hotelCur));
+    if (placeCur && addrChanged && placeCur.address.trim()) locatePlace(destPlace(placeCur));
   }
   document.getElementById('clipRead').addEventListener('click', () => { const t = document.getElementById('clipText').value; if (!t.trim()) { clipMsg('Paste some text first.'); return; } clipProcess(t); });
   document.getElementById('clipUse').addEventListener('click', () => { const r = document.querySelector('input[name="clipPick"]:checked'); if (r) clipPreview(clipMatches[+r.value]); });

@@ -433,5 +433,37 @@
     return n;
   }
 
-  root.CrosswindBooking = { parse, rowsFromItems, layout, tripSummary, parseDate, parseTime, resolveAirport, splitLabels, addDays, CARRIERS, RENTALS, STATES };
+
+  /* Places (the Objective step): clinic notes, a Google Maps listing, or Maps search results run together on one line.
+     Each result gives { name, address, contact, phone }. Separate from parse(): a place is not part of a booking. */
+  const STREET_WORD = '(?:St|Street|Ave|Avenue|Blvd|Boulevard|Dr|Drive|Rd|Road|Ln|Lane|Hwy|Highway|Pkwy|Parkway|Way|Ct|Court|Pl|Place|Cir|Circle|Trl|Trail|Pike|Sq|Square|Ter|Terrace|Loop|Plaza)';
+  const PLACE_STREET = new RegExp('(?<!\\d)(\\d{1,6})\\s+(?:[A-Za-z0-9.\'#-]+\\s+){0,4}?' + STREET_WORD + '\\b\\.?', 'i');
+  const PLACE_PHONE = /(?:\+?1[\s.-])?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}\b/;
+  const PLACE_HOURS = /(Opens?|Closed|Closes)(?=\s*[·•⋅|(]|\s+(?:24|now|soon)\b|\s*$)/i;
+  const PLACE_RATING = /\d(?:\.\d)?\s*\/\s*5\s*(?:\(\s*[\d,]+\s*(?:reviews?)?\s*\))?/gi;
+  const PLACE_NOISE = /\d(?:\.\d)?\s*\/\s*5|\breviews?\b|[·•⋅]|\bOpen\b|\bClosed\b|\bCloses\b|\bOpens\b/i;
+  function placeFromLine(line, aboveLines) {
+    const m = line.match(PLACE_STREET); if (!m) return null;
+    const ph = line.match(PLACE_PHONE);
+    let rest = line.slice(m.index); const cut = [rest.search(PLACE_HOURS), ph ? rest.search(PLACE_PHONE) : -1].filter(i => i >= 0);
+    if (cut.length) rest = rest.slice(0, Math.min.apply(null, cut));
+    const address = rest.replace(/[\s,.·•⋅|-]+$/, '').trim();
+    let name = line.slice(0, m.index).replace(PLACE_RATING, ' ').replace(/[\s,·•⋅|-]+$/, '').replace(/\s+/g, ' ').trim();
+    if (name.length < 3) { name = ''; for (let i = aboveLines.length - 1; i >= 0; i--) { if (!PLACE_NOISE.test(aboveLines[i])) { name = aboveLines[i]; break; } } }
+    return { name, address, contact: '', phone: ph ? ph[0] : '' };
+  }
+  function parsePlaces(text) {
+    const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const together = lines.map((l, i) => ({ l, i })).filter(x => PLACE_STREET.test(x.l) && PLACE_PHONE.test(x.l));
+    if (together.length) return together.map(x => placeFromLine(x.l, lines.slice(0, x.i))).filter(Boolean);
+    const at = lines.findIndex(l => PLACE_STREET.test(l)); if (at < 0) return [];
+    const p = placeFromLine(lines[at], lines.slice(0, at));
+    if (!p.phone) { for (let i = at + 1; i < lines.length && !p.phone; i++) { const ph = lines[i].match(PLACE_PHONE); if (ph) p.phone = ph[0]; } }
+    for (let i = 0; i < lines.length; i++) {
+      const c = lines[i].match(/^([A-Z][A-Za-z.'-]+(?: [A-Z][A-Za-z.'-]+){1,2})\s*[,–-]\s*(.*(?:manager|director|administrator|coordinator|contact|supervisor|receptionist|assistant|nurse).*)$/);
+      if (c) { p.contact = c[1]; break; }
+    }
+    return [p];
+  }
+  root.CrosswindBooking = { parse, parsePlaces, rowsFromItems, layout, tripSummary, parseDate, parseTime, resolveAirport, splitLabels, addDays, CARRIERS, RENTALS, STATES };
 })(typeof window !== 'undefined' ? window : this);

@@ -21,7 +21,7 @@ let failed = 0, total = 0;
 Object.keys(expected).forEach(name => {
   const e = expected[name]; total++;
   const inputs = e.samples.map(s => ({ name: s, kind: 'text', text: fs.readFileSync(path.join(__dirname, 'samples', s + '.txt'), 'utf8') }));
-  let got; try { got = shape(B.parse(inputs, ctx())); } catch (err) { got = { error: String(err) }; }
+  let got; try { got = shape(B.parse(inputs, ctx())); got.places = inputs.flatMap(i => B.parsePlaces(i.text)).map(p => [p.name, p.address, p.contact, p.phone]); } catch (err) { got = { error: String(err) }; }
   const bad = Object.keys(e.expect).filter(k => JSON.stringify(got[k]) !== JSON.stringify(e.expect[k]));
   if (!bad.length) console.log('PASS ' + name);
   else { failed++; console.log('FAIL ' + name); bad.forEach(k => { console.log('  ' + k + ' expected: ' + JSON.stringify(e.expect[k])); console.log('  ' + k + '      got: ' + JSON.stringify(got[k])); }); }

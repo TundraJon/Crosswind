@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 119: Loyalty paste preview: red for a changed number, yellow for already there (completed)
-- [x] `script.js` (`loyRender()`): a class on the description line by state. `styles.css`: `.restore-row small.bad` (red); "Already there" reuses the existing `small.warn` (amber). Plain "New" is unchanged. `APP_VERSION` 1.58→1.59, `script.js?v=62→63`, `styles.css?v=48→49`.
-- Worked? Yes. Tests: 4 (the colors read from the page: already there amber, changed number red, New grey; the KTN row New). JS errors: 0 (page and console). Screenshot looked at.
-- **Not checked:** a changed KTN row in red (same code path as the changed hotel row).
-
 ### Build 120: Dashboard, Rental: Make/Model field (completed)
 - [x] `script.js`: a full-width Make/Model box above Plate # and Color on the Dashboard Rental card (`dash-make`), sharing `r.make` with the Wizard (same pattern as Color). `APP_VERSION` 1.59→1.60, `script.js?v=63→64`.
 - Worked? Yes. Tests: 4 (box shows; a Dashboard entry shows in the Wizard; a Wizard entry shows on the Dashboard; the version label). JS errors: 0 (page and console). Screenshot looked at.
@@ -36,22 +31,16 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 9 (nothing held before opening; Ground RTT open holds the lock; leaving the Dashboard releases it; reopening holds again; the app returning asks again after the phone drops it; a refusing phone raises no error; the version label; Airborne RTT holds on open and releases on leaving). JS errors: 0 (page and console). Used a mocked wake lock.
 - **Not checked:** the phone really staying awake (a real phone; Battery Saver can override); the full GPS and dial suites (`startDrive()`/`startAir()` got one added line each, nothing else changed in them).
 
+### Build 124: Objective step: Text Clipboard Parser (completed)
+- [x] `booking-parser.js`: new `parsePlaces()` (name, address, contact, phone), exported next to `parse()`; it reads the notes block, the Maps listing, and Maps results run together on one line. `script.js`: the Objective step's parser button is on (kind `place`): `itinPlaceObj()`, a Place name / Address / Contact name / Contact phone preview, the pick list for several results, and Fill clears the saved map position and looks the address up again. `parser-tests/`: three redacted, invented samples with expected results; `run.js` compares `places`. Cache-bust `booking-parser.js?v=4→5`, `script.js?v=67→68`. `APP_VERSION` 1.63→1.64.
+- Worked? Yes. Tests: 25 (9 in the app: button on, notes preview, Fill sets four fields, same text matches, 3 results give a pick list, pick shows its address, Fill changes the address, no address gives a message, version label; 16 parser tests). JS errors: 0 page errors; 2 console "failed to load" lines were the address lookup, which the test sandbox cannot reach.
+- **Differs from the Queue wording:** `parsePlaces()` is a separate function, not a `places` list inside `parse()`, so bookings are unaffected.
+- **Surprise (old wording, not changed):** the empty-text message reads "Paste the place booking text for this step."
+- **Not checked:** the address lookup after Fill (needs the network); a real client's text beyond Jon's three layouts.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #21 | Objective step: Text Clipboard Parser (clinic details, Maps listing, Maps result list) | v1.64 |
-
-### #21 Objective step: Text Clipboard Parser
-Not yet authorized to build. Jon: add the clipboard parser to the Objective step (the button is switched off today). He sent three real layouts of a clinic: (1) a "demographics" note (heading, place name, address, phone, "Name, office manager - point of contact", staff count, parking note); (2) a Google Maps listing (name, rating and category line, address, hours, phone); (3) three Maps search results, each one run together on one line with no spaces between the name, the address, the hours and the phone ("…Kentucky1497 Nashville St, RussellvilleOpen · Closes 6:30 PM · (270) 726-9568"), the second with a rating in the middle.
-- [ ] `booking-parser.js`: a new kind of result, `places` (name, address, contact, phone), like `rides` and `cars`. `script.js`: the Objective step's parser button turns on and uses the same flow as the other steps (read the clipboard, preview what changes, Fill; several found: "Several were found. Pick the one for this step.").
-- [ ] Fields filled: Place Name, Address, Contact Name, Contact Phone. The preview compares all four. Fill clears the saved map position of the address, as typing a new address does, so the position is looked up again.
-- [ ] How each part is found: the address is the part that starts with a street number and a street word (St, Ave, Blvd, Dr, Rd, Hwy…) and runs to the zip, or to the city when there is no zip; the phone is a 10-digit number in any of the usual shapes; the name is the closest line above the address that is not a rating, category or hours line (so the "Clinic demographics" heading is skipped), or, in the run-together results, the text before the street number ("Kentucky" and "1497" are split where letters meet the number); "Open", "Closed", "Opens" and "Closes" hours are cut off the address. A line like "Name, office manager - point of contact" gives the contact name. *(These rules are Claude's. Change before authorizing if wanted.)*
-- [ ] Each run-together result in layout 3 is one candidate, so three results show a pick list of "name, address".
-- [ ] `parser-tests/`: redacted samples of all three layouts (invented clinic, street, city, phone and contact; the folder is public, so no real client place), with expected results; `node parser-tests/run.js` after. The Planner note "Destination parser button (leave disabled)" is updated.
-- **Not used:** staff count, parking notes, hours, rating (the Objective step has nowhere to keep them).
-- **Risk to know:** an address with no state (layout 3 gives "Russellville") may look up the wrong city; Jon can add the state by hand.
-- Files: `booking-parser.js`, `script.js` (and `index.html` if the disabled button text is there). Cache-bust +1 on each file edited. `APP_VERSION` +0.01 (v1.64).
+_Empty — nothing queued right now._
 
 ## Build Planner
 
