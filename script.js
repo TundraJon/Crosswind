@@ -2269,7 +2269,7 @@
     const out = [], same = oldIt.stops.length === newIt.stops.length && oldIt.stops.every((s, i) => s.flights.length === newIt.stops[i].flights.length) && oldIt.returnFlights.length === newIt.returnFlights.length;
     if (!same) return { same: false, rows: out };
     const cmp = (label, o, n, keys) => keys.forEach(k => { if (n[k] !== '' && n[k] != null && n[k] !== o[k]) out.push({ label: label + ' ' + k, from: o[k], to: n[k], apply: () => { o[k] = n[k]; } }); });
-    oldIt.stops.forEach((s, i) => { s.flights.forEach((f, j) => cmp('Stop ' + (i + 1) + ' flight ' + (j + 1), f, newIt.stops[i].flights[j], ['airline', 'flightNum', 'conf', 'seat', 'date', 'from', 'to', 'dep', 'arr', 'arrDay'])); cmp('Stop ' + (i + 1) + ' hotel', s.hotel, newIt.stops[i].hotel, ['chain', 'brand', 'name', 'address', 'checkIn', 'checkOut', 'conf']); cmp('Stop ' + (i + 1) + ' rental', s.rental, newIt.stops[i].rental, ['company', 'conf', 'pickup', 'ret', 'pickupTime', 'retTime']); });
+    oldIt.stops.forEach((s, i) => { s.flights.forEach((f, j) => cmp('Stop ' + (i + 1) + ' flight ' + (j + 1), f, newIt.stops[i].flights[j], ['airline', 'flightNum', 'conf', 'seat', 'date', 'from', 'to', 'dep', 'arr', 'arrDay'])); cmp('Stop ' + (i + 1) + ' hotel', s.hotel, newIt.stops[i].hotel, ['chain', 'brand', 'name', 'address', 'checkIn', 'checkOut', 'conf']); cmp('Stop ' + (i + 1) + ' rental', s.rental, newIt.stops[i].rental, ['company', 'cls', 'conf', 'pickup', 'ret', 'pickupTime', 'retTime']); });
     oldIt.returnFlights.forEach((f, j) => cmp('Return flight ' + (j + 1), f, newIt.returnFlights[j], ['airline', 'flightNum', 'conf', 'seat', 'date', 'from', 'to', 'dep', 'arr', 'arrDay']));
     return { same: true, rows: out };
   }
@@ -2392,7 +2392,7 @@
   const CLIP_FIELDS = {
     flight: [['Airline', 'airline'], ['Flight #', 'flightNum'], ['Confirmation #', 'conf'], ['Seat #', 'seat'], ['Date', 'date'], ['From', 'from'], ['To', 'to'], ['Departure time', 'dep'], ['Arrival time', 'arr'], ['+1 day', 'arrDay']],
     uber: [['Date', 'date'], ['Pickup time', 'pickup'], ['Drop-off time', 'dropoff']],
-    rental: [['Company', 'company'], ['Confirmation #', 'conf'], ['Pickup date', 'pickup'], ['Pickup time', 'pickupTime'], ['Return date', 'ret'], ['Return time', 'retTime']],
+    rental: [['Company', 'company'], ['Class', 'cls'], ['Confirmation #', 'conf'], ['Pickup date', 'pickup'], ['Pickup time', 'pickupTime'], ['Return date', 'ret'], ['Return time', 'retTime']],
     hotel: [['Chain', 'chain'], ['Brand', 'brand'], ['Hotel name', 'name'], ['Address', 'address'], ['Check-in', 'checkIn'], ['Check-out', 'checkOut'], ['Confirmation #', 'conf']]
   };
   /* which fields hold a date (the Uber "pickup" is a time, the rental "pickup" is a date) */

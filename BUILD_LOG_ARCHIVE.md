@@ -735,3 +735,9 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - [x] `script.js`: `mpMarkRow()` now scrolls only the list box (`#mpList`) instead of calling `scrollIntoView`. Cache-bust: `script.js?v=51→52`. Version: v1.46→v1.47.
 - Worked? Yes, 0 JS errors. Page was scrollable; four Next presses and one Previous left the page at the top, and the highlight moved.
 - **Not checked:** a long list (the list box following the playing song), a real phone.
+
+### Build 108: Setup: Suggest Nearest Airport fills the Home Airport (completed)
+- [x] `script.js`: `nearRefresh()` and the button handler beside the Home Airport suggest list; reuses `#airportSuggest`, `.suggest-item`, `distanceM()` and `currentUnits()`. `index.html`: button hint. Cache-bust `script.js?v=52→53`. Version v1.47→v1.48.
+- Worked? Yes, 0 JS errors. No address: button off with the hint. Orlando coordinates: MCO 9 mi, SFB 18, DAB 48, MLB 54, LAL 54; a tap fills the field; editing the address turns the button off. Screenshot looked at.
+- **Not checked:** the km unit, a real phone.
+- **Surprise:** the old note "Needs online lookup — coming soon" under the button is still on screen. Not touched (not asked). Queue it if you want it gone.

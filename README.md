@@ -11,12 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 108: Setup: Suggest Nearest Airport fills the Home Airport (completed)
-- [x] `script.js`: `nearRefresh()` and the button handler beside the Home Airport suggest list; reuses `#airportSuggest`, `.suggest-item`, `distanceM()` and `currentUnits()`. `index.html`: button hint. Cache-bust `script.js?v=52→53`. Version v1.47→v1.48.
-- Worked? Yes, 0 JS errors. No address: button off with the hint. Orlando coordinates: MCO 9 mi, SFB 18, DAB 48, MLB 54, LAL 54; a tap fills the field; editing the address turns the button off. Screenshot looked at.
-- **Not checked:** the km unit, a real phone.
-- **Surprise:** the old note "Needs online lookup — coming soon" under the button is still on screen. Not touched (not asked). Queue it if you want it gone.
-
 ### Build 109: Setup: old note under Suggest Nearest Airport removed (completed)
 - [x] `index.html`: removed the one `fld-note` line under `#suggestAirportBtn`. The Verify Address note stays. No JS or CSS change, so no cache-bust. Version v1.48→v1.49.
 - Worked? Yes, 0 JS errors. The button now has no sibling after it; the Verify Address note is still there.
@@ -36,16 +30,17 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes, 0 JS errors. Empty clipboard: "Nothing could be read from the clipboard. Paste the text here." Jon's National booking on the clipboard: one tap shows the preview "Rental car — National"; Import trip; the Rental step shows Full-Size.
 - **Not checked:** a real phone's clipboard permission prompt; the dialog's look (no screenshot looked at).
 
+### Build 113: Rental: the Class is compared (Text Clipboard Parser and Import Itinerary update check) (completed)
+- [x] `script.js`: `CLIP_FIELDS.rental` gets `['Class', 'cls']`; `itineraryDiff()` compares `'cls'` for the rental. Cache-bust `script.js?v=56→57`. Version v1.52→v1.53.
+- Worked? Yes, 0 JS errors. Reproduced first (the bug Jon reported: Economy on the step, Full-Size on the clipboard). Now the parser says "This will change: Class, Economy → Full-Size"; Fill sets Full-Size; a second tap says everything matches.
+- **Not checked:** the re-import change list for Class (one key added to the existing check; not run).
+
 ## Build Queue
 
 | # | Item | Target version |
 |---|---|---|
-| #10 | Rental Text Clipboard Parser and Import Itinerary update check: also compare the Class | v1.53 |
 | #11 | Rental step: Make/Model label says "(at pickup)" | v1.54 |
 | #12 | Show the app version "(v1.55)" at the top right, on the icon row | v1.55 |
-
-### #10 Rental: compare the Class (Text Clipboard Parser and Import Itinerary update check)
-Not yet authorized to build. Jon: the Rental step showed Economy, the clipboard text said Full-Size, and the parser said "Everything in the text already matches this step." Cause (read, not changed): `CLIP_FIELDS.rental` in `script.js` lists only Company, Confirmation #, Pickup date and time, Return date and time, so the Class is never compared. Fix: add `['Class', 'cls']` to that list, so a different Class shows as a change ("Economy → Full-Size") like the other fields. Same gap in the re-import check: `itineraryDiff()` in `script.js` compares the rental with `['company', 'conf', 'pickup', 'ret', 'pickupTime', 'retTime']`; add `'cls'` there. Make/Model is not in the text, so it is not compared. Checked across Flight, Hotel and Uber: nothing else is missing. Cache-bust `script.js?v=56→57`. Version v1.52→v1.53.
 
 ### #11 Rental step: Make/Model label
 Not yet authorized to build. Jon: the label should say "(at pickup)", not "(optional)", like Color and License Plate. `script.js`, the rental step: text of the `fld-opt` span on the Make/Model label only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54 (the numbers shift if built alone).
