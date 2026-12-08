@@ -38,7 +38,16 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #20 | Keep the screen awake on the Ground RTT and Airborne RTT screens | v1.63 |
+
+### #20 Keep the screen awake on Ground RTT and Airborne RTT
+Not yet authorized to build. Jon: stop the phone from sleeping while the ground transportation navigation screen is open, and the same for Airborne RTT.
+- [ ] `script.js`: the browser's Screen Wake Lock (`navigator.wakeLock.request('screen')`). Taken when the Ground card or the Airborne card opens (where `startDrive()` and the Airborne start already run), released when it closes. Taken again when the app comes back to the front (the phone drops the lock when the app is hidden), as long as a card is still open. Wrapped in try/catch: a phone that refuses, or a browser without it, changes nothing.
+- No setting and no message. *(Added by Claude. Change before authorizing if wanted.)*
+- Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.62→v1.63.
+- **Not checkable here:** the phone actually staying awake (needs a real phone, and Battery Saver can override it). I can check that the lock is requested on open, released on close, and requested again after the app returns.
 
 ## Build Planner
 
