@@ -603,7 +603,7 @@
     return {
       destination: { name: '', address: '', contact: '', phone: '', lat: null, lon: null },
       flights: [ newFlight() ],
-      rental: { company: '', cls: 'Economy', color: '', plate: '', pickup: '', ret: '', conf: '', pickupTime: '', retTime: '' },
+      rental: { company: '', cls: 'Economy', make: '', color: '', plate: '', pickup: '', ret: '', conf: '', pickupTime: '', retTime: '' },
       hotel: { chain: '', brand: '', name: '', address: '', room: '', checkIn: '', checkOut: '', conf: '', lat: null, lon: null }
     };
   }
@@ -1077,7 +1077,8 @@
         '<div>' + dateFieldHTML('wf-rental-ret', 'Return Date', 'rRet:' + si + ':0') + '</div>' +
         '<div><label class="fld">Pickup Time</label>' + timeFieldHTML('wf-rental-picktime', 'e.g. 2:00 PM', r.pickupTime) + '</div>' +
         '<div><label class="fld">Return Time</label>' + timeFieldHTML('wf-rental-rettime', 'e.g. 6:00 PM', r.retTime) + '</div>' +
-        '<div><label class="fld">Confirmation # <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-conf" placeholder="—" value="' + esc(r.conf) + '"></div><div></div>' +
+        '<div><label class="fld">Confirmation # <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-conf" placeholder="—" value="' + esc(r.conf) + '"></div>' +
+        '<div><label class="fld">Make/Model <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-make" placeholder="—" value="' + esc(r.make) + '"></div>' +
         '<div><label class="fld">Color <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-color" placeholder="—" value="' + esc(r.color) + '"></div>' +
         '<div><label class="fld">License Plate <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-plate" placeholder="—" value="' + esc(r.plate) + '"></div>' +
         '</div>' + parserButtonHTML('Rental');
@@ -1251,6 +1252,7 @@
       if (compSel) compSel.addEventListener('change', e => r.company = e.target.value);
       document.getElementById('wf-rental-class').addEventListener('change', e => r.cls = e.target.value);
       upperInput(document.getElementById('wf-rental-conf'), v => r.conf = v);
+      document.getElementById('wf-rental-make').addEventListener('input', e => r.make = e.target.value);
       document.getElementById('wf-rental-color').addEventListener('input', e => r.color = e.target.value);
       upperInput(document.getElementById('wf-rental-plate'), v => r.plate = v);
       const pt = document.getElementById('wf-rental-picktime'), rt = document.getElementById('wf-rental-rettime');
@@ -1585,7 +1587,7 @@
       out.stops.push({
         destination: { name: s(d.name), address: s(d.address), contact: s(d.contact), phone: parsePhone(s(d.phone)), lat: coordOrNull(d.lat, 90), lon: coordOrNull(d.lon, 180) },
         flights: flights.length ? flights : [ normalizeFlight() ],
-        rental: { company: s(r.company), cls: s(r.cls) || 'Economy', color: s(r.color), plate: s(r.plate).toUpperCase(), pickup: isoOrBlank(r.pickup), ret: isoOrBlank(r.ret), conf: s(r.conf), pickupTime: s(r.pickupTime), retTime: s(r.retTime) },
+        rental: { company: s(r.company), cls: s(r.cls) || 'Economy', make: s(r.make), color: s(r.color), plate: s(r.plate).toUpperCase(), pickup: isoOrBlank(r.pickup), ret: isoOrBlank(r.ret), conf: s(r.conf), pickupTime: s(r.pickupTime), retTime: s(r.retTime) },
         hotel: { chain: s(h.chain), brand: s(h.brand), name: s(h.name), address: s(h.address), room: s(h.room), checkIn: isoOrBlank(h.checkIn), checkOut: isoOrBlank(h.checkOut), conf: s(h.conf), lat: coordOrNull(h.lat, 90), lon: coordOrNull(h.lon, 180) }
       });
     });

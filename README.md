@@ -11,16 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 105: Ground RTT zeroes the speed after 8 s with no new fix, and keeps the position moving between fixes (completed)
-Queue 1 and Queue 2, built together (they touch the same code). Jon asked what the cutoff for stale fixes is: the Ground speed never zeroed itself when fixes stopped or only repeated an old fix. He also wanted the position to keep moving at the same speed and heading while fixes are missing, so a house beside the road slides past about as it really does.
-- [x] `script.js`, `onDrivePos()`: a fix with a timestamp that is the same as or older than the last accepted one is dropped before anything is touched (so an older fix can no longer move `driveHold` backwards; the light still sees the callback). A new fix records when it arrived (`driveNewAt`) and ends any held estimate (`driveRecon`); after a gap, the first real fix takes over the position at once (it did not before: a car "not yet moving" kept showing the position from before the gap).
-- [x] `script.js`, new `driveProject()` and `driveAhead()`: while moving (speed above 0.5 m/s and a heading), the position used for Distance and the destination arrow is the last real fix moved forward along the heading by speed x seconds since it arrived (straight line, at most 8 s).
-- [x] `script.js`, new `driveTick()` (replaces the bare status timer): every second it updates the light, and after 8 s with no new fix it sets the speed to 0, clears the motion memory (the same state as a real stop), and holds the position where the estimate reached (no jump back); heading and arrow hold. Then it re-renders with the projected position, so Distance and the arrow also move smoothly between the normal one-second fixes. Driving steps only; the parked Layover card and the Airborne RTT are not touched. The light timing (3.5 s green, 9 s yellow) is unchanged.
-- [x] Cache-bust bumped: `script.js?v=49→50`. Version: v1.44→v1.45.
-- **Verification:** Playwright with a faked clock (`clock.runFor`) and a mocked 50 mph drive toward the Pick up rental destination (CVG): Distance falls 22 m a second while driving; with the GPS silent, it keeps falling 22 to 23 m a second for seconds 1 to 7, the speed stays 50 until second 7 and reads 0 at second 8, then Distance holds (1243 m, 1243, 1243: no jump back) and the heading and arrow hold; when fixes return, Distance moves to the real position (1176 m, exactly the held 1243 m minus the 67 m driven after the hold) and the speed is back at 50 within 4 s; with only duplicate fixes arriving: 50 until second 7, 0 at second 8, Distance holds; a stopped car (speed 0 fixes) holds speed 0 and Distance; a house beside the road (300 m to the left) with the GPS silent: the arrow swings 286, 284, 281, 278, 275, 272, 269, 266 degrees (a different value every second) while Distance bottoms out at 434 m as the car passes. The Build 104 duplicate and stop cases still pass (`mph50.js`). Screenshot looked at (yellow light, speed 50 at second 7, arrow to the side of the road). Regression: verify19 (46), gps (13), hd (18), air (30), air_ui (40), clip2 (27), off2 (30), `node parser-tests/run.js` (11), zero JS errors.
-- **Bug found in verification:** none in the build (two test checks needed correcting: my guess of the destination's coordinates, and a swing threshold).
-- **Not checked:** Jon's phone on a real drive. The estimate is a straight line, so a turn during a gap makes it wrong for up to 8 s (at 50 mph up to about 180 m); a real fix replaces it at once.
-
 ### Build 106: Wind-Shear Audio, a local music player (completed)
 - [x] `index.html` (Media screen), `styles.css` (`.mp-*`), `script.js` (player block: `mpAdd()`, `mpReadId3()`, `mpNext()`, `mpPrev()`, `mpBuildOrder()`). Songs from the file picker or a folder; natural-order list; MP3 title, artist, album and picture from ID3v2.2/2.3/2.4 and ID3v1; Shuffle and Repeat saved in `localStorage`; music keeps playing on other screens. Cache-bust: `script.js?v=50→51`, `styles.css?v=45→46`. Version: v1.45→v1.46.
 - Worked? Yes, 0 JS errors. Portrait and landscape screenshots looked at. Test songs made with ffmpeg (ID3v2.3 with picture, v2.4, ID3v1 only, no tag, .m4a, a broken file): all checks pass. My shuffle check failed once because the broken file is skipped; the check was wrong, not the app.
@@ -41,16 +31,16 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - [x] `index.html`: removed the one `fld-note` line under `#suggestAirportBtn`. The Verify Address note stays. No JS or CSS change, so no cache-bust. Version v1.48→v1.49.
 - Worked? Yes, 0 JS errors. The button now has no sibling after it; the Verify Address note is still there.
 
+### Build 110: Trip Wizard, Rental: Make/Model field (completed)
+- [x] `script.js`: new optional text `make` on the rental stop, in the rental step (right of Confirmation #, in the empty grid cell), the default state, and the saved-trip normalizer (same pattern as `color` and `plate`). Cache-bust `script.js?v=53→54`. Version v1.49→v1.50.
+- Worked? Yes, 0 JS errors. Field shows right of Confirmation #; the value stays after leaving the step and after a reload. Screenshot looked at.
+
 ## Build Queue
 
 | # | Item | Target version |
 |---|---|---|
-| #7 | Trip Wizard, Rental: Make/Model field right of Confirmation # | v1.50 |
 | #8 | Text Clipboard Parser and Import: read the rental "Type" line into Class | v1.51 |
 | #9 | Import Itinerary: "Text Clipboard Parser" button that reads the whole itinerary from the clipboard | v1.52 |
-
-### #7 Trip Wizard, Rental: Make/Model field
-Not yet authorized to build. Jon: add a place to type the Make/Model to the right of Confirmation #. `script.js` (the rental step, where an empty `<div></div>` sits right of `#wf-rental-conf` today): new optional text field "Make/Model (optional)", saved with the stop as a new `make` value like `color` and `plate`. The parser does not fill it (the itinerary has no model). Cache-bust `script.js?v=53→54`. Version v1.49→v1.50.
 
 ### #8 Rental Class from the pasted "Type" line
 Not yet authorized to build. Jon pasted a National booking. The Type line said "Fullsize,2/4 Door,Auto,Hybrid Air Con", but the Wizard showed Economy. Cause (read, not changed): `carBlock()` in `booking-parser.js` never reads the "Type" label, and `itinCarObj()` in `script.js` never sets `cls`, so Class stays at its default, Economy.
@@ -63,7 +53,6 @@ Not yet authorized to build. Jon: he already had the whole itinerary on the clip
 - [ ] `index.html`: a "Text Clipboard Parser" button in the Import Itinerary dialog (`#itinStep1`), above "Or paste text". `script.js`: on tap it reads the clipboard (same `navigator.clipboard.readText` try/catch as `startClipParser()`), puts the text in `#itinPaste`, and runs the same Read as the "Read" button, so the next screen is the normal import preview. *(Added by Claude. Change before authorizing if wanted.)*
 - [ ] If the clipboard cannot be read or is empty: the message "Nothing could be read from the clipboard. Paste the text here." and the paste box stays. Nothing is imported until Jon taps "Import trip" on the preview, as today.
 - Cache-bust `script.js` +1. Version +0.01 (v1.52 if #7 and #8 are built first).
-
 
 ## Build Planner
 
