@@ -47,6 +47,7 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 |---|---|---|
 | #7 | Trip Wizard, Rental: Make/Model field right of Confirmation # | v1.50 |
 | #8 | Text Clipboard Parser and Import: read the rental "Type" line into Class | v1.51 |
+| #9 | Import Itinerary: "Text Clipboard Parser" button that reads the whole itinerary from the clipboard | v1.52 |
 
 ### #7 Trip Wizard, Rental: Make/Model field
 Not yet authorized to build. Jon: add a place to type the Make/Model to the right of Confirmation #. `script.js` (the rental step, where an empty `<div></div>` sits right of `#wf-rental-conf` today): new optional text field "Make/Model (optional)", saved with the stop as a new `make` value like `color` and `plate`. The parser does not fill it (the itinerary has no model). Cache-bust `script.js?v=53→54`. Version v1.49→v1.50.
@@ -56,6 +57,13 @@ Not yet authorized to build. Jon pasted a National booking. The Type line said "
 - [ ] `booking-parser.js`: read the first word of Type into a car class (Fullsize→Full-Size, Economy, Compact, Intermediate/Midsize, Standard, Premium, Luxury, SUV, Minivan). `script.js`: `itinCarObj()` passes it as `cls`. A Type that is not recognised leaves Class as it is. *(Added by Claude. Change before authorizing if wanted.)*
 - [ ] New redacted sample and expected result in `parser-tests/` (name, confirmation, phones, discount and renter IDs removed; the folder is public). Then `node parser-tests/run.js`.
 - Cache-bust `booking-parser.js?v=2→3`, `script.js?v=54→55`. Version v1.50→v1.51 (after #7; the numbers shift if built alone).
+
+### #9 Import Itinerary: Text Clipboard Parser button
+Not yet authorized to build. Jon: he already had the whole itinerary on the clipboard; the Import Itinerary dialog should have a button that imports it directly, like the single steps do.
+- [ ] `index.html`: a "Text Clipboard Parser" button in the Import Itinerary dialog (`#itinStep1`), above "Or paste text". `script.js`: on tap it reads the clipboard (same `navigator.clipboard.readText` try/catch as `startClipParser()`), puts the text in `#itinPaste`, and runs the same Read as the "Read" button, so the next screen is the normal import preview. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] If the clipboard cannot be read or is empty: the message "Nothing could be read from the clipboard. Paste the text here." and the paste box stays. Nothing is imported until Jon taps "Import trip" on the preview, as today.
+- Cache-bust `script.js` +1. Version +0.01 (v1.52 if #7 and #8 are built first).
+
 
 ## Build Planner
 
