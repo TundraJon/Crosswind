@@ -38,7 +38,16 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #10 | Text Clipboard Parser (Rental step): also compare the Class | v1.53 |
+| #11 | Rental step: Make/Model label says "(at pickup)" | v1.54 |
+
+### #10 Rental step Text Clipboard Parser: compare the Class
+Not yet authorized to build. Jon: the Rental step showed Economy, the clipboard text said Full-Size, and the parser said "Everything in the text already matches this step." Cause (read, not changed): `CLIP_FIELDS.rental` in `script.js` lists only Company, Confirmation #, Pickup date and time, Return date and time, so the Class is never compared. Fix: add `['Class', 'cls']` to that list, so a different Class shows as a change ("Economy → Full-Size") like the other fields. Make/Model is not in the text, so it is not compared. Cache-bust `script.js?v=56→57`. Version v1.52→v1.53.
+
+### #11 Rental step: Make/Model label
+Not yet authorized to build. Jon: the label should say "(at pickup)", not "(optional)", like Color and License Plate. `script.js`, the rental step: text of the `fld-opt` span on the Make/Model label only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54 (the numbers shift if built alone).
 
 ## Build Planner
 
