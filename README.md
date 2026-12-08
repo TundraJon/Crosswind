@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 121: Address for Home, Hotel and Returning Rental (Dashboard card and Ground RTT card) (completed)
-- [x] `script.js`: new optional `retAddr` on the rental (Wizard "Return Address" field; saved-trip code; the parser and Import Itinerary fill it from `retLocation`, tidied with `niceCase()`; the clipboard parser and the re-import check compare it). `rentalReturnAddress()`: the Return Address, else the return airport as "SDF — Louisville, KY", else nothing. The Return Rental Dashboard card gets an ADDRESS line. `dashCompassTarget()` passes an `addr` (home, hotel, rental return) that `startDrive()` shows. `index.html`: `#driveDestAddr` under `#driveDest`. `styles.css`: `.ground-addr`. `APP_VERSION` 1.60→1.61, `script.js?v=64→65`, `styles.css?v=49→50`.
-- Worked? Yes. Tests: 8 (Return Address filled from a booking; Dashboard card shows it; blank falls back to the airport; Ground card line for rental return; Home Ground line; the version label; portrait and landscape full-screen screenshots looked at). JS errors: 0 (page and console).
-- **Not checked:** the Hotel on the Ground card (it needs a geocoded hotel; same code as Home); Copy Address for the rental return (not changed); the Objective step (not included).
-
 ### Build 122: Suggest Nearest Airport stays open on the first tap (completed)
 - [x] `script.js`: the button's `mousedown` is cancelled so pressing it does not take focus from the Home Airport field (no blur, so the field's 150 ms close timer never starts). `APP_VERSION` 1.61→1.62, `script.js?v=65→66`.
 - Worked? Yes. Tests: 4 (touch taps: the first tap with the field focused keeps 5 rows open; picking a row fills the field; the first tap with the field not focused opens it; typing still shows the normal suggestions). JS errors: 0 (page and console). Reproduced first (0 rows on the first tap).
@@ -39,23 +34,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 13 (a stand-in answer, not the live service: button on and off, 2 suggestions, EXP and STES spelled out in the query with a viewbox, pick fills the address and shows Located, no second lookup, no result, failure, empty name, Objective pick, version label). JS errors: 0 page errors; 1 console line is the deliberate 500 in the failure test. Screenshot looked at.
 - **Not checked:** the live OpenStreetMap search (this machine cannot reach it): whether it knows the hotel, and the real address format it returns.
 
+### Build 126: One address check and Suggest Address for ALL addresses (completed)
+- [x] `script.js`: `geocodeAddress()` now asks for up to 5 answers and flags answers more than 1 km apart; `locatePlace()` shows the new "Several places match" note and saves no position then; `splitUnit()`/`withUnit()` cut and restore Suite/Apt/Unit/# text; `wireSuggestAddress()` reads the Address field and serves Home, Hotel, Objective and the rental Return Address (`retPlace()`, new `retLat`/`retLon` with the saved-trip code, retry loop and parser fill). `suggestPlaces()` and the EXP/STES spelling are removed. `index.html`: the disabled "Verify Address (USPS)" button is now "📍 Suggest Address". `APP_VERSION` 1.65→1.66, `script.js?v=69`→`70`. Reused the Build 125 button, list and note pattern.
+- Worked? Yes. Tests: 36 (stand-in answers, not the live service: all four addresses for one, several, none; same building twice counts as one; unit cut from the search and kept after a pick; airport lean only without a zip; buttons on and off by the Address field; position saved with the trip; 5 unit formats incl. "Ste. Genevieve" and "FL"; version label). JS errors: 0 (page and console). Two first-run fails were test mistakes (an imported return address was already filled; wrong storage key), re-checked and passing. Screenshot saved, not looked at.
+- **Not checked:** the live OpenStreetMap answers; Ground RTT still aims at the airport for a returning rental (the saved Return position is not used yet).
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #23 | One address check and Suggest Address for ALL addresses (Home, Hotel, Objective, Rental Return) | v1.66 |
-
-### #23 One address check and Suggest Address for ALL addresses
-Not yet authorized to build. Jon: Suggest Address (Build 125) searches by name and found hotels in other states. He wants every address handled the same way, through the same function call: use only the Address field, check it automatically like Home does, flag "not found" or "several found", and when the button is pressed give a list or ask for a fix.
-- [ ] **One check for every address.** `locatePlace()` in `script.js` stays the one function that checks an address, and `geocodeAddress()` asks for up to 5 answers and tells it whether they are far apart. Home, Hotel, Objective and the rental Return Address all go through it with no special cases (Home loses today's "first match wins").
-- [ ] **One Suggest Address for every address.** `wireSuggestAddress()` (Build 125) is changed to read the Address field, not the name, and is wired to all four: the Hotel and Objective steps (the buttons are there), the Rental step's Return Address (new button), and Setup's Home Address, where the disabled "🏠 Verify Address (USPS)" button is replaced by the same "📍 Suggest Address" button (the USPS wording was never true: the lookup is OpenStreetMap). *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] The button is on when its Address field has text. Tap: one search of the address text (up to 5 answers). **One or several:** a list of the full, clean addresses; a pick replaces the Address and saves its map position. **None:** "Not found. Fix the address (add the city, state and zip) and try again." and the field's note shows "Address not found — adjust it". The search leans toward the trip's landing airport (the home airport for Home) only when the address has no zip. *(Claude's choice.)*
-- [ ] **Automatic check**, when an Address field is left, after the parser fills it, and after a pick (as `locatePlace()` runs today): not found shows "Address not found — adjust it"; **several places match** shows a new note, "Several places match — tap Suggest Address to choose", and no map position is saved until one is chosen; one match is located as now. "Several" means answers more than 1 km apart, so the same building listed twice does not count. *(The 1 km rule is Claude's.)*
-- [ ] **Units and suites.** Before searching, the unit part (Suite, Ste, Apt, Unit, #, Bldg, Floor, Rm) is cut from the text. The building is the match. The unit text stays in the Address field after a pick. A building with many units gives one answer, not a list. *(Claude's choice; Jon asked, option 1.)*
-- [ ] The old name search and its "EXP/STES" spelling-out are removed.
-- Rental Return Address: gets the same note and the saved position (two new values on the rental, with the saved-trip code). Ground RTT keeps aiming at the airport for a returning rental. *(Claude's choice, to keep today's navigation as it is.)*
-- Files: `script.js`, `index.html` (the Home button). Cache-bust +1 on each file edited. `APP_VERSION` +0.01 (v1.66).
-- **Cannot be checked here:** the live OpenStreetMap answers (a stand-in answer is used in the test).
+_Empty — nothing queued right now._
 
 ## Build Planner
 

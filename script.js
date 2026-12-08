@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.65';
+  const APP_VERSION = '1.66';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -314,6 +314,7 @@
   }
   addrInput.addEventListener('input', () => { homeLat = homeLon = null; nearRefresh(); setLocNote(document.getElementById('addrLoc'), addrInput.value.trim() ? 'pending' : ''); saveProfile(); });
   addrInput.addEventListener('blur', () => locatePlace(homePlace()));
+  wireSuggestAddress('home', () => addrInput.value, () => '', r => { addrInput.value = r.address; homeLat = r.lat; homeLon = r.lon; nearRefresh(); setLocNote(document.getElementById('addrLoc'), 'ok'); saveProfile(); }, 'addrLoc');
   homeAirportInput.addEventListener('input', saveProfile);
   ktnInput.addEventListener('input', () => {
     const pos = ktnInput.selectionStart;
@@ -380,6 +381,7 @@
   const nearBtn = document.getElementById('suggestAirportBtn'), nearList = document.getElementById('airportSuggest');
   function nearRefresh() {
     const ok = homeLat != null && homeLon != null;
+    document.getElementById('home-suggest').disabled = !addrInput.value.trim();
     nearBtn.disabled = !ok; nearBtn.title = ok ? '' : 'Save a home address first';
     if (!ok) { nearList.style.display = 'none'; nearList.innerHTML = ''; }
   }
@@ -700,7 +702,7 @@
     return {
       destination: { name: '', address: '', contact: '', phone: '', lat: null, lon: null },
       flights: [ newFlight() ],
-      rental: { company: '', cls: 'Economy', make: '', retAddr: '', color: '', plate: '', pickup: '', ret: '', conf: '', pickupTime: '', retTime: '' },
+      rental: { company: '', cls: 'Economy', make: '', retAddr: '', retLat: null, retLon: null, color: '', plate: '', pickup: '', ret: '', conf: '', pickupTime: '', retTime: '' },
       hotel: { chain: '', brand: '', name: '', address: '', room: '', checkIn: '', checkOut: '', conf: '', lat: null, lon: null }
     };
   }
@@ -1184,7 +1186,9 @@
         '<div><label class="fld">Make/Model <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-make" placeholder="—" value="' + esc(r.make) + '"></div>' +
         '<div><label class="fld">Color <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-color" placeholder="—" value="' + esc(r.color) + '"></div>' +
         '<div><label class="fld">License Plate <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-plate" placeholder="—" value="' + esc(r.plate) + '"></div>' +
-        '<div style="grid-column: 1 / -1;"><label class="fld">Return Address <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-retaddr" placeholder="Blank: the return airport is shown" value="' + esc(r.retAddr) + '"></div>' +
+        '<div style="grid-column: 1 / -1;"><label class="fld">Return Address <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-retaddr" placeholder="Blank: the return airport is shown" value="' + esc(r.retAddr) + '"><div class="fld-note" id="wf-rental-retloc"></div>' +
+        '<button class="suggest-btn" id="wf-rental-suggest"' + (r.retAddr.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
+        '<div class="suggest-list" id="wf-rental-sug" style="display:none;"></div><div class="fld-note" id="wf-rental-sugmsg"></div></div>' +
         '</div>' + parserButtonHTML('Rental');
     }
 
@@ -1198,7 +1202,7 @@
         '<div class="suggest-list" id="wf-brand-suggest" style="display:none;"></div>' +
         '<label class="fld">Hotel Name</label><input type="text" id="wf-hotel-name" autocapitalize="words" placeholder="e.g. Lambeau Field Hilton" value="' + esc(h.name) + '">' +
         '<label class="fld">Address</label><input type="text" id="wf-hotel-address" placeholder="—" value="' + esc(h.address) + '"><div class="fld-note" id="wf-hotel-loc"></div>' +
-        '<button class="suggest-btn" id="wf-hotel-suggest"' + (h.name.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
+        '<button class="suggest-btn" id="wf-hotel-suggest"' + (h.address.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
         '<div class="suggest-list" id="wf-hotel-sug" style="display:none;"></div><div class="fld-note" id="wf-hotel-sugmsg"></div>' +
         '<div class="fld-grid">' +
         '<div>' + dateFieldHTML('wf-hotel-in', 'Check-in Date', 'hIn:' + si + ':0') + '</div>' +
@@ -1213,7 +1217,7 @@
       html = '<div class="step-head">' + esc(node.label.toUpperCase()) + '</div>' +
         '<label class="fld">Place Name</label><input type="text" id="wf-dest-name" autocapitalize="words" placeholder="e.g. Hollywood Health Center" value="' + esc(d.name) + '">' +
         '<label class="fld">Address</label><input type="text" id="wf-dest-address" placeholder="—" value="' + esc(d.address) + '"><div class="fld-note" id="wf-dest-loc"></div>' +
-        '<button class="suggest-btn" id="wf-dest-suggest"' + (d.name.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
+        '<button class="suggest-btn" id="wf-dest-suggest"' + (d.address.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
         '<div class="suggest-list" id="wf-dest-sug" style="display:none;"></div><div class="fld-note" id="wf-dest-sugmsg"></div>' +
         '<div class="fld-grid"><div><label class="fld">Contact Name</label><input type="text" id="wf-dest-contact" autocapitalize="words" value="' + esc(d.contact) + '"></div><div><label class="fld">Contact Phone</label><input type="text" id="wf-dest-phone" value="' + esc(formatPhone(d.phone)) + '"></div></div>' +
         parserButtonHTML('Destination');
@@ -1357,7 +1361,11 @@
       document.getElementById('wf-rental-class').addEventListener('change', e => r.cls = e.target.value);
       upperInput(document.getElementById('wf-rental-conf'), v => r.conf = v);
       document.getElementById('wf-rental-make').addEventListener('input', e => r.make = e.target.value);
-      document.getElementById('wf-rental-retaddr').addEventListener('input', e => r.retAddr = e.target.value);
+      const retEl = document.getElementById('wf-rental-retaddr'), retNear = rentalAirportCode(node.stopIndex);
+      retEl.addEventListener('input', e => { r.retAddr = e.target.value; r.retLat = r.retLon = null; document.getElementById('wf-rental-suggest').disabled = !r.retAddr.trim(); setLocNote(document.getElementById('wf-rental-retloc'), r.retAddr.trim() ? 'pending' : ''); });
+      retEl.addEventListener('blur', () => locatePlace(retPlace(r, null, retNear)));
+      setLocNote(document.getElementById('wf-rental-retloc'), !r.retAddr.trim() ? '' : (r.retLat != null ? 'ok' : 'pending'));
+      wireSuggestAddress('wf-rental', () => r.retAddr, () => retNear, x => { r.retAddr = x.address; r.retLat = x.lat; r.retLon = x.lon; renderStepForm(); commitTrips(); }, 'wf-rental-retloc');
       document.getElementById('wf-rental-color').addEventListener('input', e => r.color = e.target.value);
       upperInput(document.getElementById('wf-rental-plate'), v => r.plate = v);
       const pt = document.getElementById('wf-rental-picktime'), rt = document.getElementById('wf-rental-rettime');
@@ -1370,8 +1378,9 @@
       const chainSel = document.getElementById('wf-hotel-chain');
       if (chainSel) chainSel.addEventListener('change', e => h.chain = e.target.value);
       const nameEl = document.getElementById('wf-hotel-name'), brandEl = document.getElementById('wf-hotel-brand');
-      nameEl.addEventListener('input', e => { h.name = e.target.value; document.getElementById('wf-hotel-suggest').disabled = !h.name.trim(); });
-      wireSuggestAddress('wf-hotel', () => h.name, rentalAirportCode(node.stopIndex), r => { h.address = r.address; h.lat = r.lat; h.lon = r.lon; });
+      nameEl.addEventListener('input', e => { h.name = e.target.value; });
+      const hotelNear = rentalAirportCode(node.stopIndex);
+      wireSuggestAddress('wf-hotel', () => h.address, () => hotelNear, r => { h.address = r.address; h.lat = r.lat; h.lon = r.lon; renderStepForm(); commitTrips(); }, 'wf-hotel-loc');
       brandEl.addEventListener('input', e => h.brand = e.target.value);
       attachSuggest(brandEl, document.getElementById('wf-brand-suggest'), {
         find: text => brandItems(h.chain, text),
@@ -1382,18 +1391,19 @@
           commitTrips();
         }
       });
-      document.getElementById('wf-hotel-address').addEventListener('input', e => { h.address = e.target.value; h.lat = h.lon = null; setLocNote(document.getElementById('wf-hotel-loc'), h.address.trim() ? 'pending' : ''); });
-      document.getElementById('wf-hotel-address').addEventListener('blur', () => locatePlace(hotelPlace(h)));
+      document.getElementById('wf-hotel-address').addEventListener('input', e => { h.address = e.target.value; h.lat = h.lon = null; document.getElementById('wf-hotel-suggest').disabled = !h.address.trim(); setLocNote(document.getElementById('wf-hotel-loc'), h.address.trim() ? 'pending' : ''); });
+      document.getElementById('wf-hotel-address').addEventListener('blur', () => locatePlace(hotelPlace(h, null, hotelNear)));
       setLocNote(document.getElementById('wf-hotel-loc'), !h.address.trim() ? '' : (h.lat != null ? 'ok' : 'pending'));
       document.getElementById('wf-hotel-room').addEventListener('input', e => h.room = e.target.value);
       upperInput(document.getElementById('wf-hotel-conf'), v => h.conf = v);
     }
     else if (node.type === 'destination') {
       const d = wizardState.stops[node.stopIndex].destination;
-      document.getElementById('wf-dest-name').addEventListener('input', e => { d.name = e.target.value; document.getElementById('wf-dest-suggest').disabled = !d.name.trim(); renderNodeTrack(); });
-      wireSuggestAddress('wf-dest', () => d.name, rentalAirportCode(node.stopIndex), r => { d.address = r.address; d.lat = r.lat; d.lon = r.lon; });
-      document.getElementById('wf-dest-address').addEventListener('input', e => { d.address = e.target.value; d.lat = d.lon = null; setLocNote(document.getElementById('wf-dest-loc'), d.address.trim() ? 'pending' : ''); });
-      document.getElementById('wf-dest-address').addEventListener('blur', () => locatePlace(destPlace(d)));
+      document.getElementById('wf-dest-name').addEventListener('input', e => { d.name = e.target.value; renderNodeTrack(); });
+      const destNear = rentalAirportCode(node.stopIndex);
+      wireSuggestAddress('wf-dest', () => d.address, () => destNear, r => { d.address = r.address; d.lat = r.lat; d.lon = r.lon; renderStepForm(); commitTrips(); }, 'wf-dest-loc');
+      document.getElementById('wf-dest-address').addEventListener('input', e => { d.address = e.target.value; d.lat = d.lon = null; document.getElementById('wf-dest-suggest').disabled = !d.address.trim(); setLocNote(document.getElementById('wf-dest-loc'), d.address.trim() ? 'pending' : ''); });
+      document.getElementById('wf-dest-address').addEventListener('blur', () => locatePlace(destPlace(d, null, destNear)));
       setLocNote(document.getElementById('wf-dest-loc'), !d.address.trim() ? '' : (d.lat != null ? 'ok' : 'pending'));
       document.getElementById('wf-dest-contact').addEventListener('input', e => d.contact = e.target.value);
       const phoneEl = document.getElementById('wf-dest-phone');
@@ -1696,7 +1706,7 @@
       out.stops.push({
         destination: { name: s(d.name), address: s(d.address), contact: s(d.contact), phone: parsePhone(s(d.phone)), lat: coordOrNull(d.lat, 90), lon: coordOrNull(d.lon, 180) },
         flights: flights.length ? flights : [ normalizeFlight() ],
-        rental: { company: s(r.company), cls: s(r.cls) || 'Economy', make: s(r.make), retAddr: s(r.retAddr), color: s(r.color), plate: s(r.plate).toUpperCase(), pickup: isoOrBlank(r.pickup), ret: isoOrBlank(r.ret), conf: s(r.conf), pickupTime: s(r.pickupTime), retTime: s(r.retTime) },
+        rental: { company: s(r.company), cls: s(r.cls) || 'Economy', make: s(r.make), retAddr: s(r.retAddr), retLat: coordOrNull(r.retLat, 90), retLon: coordOrNull(r.retLon, 180), color: s(r.color), plate: s(r.plate).toUpperCase(), pickup: isoOrBlank(r.pickup), ret: isoOrBlank(r.ret), conf: s(r.conf), pickupTime: s(r.pickupTime), retTime: s(r.retTime) },
         hotel: { chain: s(h.chain), brand: s(h.brand), name: s(h.name), address: s(h.address), room: s(h.room), checkIn: isoOrBlank(h.checkIn), checkOut: isoOrBlank(h.checkOut), conf: s(h.conf), lat: coordOrNull(h.lat, 90), lon: coordOrNull(h.lon, 180) }
       });
     });
@@ -2066,16 +2076,32 @@
 
   /* ============ PLACE LOOKUP + DRIVING COMPASS (works offline once an address is located) ============ */
   /* An address is turned into coordinates once, while online (OpenStreetMap Nominatim, address text only, one request at a time), and saved with the address. */
-  /* Suggest Address (Hotel and Objective steps): one OpenStreetMap search per tap (their rules forbid search-as-you-type), sharing the address lookup's one-a-second queue.
-     Leans toward the airport the trip lands at, else the home airport. Each answer carries its map position, so picking one saves it with no second lookup. */
+  /* One address check for every address (Home, Hotel, Objective, rental Return Address): geocodeAddress() asks for up to 5 answers; locatePlace() uses it for the automatic check
+     and wireSuggestAddress() uses it for the Suggest Address button. One OpenStreetMap search per call, in one queue at one a second. */
   function placeAddressLine(r) {
     const ad = r.address || {}, street = [ad.house_number, ad.road].filter(Boolean).join(' ');
     const city = ad.city || ad.town || ad.village || ad.hamlet || ad.county || '', st = CrosswindBooking.STATES[String(ad.state || '').toLowerCase()] || ad.state || '';
     const line = [street, city, [st, ad.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     return street ? line : String(r.display_name || '');
   }
-  function suggestPlaces(name, nearCode) {
-    const q = String(name).replace(/\bexp\b/gi, 'Express').replace(/\bstes?\b/gi, 'Suites').trim(), ap = airportByCode(nearCode || '') || airportByCode(airportCode(homeAirportInput.value));
+  /* Cuts unit words (Suite 200, Ste A, Apt 4B, Unit 2, #12, Bldg 3, Floor 2, Rm 5) out of an address: q is the text to search, unit is what was cut. "FL" is left alone (Florida), and a unit word needs a number or one letter after it, so "Ste. Genevieve" stays. */
+  function splitUnit(text) {
+    const units = [], tok = '(?:[A-Za-z]?\\d[A-Za-z0-9-]*|[A-Za-z]\\b)';
+    const q = String(text).replace(new RegExp('(?:^|[\\s,])(?:(?:suite|ste|apt|apartment|unit|bldg|building|floor|room|rm)\\b\\.?\\s*#?\\s*' + tok + '|#\\s*' + tok + ')', 'gi'), m => { units.push(m.replace(/^[\s,]+/, '')); return ''; })
+      .replace(/\s*,(?:\s*,)+/g, ',').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '');
+    return { q, unit: units.join(' ') };
+  }
+  /* Puts the unit back after the street line of a clean address: "1497 Main St" + "Suite 200" -> "1497 Main St Suite 200, City, ST zip" */
+  function withUnit(address, unit) {
+    if (!unit) return address;
+    const i = address.indexOf(', ');
+    return i < 0 ? address + ' ' + unit : address.slice(0, i) + ' ' + unit + address.slice(i);
+  }
+  let geoChain = Promise.resolve(), geoLast = 0;
+  /* Returns null (nothing found) or { list: [{address, lat, lon}], several, lat, lon }. several = the answers are more than 1 km apart (one building listed twice does not count).
+     Leans toward the landing airport (else the home airport) only when the address has no zip. */
+  function geocodeAddress(addr, nearCode) {
+    const q = splitUnit(addr).q || String(addr).trim(), ap = /\b\d{5}\b/.test(q) ? null : (airportByCode(nearCode || '') || airportByCode(airportCode(homeAirportInput.value)));
     const run = async () => {
       const wait = geoLast + 1100 - Date.now();
       if (wait > 0) await new Promise(res => setTimeout(res, wait));
@@ -2085,61 +2111,50 @@
       const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!resp.ok) throw new Error('lookup failed');
       const a = await resp.json();
-      return (Array.isArray(a) ? a : []).map(r => ({ name: r.name || '', address: placeAddressLine(r), lat: parseFloat(r.lat), lon: parseFloat(r.lon) })).filter(r => r.address && isFinite(r.lat) && isFinite(r.lon));
+      const list = (Array.isArray(a) ? a : []).map(r => ({ address: placeAddressLine(r), lat: parseFloat(r.lat), lon: parseFloat(r.lon) })).filter(r => r.address && isFinite(r.lat) && isFinite(r.lon));
+      if (!list.length) return null;
+      return { list, several: list.some(r => distanceM(list[0].lat, list[0].lon, r.lat, r.lon) > 1000), lat: list[0].lat, lon: list[0].lon };
     };
     const p = geoChain.then(run, run);
     geoChain = p.catch(() => {});
     return p;
   }
-  function wireSuggestAddress(prefix, getName, nearCode, apply) {
+  /* Suggest Address button: one search of the Address field's text. Found: a list of clean addresses, a pick calls apply({address, lat, lon}). Not found: asks for a fix. */
+  function wireSuggestAddress(prefix, getAddr, getNear, apply, locId) {
     const btn = document.getElementById(prefix + '-suggest'), list = document.getElementById(prefix + '-sug'), msg = document.getElementById(prefix + '-sugmsg');
     btn.addEventListener('mousedown', e => e.preventDefault());
     btn.addEventListener('click', async () => {
-      const name = String(getName() || '').trim(); if (!name) return;
+      const text = String(getAddr() || '').trim(); if (!text) return;
       list.style.display = 'none'; list.innerHTML = '';
       if (!navigator.onLine) { msg.textContent = 'Needs a connection. Try again when you are online.'; return; }
       msg.textContent = 'Looking up…'; btn.disabled = true;
-      let found = [];
-      try { found = await suggestPlaces(name, nearCode); } catch (e) { msg.textContent = 'The lookup failed. Try again in a moment.'; btn.disabled = !String(getName() || '').trim(); return; }
-      btn.disabled = !String(getName() || '').trim();
-      if (!found.length) { msg.textContent = 'No match found. Add the city to the name and try again.'; return; }
+      let res = null;
+      try { res = await geocodeAddress(text, getNear()); } catch (e) { msg.textContent = 'The lookup failed. Try again in a moment.'; btn.disabled = !String(getAddr() || '').trim(); return; }
+      btn.disabled = !String(getAddr() || '').trim();
+      if (!res) { msg.textContent = 'Not found. Fix the address (add the city, state and zip) and try again.'; setLocNote(document.getElementById(locId), 'notfound'); return; }
       msg.textContent = '';
-      found.forEach(r => {
-        const d = document.createElement('div'); d.className = 'suggest-item'; d.textContent = (r.name ? r.name + ' — ' : '') + r.address;
+      const unit = splitUnit(text).unit;
+      res.list.forEach(r => {
+        const d = document.createElement('div'); d.className = 'suggest-item'; d.textContent = r.address;
         d.addEventListener('mousedown', e => e.preventDefault());
-        d.addEventListener('click', () => { apply(r); renderStepForm(); commitTrips(); });
+        d.addEventListener('click', () => { list.style.display = 'none'; list.innerHTML = ''; apply({ address: withUnit(r.address, unit), lat: r.lat, lon: r.lon }); });
         list.appendChild(d);
       });
       list.style.display = 'block';
     });
   }
-  let geoChain = Promise.resolve(), geoLast = 0;
-  function geocodeAddress(addr) {
-    const run = async () => {
-      const wait = geoLast + 1100 - Date.now();
-      if (wait > 0) await new Promise(res => setTimeout(res, wait));
-      geoLast = Date.now();
-      const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(addr), { headers: { 'Accept': 'application/json' } });
-      if (!resp.ok) throw new Error('lookup failed');
-      const a = await resp.json();
-      if (!Array.isArray(a) || !a.length) return null;
-      const lat = parseFloat(a[0].lat), lon = parseFloat(a[0].lon);
-      return (isFinite(lat) && isFinite(lon)) ? { lat, lon } : null;
-    };
-    const p = geoChain.then(run, run);
-    geoChain = p.catch(() => {});
-    return p;
-  }
   function setLocNote(el, state) {
     if (!el) return;
-    const t = { ok: '📍 Located', pending: 'Not located yet', busy: 'Looking up…', offline: 'Not located yet — will retry when online', notfound: 'Address not found — adjust it', error: 'Not located yet — will retry' };
+    const t = { ok: '📍 Located', pending: 'Not located yet', busy: 'Looking up…', offline: 'Not located yet — will retry when online', notfound: 'Address not found — adjust it', several: 'Several places match — tap Suggest Address to choose', error: 'Not located yet — will retry' };
     el.textContent = t[state] || '';
-    el.classList.toggle('val-note', state === 'notfound');
+    el.classList.toggle('val-note', state === 'notfound' || state === 'several');
   }
   function quietSaveTrip(t) { tripSnaps[t.id] = tripContent(t); saveTrips(); }
-  function hotelPlace(h, t) { return { addr: () => h.address, has: () => h.lat != null && h.lon != null, set: (a, o) => { h.lat = a; h.lon = o; }, note: () => document.getElementById('wf-hotel-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
-  function destPlace(d, t) { return { addr: () => d.address, has: () => d.lat != null && d.lon != null, set: (a, o) => { d.lat = a; d.lon = o; }, note: () => document.getElementById('wf-dest-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
-  function homePlace() { return { addr: () => addrInput.value, has: () => homeLat != null && homeLon != null, set: (a, o) => { homeLat = a; homeLon = o; nearRefresh(); }, note: () => document.getElementById('addrLoc'), persist: () => { lastProfileSnap = JSON.stringify(profileContent()); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(snapshotProfile())); } catch (e) {} } }; }
+  function hotelPlace(h, t, near) { return { near: () => near || '', addr: () => h.address, has: () => h.lat != null && h.lon != null, set: (a, o) => { h.lat = a; h.lon = o; }, note: () => document.getElementById('wf-hotel-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
+  function destPlace(d, t, near) { return { near: () => near || '', addr: () => d.address, has: () => d.lat != null && d.lon != null, set: (a, o) => { d.lat = a; d.lon = o; }, note: () => document.getElementById('wf-dest-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
+  /* the rental's Return Address, typed in the Rental step (its position is saved as retLat/retLon) */
+  function retPlace(r, t, near) { return { near: () => near || '', addr: () => r.retAddr, has: () => r.retLat != null && r.retLon != null, set: (a, o) => { r.retLat = a; r.retLon = o; }, note: () => document.getElementById('wf-rental-retloc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
+  function homePlace() { return { near: () => '', addr: () => addrInput.value, has: () => homeLat != null && homeLon != null, set: (a, o) => { homeLat = a; homeLon = o; nearRefresh(); }, note: () => document.getElementById('addrLoc'), persist: () => { lastProfileSnap = JSON.stringify(profileContent()); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(snapshotProfile())); } catch (e) {} } }; }
   async function locatePlace(place, silent) {
     const addr = place.addr().trim(), note = () => silent ? null : place.note();
     if (!addr) { place.set(null, null); setLocNote(note(), ''); return false; }
@@ -2147,8 +2162,9 @@
     if (!navigator.onLine) { setLocNote(note(), 'offline'); return false; }
     setLocNote(note(), 'busy');
     try {
-      const res = await geocodeAddress(addr);
+      const res = await geocodeAddress(addr, place.near());
       if (place.addr().trim() !== addr) return false; /* the address changed while looking */
+      if (res && res.several) { place.set(null, null); setLocNote(note(), 'several'); return false; } /* no position is saved until one is chosen */
       if (res) { place.set(res.lat, res.lon); place.persist(); setLocNote(note(), 'ok'); return true; }
       place.set(null, null); setLocNote(note(), 'notfound'); return false;
     } catch (e) { setLocNote(note(), 'error'); return false; }
@@ -2164,6 +2180,7 @@
       for (const t of trips) for (const st of t.itinerary.stops) {
         if (st.hotel.address.trim() && st.hotel.lat == null) found = (await locatePlace(hotelPlace(st.hotel, t), true)) || found;
         if (st.destination.address.trim() && st.destination.lat == null) found = (await locatePlace(destPlace(st.destination, t), true)) || found;
+        if (st.rental.retAddr.trim() && st.rental.retLat == null) found = (await locatePlace(retPlace(st.rental, t), true)) || found;
       }
       if (found && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { renderStepForm(); renderDash(); }
     } finally { retrying = false; }
@@ -2657,10 +2674,12 @@
     if (clipKind === 'hotel' && 'address' in clipChanges) { cur.lat = null; cur.lon = null; }
     const addrChanged = 'address' in clipChanges; /* read before clipClose() clears the changes */
     if (clipKind === 'place' && addrChanged) { cur.lat = null; cur.lon = null; }
-    const hotelCur = clipKind === 'hotel' ? cur : null, placeCur = clipKind === 'place' ? cur : null;
+    const retChanged = clipKind === 'rental' && 'retAddr' in clipChanges; if (retChanged) { cur.retLat = null; cur.retLon = null; }
+    const hotelCur = clipKind === 'hotel' ? cur : null, placeCur = clipKind === 'place' ? cur : null, rentCur = retChanged ? cur : null;
     clipClose(); renderNodeTrack(true); renderStepForm(); commitTrips();
     if (hotelCur && hotelCur.address.trim()) locatePlace(hotelPlace(hotelCur));
     if (placeCur && addrChanged && placeCur.address.trim()) locatePlace(destPlace(placeCur));
+    if (rentCur && rentCur.retAddr.trim()) locatePlace(retPlace(rentCur));
   }
   document.getElementById('clipRead').addEventListener('click', () => { const t = document.getElementById('clipText').value; if (!t.trim()) { clipMsg('Paste some text first.'); return; } clipProcess(t); });
   document.getElementById('clipUse').addEventListener('click', () => { const r = document.querySelector('input[name="clipPick"]:checked'); if (r) clipPreview(clipMatches[+r.value]); });
