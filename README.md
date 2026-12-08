@@ -42,7 +42,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #17 | Dashboard, Rental: Make/Model field | v1.60 |
+
+### #17 Dashboard, Rental: Make/Model field
+Not yet authorized to build. Jon: the Dashboard's Rental card has no place to enter the Make/Model. Today it has only Plate # and Color (`dash-plate`, `dash-color` in `script.js`). The Wizard's Rental step already has the Make/Model (Build 110), saved as `make` on the rental.
+- [ ] `script.js`: a Make/Model text box in the same card, with the same value as the Wizard's (typing in either one shows in the other). It sits on its own full-width row above Plate # and Color, so the text has room (the grid is two columns). Reuses the same pattern as Color: `.qc-inputs`, an `input` listener that sets `r.make`. *(Added by Claude. Change before authorizing if wanted.)*
+- Files: `script.js` (also `styles.css` only if the full-width row needs it; the grid already has a `.one` variant). Cache-bust `script.js` +1 (and `styles.css` +1 if edited). `APP_VERSION` v1.59→v1.60.
 
 ## Build Planner
 
