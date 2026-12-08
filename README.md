@@ -51,8 +51,7 @@ Not yet authorized to build. Jon: the Rental step showed Economy, the clipboard 
 Not yet authorized to build. Jon: the label should say "(at pickup)", not "(optional)", like Color and License Plate. `script.js`, the rental step: text of the `fld-opt` span on the Make/Model label only. Cache-bust `script.js?v=57→58`. Version v1.53→v1.54 (the numbers shift if built alone).
 
 ### #12 Show the app version at the top right
-Not yet authorized to build. Jon: option 1, a small dim "(v1.55)" at the right edge of the header, level with the Crosswind icon. `index.html`: one `<span id="appVer">` in the header; `styles.css`: its position and dim look (right-aligned, small, no wrap). The version already exists as `(vX.YY)` in the header comment on line 2, and `script.js` (the restore-point code, around line 2906) reads it from there, so the comment stays. Each build bumps both by 0.01 (add this to CLAUDE.md). *(Added by Claude. Change before authorizing if wanted.)* Cache-bust `styles.css` +1. Version +0.01 (v1.55 if #10 and #11 are built first).
-
+Not yet authorized to build. Jon: option 1 (a small dim "(v1.55)" at the right edge of the header, level with the Crosswind icon), and show the version that is already stored in `index.html`, not a second copy. Plan: `index.html` gets one empty `<span id="appVer">` in the header. `script.js` finds the header comment in the page itself (the first comment node of `document`), reads its `(vX.YY)` with the same pattern the offline-status code already uses, and writes it into the span. `styles.css`: right-aligned, small, dim, no wrap. The comment stays the one and only place to bump, so there is no new rule and nothing to forget. Cache-bust `script.js` +1, `styles.css` +1. Version +0.01 (v1.55 if #10 and #11 are built first).
 
 ## Build Planner
 
