@@ -41,7 +41,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #16 | Loyalty paste preview: color the description line (red for a changed number, yellow for already there) | v1.59 |
+
+### #16 Loyalty paste preview: colored description line
+Not yet authorized to build. Jon: in the loyalty Text Clipboard Parser preview, the small line under each row gets a color. Option 1: "Number changes: old → new" in red, "Already there" in yellow, plain "New" stays as it is today. Other colors stay as they are.
+- [ ] `script.js` (`loyRender()`): a class on the description line for each state. `styles.css`: the two colors, using the app's existing red and yellow if it has them (else the amber the GPS light uses for yellow). Applies to the KTN row too.
+- Files: `script.js`, `styles.css`. Cache-bust +1 on each. `APP_VERSION` v1.58→v1.59.
 
 ## Build Planner
 
