@@ -44,7 +44,16 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #26 | Located address: the Lookup Address button becomes a green "Validated" button | v1.70 |
+
+### #26 Located address: the Lookup Address button becomes a green "Validated" button
+Not yet authorized to build. Jon: when an address is Located and the Lookup Address button would be greyed out, show "Validated" on that button with a green outline (like the Home badge). This replaces the separate Validated badge.
+- [ ] **One button, two looks.** Not Located: "📍 Lookup Address" (as now). Located: the same button reads "✔ Validated", green text and green outline, not tappable. Edit the text and it goes back to Lookup Address. Applies to all four addresses (Home, Hotel, Objective, Return Address), since they share one function. *(Claude's choice: all four.)*
+- [ ] **Remove the separate badge.** Setup's grey/green "Validated" badge under Home is deleted; the button replaces it. *(Claude's choice. Change before authorizing if wanted.)*
+- [ ] **Street-only answers** also show "✔ Validated"; the note under the field still says "📍 Located (street only)", so the difference stays visible. *(Claude's choice.)*
+- Files: `script.js` (one place sets the button's look and text), `styles.css` (green outline rule), `index.html` (badge removed). Cache-bust +1 each edited. `APP_VERSION` v1.70.
 
 ## Build Planner
 
