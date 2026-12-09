@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 127: Auto-lookup, "Validated" badge, Lookup Address button off once Located (completed)
-- [x] `script.js`: `addrReady()` (number, street and city needed; the unit is cut first), `scheduleLocate()` (3 seconds after typing stops, on all four addresses), `locatePlace()` waits until ready, rewrites the field with the one complete answer (unit kept), and turns the button off once Located; `geocodeAddress()` marks an answer `complete` (street number and street); street-only answers are "not found"; places got `put`/`prefix`/`shownField()` so a late timer never edits another step's field; `splitUnit()` also cuts Lot/Space/Spc; `nearRefresh()` sets the badge. Button renamed "📍 Lookup Address" (3 in `script.js`, Home in `index.html`); badge "CASS Validated" → "Validated" and its "coming soon" line removed. `APP_VERSION` 1.66→1.67, `script.js?v=70`→`71`.
-- Worked? Yes. Tests: 60 (29 new, with stand-in answers: no lookup before number/street/city; unit, Suite and a bare state are not a city; 3-second wait and restart on typing; field rewritten with unit kept; badge, button on/off; street-only and several answers; Space Center Blvd; all four addresses; late timer leaves another step alone; plus the 31 older Build 126 checks re-run, where 6 differed only because their test addresses had no city or were test mistakes). JS errors: 0 (page and console). Screenshot saved, not looked at.
-- **Not checked:** the live OpenStreetMap answers; a real phone keyboard's typing pauses.
-
 ### Build 128: Fix: a street-only map answer now locates (completed)
 - [x] `script.js`: `locatePlace()` accepts one street-only answer (no house number in the map): position saved, note "📍 Located (street only)", field rewritten with the typed number in front and the typed unit kept (`cleanAddr()`, also used by the Lookup Address list pick); several far-apart answers still say "Several places match". Fixes the Build 127 "complete match" rule that rejected them. `APP_VERSION` 1.67→1.68, `script.js?v=71`→`72`.
 - Worked? Yes. Tests: 39 (10 new with an invented address and stand-in answers: street-only locates, number and unit kept, unit cut from the search, position and badge and button, two far answers, list pick of a street-only answer, nothing found; plus the 29 Build 127 checks re-run, one expectation changed to the new rule). JS errors: 0 (page and console).
@@ -35,18 +30,15 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 60 (7 new: lowercase suite, Ste, #12, two unit parts, no unit, list pick with Apt, kept after reload; plus the 53 earlier address checks re-run with the new format; one first-run fail was an old version number in a test). JS errors: 0 (page and console).
 - **Not checked:** the live map.
 
+### Build 132: Fix: a hotel the map spells differently now falls back to the name (completed)
+- [x] `script.js`: `geocodeAddress()` takes the place's name; when the address search finds nothing it searches once more, in the same queue, with the name (Exp → Express, Stes → Suites, in the search only) plus the city, state and zip from the address (`nameQuery()`, `cityPart()`). Hotel and Objective pass their name, on the automatic check and on the Lookup Address button; Home and Return Address have none. One answer is Located (usually "street only", number and unit kept), several go to the list. `APP_VERSION` 1.71→1.72, `script.js?v=75`→`76`.
+- Worked? Yes. Tests: 76 (16 new, stand-in answers with invented names: second search runs only when the first finds nothing, spelled-out name, unit kept, no-comma address, no name = one search, name finds nothing, two far answers and the list pick, Objective, Home unchanged; plus the 60 earlier address checks re-run). JS errors: 0 (page and console). Two first-run fails were test timing (a background search from the imported trip, and a field-leave search).
+- Checked live on 2026-12-09 (map access opened for this session): the map finds a hotel by "name + town + state" and by the spelled-out "Express Suites"; "Exp Stes" alone finds nothing, which is why the spelling-out is in. The map's typo tolerance is none ("Midtown" does not find "Mid Town"); Photon and the US Census lookup were tried and do not fix it. 
+- **Not checked:** the app's own requests against the live map (the test runs use stand-in answers).
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #28 | Fix: a hotel the map spells differently is "not found" (try the hotel name with the city and state) | v1.72 |
-
-### #28 Fix: a hotel the map spells differently is "not found"
-Not yet authorized to build. Bug from Jon: a valid hotel address (Google Maps finds it) shows "Address not found". Checked against the live map on 2026-12-09 (the session's network was opened for that one host): the map has no street with the typed name. It spells the street differently (for example typed "Sample Blvd", map "Sam Ple Drive", with no house numbers). Dropping the dot, spelling out Boulevard, or removing the zip changes nothing. The US Census lookup also finds nothing, and a web page cannot call it anyway. The map does know the hotel by its name: a search of the hotel name plus the town and state returns it, in the right town.
-- [ ] **Fallback by name.** When the address search finds nothing, and the step has a name (Hotel Name or Place Name), the app tries once more with the name plus the city, state and zip taken from the address. Same single search function and the same one-a-second queue. The city and state stay in the search, so it cannot jump to another state (the Build 125 problem). One answer is handled like any other (Located, or "Located (street only)", with the field rewritten and the typed number kept). Several answers go to the Lookup Address list. Nothing found still says "Address not found — adjust it". Hotel and Objective only: Home and Return Address have no name. *(Claude's choice. Change before authorizing if wanted.)*
-- [ ] **Alternative, only if chosen:** let the address field take map coordinates pasted from Google Maps (for example "28.50, -81.20"), with no lookup.
-- Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.72.
-- **Test data:** invented. Jon's real hotel is not written in the repo.
+_Empty — nothing queued right now._
 
 ## Build Planner
 
