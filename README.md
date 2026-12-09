@@ -41,12 +41,27 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 | # | Item | Target version |
 |---|---|---|
 | #36 | Home steps: position check once a minute everywhere (drop the 10-second check) | v1.80 |
+| #37 | WhatsApp Report: tick-box trip report to copy for Jon's wife | v1.81 |
 
 ### #36 Home steps: position check once a minute everywhere (drop the 10-second check)
 Not yet authorized to build. Jon (2026-12-09): keep the check at once per minute; it is only the weather at his house and it only changes how the weather is shown, not the weather itself. This replaces the 10-second check inside 1 mile from #35 (Build 139).
 - [ ] **One check every 60 seconds** while a Home step or Uber Home is open and the screen is on, at any distance. The 10-second step inside 1 mile is removed.
 - [ ] **Unchanged:** the 0.3 mi switch to "You are home" and the 0.4 mi switch back; the distance on the drive card (now updated once a minute); the 30-minute route and forecast refresh; no checks on other steps or in the background.
 - Files: `script.js` (`dwCheck()` and `dwCheckSoon()` calls, the `DW_MILE_M` use). `APP_VERSION` v1.80. Cache-bust +1 each edited.
+
+### #37 WhatsApp Report: tick-box trip report to copy for Jon's wife
+Not yet authorized to build. Jon (2026-12-09): the report is for his wife, who always wants to know where he is, for how long, and what time zone. Replaces the disabled "WhatsApp Report" button (Trip Wizard footer, "coming soon"). Two sections, and **every line has a tick box**; what is ticked is what is copied.
+- [ ] **The button opens a panel** with the tick boxes, a live preview of the exact text, and a **[ Copy ]** button (text to the clipboard, ready to paste into WhatsApp). The ticks are remembered on the phone for next time. WhatsApp bolds with `*stars*`, so headings use stars, not Markdown `#`.
+- [ ] **Section 1, Travel info** (the whole trip, every stop), tick boxes for: **Flights**, **Hotel**, **Objective**, **Time zone**, **Weather**. The layout Jon chose:
+  - `🛫 10:15 AM Cincinnati, OH → Orlando, FL 12:40 PM 🛬` (each time in that airport's own local time; one line per flight; the date of the flight in front: `Wed Dec 9:`) *(date prefix: Claude's addition)*
+  - `🏨 Hotel Name` then, broken down, `📍 address`, `🗺️ City, State`, `🗓️ Nov 29 - Dec 4` (each a tick box under Hotel: name, address, City/State, dates)
+  - `🏥 Objective Name, address` *(Jon's icon; Claude asks: keep the 🏥?)*
+  - `🕞 Central Time, 1 hr behind home` (the hotel's time zone, from the hotel's saved position; "same time as home", "2 hr ahead" as needed; no Validated hotel: the arrival airport's zone)
+  - `☁ 18°C, rain likely 1–4 PM` (the hotel's local weather from the Local Weather code, #31; Setup's temperature unit; left out when no forecast is saved)
+- [ ] **Section 2, "Where I am"** below a divider: just **Hotel name, address, Time zone**, each a tick box. For the stop he is at now (else the next stop). *(Claude's choice: one stop, not every hotel. Change before authorizing if wanted.)*
+- [ ] **Missing information:** a line with nothing to show is left out (no empty "Hotel:"). Confirmation numbers and seats are never in the report.
+- **Extras proposed (not in this build unless Jon asks):** (1) a **Send in WhatsApp** button that opens WhatsApp with the text ready (`wa.me` link), so no pasting; (2) a saved "Send to" label per trip.
+- Files: `script.js`, `index.html`, `styles.css`; the disabled button and its "coming soon" note are replaced. Cache-bust +1 each edited. `APP_VERSION` v1.81 (if #36 is built first; else v1.80). Best built after #36 (no shared code; version order only).
 
 ## Build Planner
 
@@ -95,7 +110,7 @@ Jon chose this (option 1) over "no server, each user enters a key in Setup". Not
 - USPS/CASS address validation, reused for Hotel/Destination addresses. (The nearest-airports suggestion is built, Build 108.)
 - Real airport delays (FAA ground stops and delay programs, `nasstatus.faa.gov`): the data is free but web pages cannot call it (no CORS), so it needs a small relay server: see Planner #5. Weather is queued as #30.
 - Text Clipboard Parser for Flight, Rental, and Hotel steps is built (Build 91). Uber is built too (Build 92). Still open: the Destination parser button (queued as #21) and the generic fallback for booking layouts the parser does not recognise (Build 58 limit).
-- WhatsApp Report (content and layout not designed; Markdown to clipboard).
+- WhatsApp Report: designed, queued as #37.
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today only `crosswindLastRequest` and `crosswindFavorites` use localStorage.
 - Compass and cockpit telemetry are live from GPS (Builds 54, 57; haversine distance done). Still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
 - State-aware dashboard engine.
