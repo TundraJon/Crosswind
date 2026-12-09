@@ -67,6 +67,7 @@
   #verifyAddrBtn { float: right; background: var(--bg-input); border: 1px solid var(--cyan-dim); color: var(--cyan); border-radius: 8px; font-size: 0.72rem; padding: 6px 10px; cursor: pointer; }
   .suggest-btn { background: var(--bg-input); border: 1px solid var(--cyan-dim); color: var(--cyan); border-radius: 6px; font-size: 0.68rem; padding: 5px 9px; cursor: pointer; margin-top: 4px; }
   #verifyAddrBtn:disabled, .suggest-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .suggest-btn.validated, .suggest-btn.validated:disabled { color: var(--green); border-color: var(--green); opacity: 1; cursor: default; } /* a Located address: green, not tappable */
   #ktnInput.ktn-ok { color: var(--green); border-bottom-color: var(--green); }
   #ktnInput.ktn-bad { color: var(--red); border-bottom-color: var(--red); }
   #ktnNote { color: var(--red); }

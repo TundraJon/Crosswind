@@ -11,18 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 124: Objective step: Text Clipboard Parser (completed)
-- [x] `booking-parser.js`: new `parsePlaces()` (name, address, contact, phone), exported next to `parse()`; it reads the notes block, the Maps listing, and Maps results run together on one line. `script.js`: the Objective step's parser button is on (kind `place`): `itinPlaceObj()`, a Place name / Address / Contact name / Contact phone preview, the pick list for several results, and Fill clears the saved map position and looks the address up again. `parser-tests/`: three redacted, invented samples with expected results; `run.js` compares `places`. Cache-bust `booking-parser.js?v=4→5`, `script.js?v=67→68`. `APP_VERSION` 1.63→1.64.
-- Worked? Yes. Tests: 25 (9 in the app: button on, notes preview, Fill sets four fields, same text matches, 3 results give a pick list, pick shows its address, Fill changes the address, no address gives a message, version label; 16 parser tests). JS errors: 0 page errors; 2 console "failed to load" lines were the address lookup, which the test sandbox cannot reach.
-- **Differs from the Queue wording:** `parsePlaces()` is a separate function, not a `places` list inside `parse()`, so bookings are unaffected.
-- **Surprise (old wording, not changed):** the empty-text message reads "Paste the place booking text for this step."
-- **Not checked:** the address lookup after Fill (needs the network); a real client's text beyond Jon's three layouts.
-
-### Build 125: Suggest Address on the Hotel and Objective steps (completed)
-- [x] `script.js`: `suggestPlaces()` (one OpenStreetMap search per tap, sharing the address lookup's one-a-second queue, leaning toward the trip's landing airport or the home airport), `placeAddressLine()`, `wireSuggestAddress()`; the two buttons are on when the name is filled; a pick fills the Address and saves the map position with no second lookup. The old "Needs online lookup" notes under those buttons are gone. `APP_VERSION` 1.64→1.65, `script.js?v=68→69`.
-- Worked? Yes. Tests: 13 (a stand-in answer, not the live service: button on and off, 2 suggestions, EXP and STES spelled out in the query with a viewbox, pick fills the address and shows Located, no second lookup, no result, failure, empty name, Objective pick, version label). JS errors: 0 page errors; 1 console line is the deliberate 500 in the failure test. Screenshot looked at.
-- **Not checked:** the live OpenStreetMap search (this machine cannot reach it): whether it knows the hotel, and the real address format it returns.
-
 ### Build 126: One address check and Suggest Address for ALL addresses (completed)
 - [x] `script.js`: `geocodeAddress()` now asks for up to 5 answers and flags answers more than 1 km apart; `locatePlace()` shows the new "Several places match" note and saves no position then; `splitUnit()`/`withUnit()` cut and restore Suite/Apt/Unit/# text; `wireSuggestAddress()` reads the Address field and serves Home, Hotel, Objective and the rental Return Address (`retPlace()`, new `retLat`/`retLon` with the saved-trip code, retry loop and parser fill). `suggestPlaces()` and the EXP/STES spelling are removed. `index.html`: the disabled "Verify Address (USPS)" button is now "📍 Suggest Address". `APP_VERSION` 1.65→1.66, `script.js?v=69`→`70`. Reused the Build 125 button, list and note pattern.
 - Worked? Yes. Tests: 36 (stand-in answers, not the live service: all four addresses for one, several, none; same building twice counts as one; unit cut from the search and kept after a pick; airport lean only without a zip; buttons on and off by the Address field; position saved with the trip; 5 unit formats incl. "Ste. Genevieve" and "FL"; version label). JS errors: 0 (page and console). Two first-run fails were test mistakes (an imported return address was already filled; wrong storage key), re-checked and passing. Screenshot saved, not looked at.
@@ -42,18 +30,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - [x] `script.js`: one comment used a real street as its example; now an invented one (`100 Sample Ln`). No behaviour change. `APP_VERSION` 1.68→1.69, `script.js?v=72`→`73`. The old text is still in git history (Build 127 commit).
 - Worked? Yes. Tests: 1 (syntax check; version label by the same code path). JS errors: not measured (a comment changed).
 
+### Build 130: Located address: the button becomes a green "Validated" button (completed)
+- [x] `script.js`: `setLookupBtn()`/`lookupBtnHTML()` set the button on all four addresses: "📍 Lookup Address", or once Located a green, untappable "📍 Validated" (exact) / "🛣️ Validated" (street only); a saved yes/no `street` value (Home profile `addrStreet`, Hotel and Objective `street`, rental `retStreet`; old positions count as exact); the separate Setup badge and its code removed. `styles.css`: `.suggest-btn.validated`. `index.html`: badge removed. `APP_VERSION` 1.69→1.70, `script.js?v=73`→`74`, `styles.css?v=50`→`51`.
+- Worked? Yes. Tests: 53 (14 new: all four addresses exact and street-only, green text and outline, kept after a reload, edit goes back to Lookup Address; plus the 29 and 10 earlier address checks re-run with badge checks changed to button checks). JS errors: 0 (page and console). Screenshot of the Home card looked at: green outlined "📍 Validated".
+- **Not checked:** the 🛣️ icon's look on the phone's emoji font; the live map.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #26 | Located address: the Lookup Address button becomes a green "Validated" button (📍 exact, 🛣️ street only) | v1.70 |
-
-### #26 Located address: the Lookup Address button becomes a green "Validated" button
-Not yet authorized to build. Jon: when an address is Located and the Lookup Address button would be greyed out, show "Validated" on that button with a green outline (like the Home badge). This replaces the separate Validated badge.
-- [ ] **One button, two looks.** Not Located: "📍 Lookup Address" (as now). Located: the same button reads "Validated", green text and green outline, not tappable (icons below). Edit the text and it goes back to Lookup Address. Applies to all four addresses (Home, Hotel, Objective, Return Address), since they share one function. *(Claude's choice: all four.)*
-- [ ] **Remove the separate badge.** Setup's grey/green "Validated" badge under Home is deleted; the button replaces it. *(Claude's choice. Change before authorizing if wanted.)*
-- [ ] **Exact or street only, shown on the button.** Exact match (house number found): "📍 Validated". Street-only match: "🛣️ Validated". Both are green and not tappable; the note under the field still says "Located" or "Located (street only)". To keep this after the app is closed, a yes/no "street only" value is saved with each position (Home profile, Hotel, Objective, Return Address; the saved-trip and profile code). Older saved positions count as exact, because the app never saved the difference. *(Claude's choice of icons: 📍 matches the Lookup Address pin and fits a hotel or clinic, which 🏡 would not. Jon's other idea: 🏡 and 🛣️. Change before authorizing if wanted.)*
-- Files: `script.js` (one place sets the button's look and text; the new saved value), `styles.css` (green outline rule), `index.html` (badge removed). Cache-bust +1 each edited. `APP_VERSION` v1.70.
+_Empty — nothing queued right now._
 
 ## Build Planner
 

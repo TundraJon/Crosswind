@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.69';
+  const APP_VERSION = '1.70';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -200,7 +200,7 @@
   const PROFILE_KEY = 'crosswindProfile';
   const addrInput = document.getElementById('addrInput');
   const homeAirportInput = document.getElementById('homeAirportInput');
-  let homeLat = null, homeLon = null; /* the home address, looked up once (driving compass) */
+  let homeLat = null, homeLon = null, homeStreet = false; /* the home address, looked up once (driving compass); homeStreet = the map knew only the street, not the house */
   const ktnInput = document.getElementById('ktnInput');
   const ktnNote = document.getElementById('ktnNote');
   const unitGroups = document.querySelectorAll('#screenSetup .unit-switch');
@@ -239,7 +239,7 @@
   function stepIcon(sys) { const c = stepCustom[sys]; const ic = (c && c.icon) ? firstIcon(cleanText(c.icon)) : ''; return ic || stepSystem.find(r => r.sys === sys).icon; }
 
   function emptyProfile() {
-    return { v: 1, address: '', addrLat: null, addrLon: null, homeAirport: '', programs: [], touchless: {}, ktn: '', ktnExp: '',
+    return { v: 1, address: '', addrLat: null, addrLon: null, addrStreet: false, homeAirport: '', programs: [], touchless: {}, ktn: '', ktnExp: '',
       units: { speed: 'mph', temp: 'f', dist: 'mi' }, stepDefaults: {}, modified: '' };
   }
   function normalizeProfile(raw) {
@@ -247,7 +247,7 @@
     if (!raw || typeof raw !== 'object') return p;
     const str = v => typeof v === 'string' ? v : '';
     p.address = str(raw.address); p.homeAirport = str(raw.homeAirport);
-    p.addrLat = coordOrNull(raw.addrLat, 90); p.addrLon = coordOrNull(raw.addrLon, 180);
+    p.addrLat = coordOrNull(raw.addrLat, 90); p.addrLon = coordOrNull(raw.addrLon, 180); p.addrStreet = raw.addrStreet === true;
     p.ktn = str(raw.ktn).toUpperCase().slice(0, 9); p.ktnExp = str(raw.ktnExp);
     p.modified = (typeof raw.modified === 'string' && !isNaN(Date.parse(raw.modified))) ? raw.modified : '';
     if (Array.isArray(raw.programs)) {
@@ -285,7 +285,7 @@
   let lastProfileSnap = '';
   function profileContent() {
     const t = {}; Object.keys(touchless).forEach(k => { if (touchless[k]) t[k] = true; });
-    return { v: 1, address: addrInput.value, addrLat: homeLat, addrLon: homeLon, homeAirport: homeAirportInput.value,
+    return { v: 1, address: addrInput.value, addrLat: homeLat, addrLon: homeLon, addrStreet: homeStreet, homeAirport: homeAirportInput.value,
       programs: programs.map(p => ({ type: p.type, name: p.name, id: p.id })), touchless: t,
       ktn: ktnInput.value, ktnExp: ktnExpInput.value, units: currentUnits(), stepDefaults: JSON.parse(JSON.stringify(stepCustom)) };
   }
@@ -303,7 +303,7 @@
     ktnNote.style.display = (v && !good) ? 'block' : 'none';
   }
   function applyProfile(p) {
-    addrInput.value = p.address; homeAirportInput.value = p.homeAirport; homeLat = p.addrLat; homeLon = p.addrLon; nearRefresh();
+    addrInput.value = p.address; homeAirportInput.value = p.homeAirport; homeLat = p.addrLat; homeLon = p.addrLon; homeStreet = p.addrStreet; nearRefresh();
     ktnInput.value = p.ktn; ktnExpInput.value = p.ktnExp;
     programs = p.programs; touchless = p.touchless; stepCustom = p.stepDefaults;
     unitGroups.forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.val === p.units[g.dataset.unitGroup])));
@@ -312,9 +312,9 @@
     profileModified = p.modified || ''; lastProfileSnap = JSON.stringify(profileContent());
     renderLoyaltyList(); renderTsaAirlines(); renderNodeTrack(); renderStepForm();
   }
-  addrInput.addEventListener('input', () => { homeLat = homeLon = null; nearRefresh(); setLocNote(document.getElementById('addrLoc'), addrInput.value.trim() ? 'pending' : ''); saveProfile(); scheduleLocate(homePlace()); });
+  addrInput.addEventListener('input', () => { homeLat = homeLon = null; homeStreet = false; nearRefresh(); setLocNote(document.getElementById('addrLoc'), addrInput.value.trim() ? 'pending' : ''); saveProfile(); scheduleLocate(homePlace()); });
   addrInput.addEventListener('blur', () => locatePlace(homePlace()));
-  wireSuggestAddress('home', () => addrInput.value, () => '', r => { addrInput.value = r.address; homeLat = r.lat; homeLon = r.lon; nearRefresh(); setLocNote(document.getElementById('addrLoc'), 'ok'); saveProfile(); }, 'addrLoc'); /* nearRefresh() also turns the button off and the badge on */
+  wireSuggestAddress('home', () => addrInput.value, () => '', r => { addrInput.value = r.address; homeLat = r.lat; homeLon = r.lon; homeStreet = r.street; nearRefresh(); setLocNote(document.getElementById('addrLoc'), 'ok'); saveProfile(); }, 'addrLoc'); /* nearRefresh() also turns the button off and the badge on */
   homeAirportInput.addEventListener('input', saveProfile);
   ktnInput.addEventListener('input', () => {
     const pos = ktnInput.selectionStart;
@@ -381,8 +381,7 @@
   const nearBtn = document.getElementById('suggestAirportBtn'), nearList = document.getElementById('airportSuggest');
   function nearRefresh() {
     const ok = homeLat != null && homeLon != null;
-    document.getElementById('home-suggest').disabled = !addrInput.value.trim() || ok;
-    document.getElementById('cassBadge').className = 'badge ' + (ok ? 'ok' : 'off'); /* Validated = the Home address has a map position */
+    setLookupBtn(document.getElementById('home-suggest'), addrInput.value.trim(), ok, homeStreet);
     nearBtn.disabled = !ok; nearBtn.title = ok ? '' : 'Save a home address first';
     if (!ok) { nearList.style.display = 'none'; nearList.innerHTML = ''; }
   }
@@ -701,10 +700,10 @@
   function newFlight() { return { airline: '', flightNum: '', conf: '', seat: '', date: '', from: '', to: '', dep: '', arr: '', arrDay: 0 }; }
   function newStop() {
     return {
-      destination: { name: '', address: '', contact: '', phone: '', lat: null, lon: null },
+      destination: { name: '', address: '', contact: '', phone: '', lat: null, lon: null, street: false },
       flights: [ newFlight() ],
-      rental: { company: '', cls: 'Economy', make: '', retAddr: '', retLat: null, retLon: null, color: '', plate: '', pickup: '', ret: '', conf: '', pickupTime: '', retTime: '' },
-      hotel: { chain: '', brand: '', name: '', address: '', room: '', checkIn: '', checkOut: '', conf: '', lat: null, lon: null }
+      rental: { company: '', cls: 'Economy', make: '', retAddr: '', retLat: null, retLon: null, retStreet: false, color: '', plate: '', pickup: '', ret: '', conf: '', pickupTime: '', retTime: '' },
+      hotel: { chain: '', brand: '', name: '', address: '', room: '', checkIn: '', checkOut: '', conf: '', lat: null, lon: null, street: false }
     };
   }
   const wizardState = {
@@ -1188,7 +1187,7 @@
         '<div><label class="fld">Color <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-color" placeholder="—" value="' + esc(r.color) + '"></div>' +
         '<div><label class="fld">License Plate <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-plate" placeholder="—" value="' + esc(r.plate) + '"></div>' +
         '<div style="grid-column: 1 / -1;"><label class="fld">Return Address <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-retaddr" placeholder="Blank: the return airport is shown" value="' + esc(r.retAddr) + '"><div class="fld-note" id="wf-rental-retloc"></div>' +
-        '<button class="suggest-btn" id="wf-rental-suggest"' + (r.retAddr.trim() && r.retLat == null ? '' : ' disabled') + '>📍 Lookup Address</button>' +
+        lookupBtnHTML('wf-rental-suggest', r.retAddr.trim(), r.retLat != null, r.retStreet) +
         '<div class="suggest-list" id="wf-rental-sug" style="display:none;"></div><div class="fld-note" id="wf-rental-sugmsg"></div></div>' +
         '</div>' + parserButtonHTML('Rental');
     }
@@ -1203,7 +1202,7 @@
         '<div class="suggest-list" id="wf-brand-suggest" style="display:none;"></div>' +
         '<label class="fld">Hotel Name</label><input type="text" id="wf-hotel-name" autocapitalize="words" placeholder="e.g. Lambeau Field Hilton" value="' + esc(h.name) + '">' +
         '<label class="fld">Address</label><input type="text" id="wf-hotel-address" placeholder="—" value="' + esc(h.address) + '"><div class="fld-note" id="wf-hotel-loc"></div>' +
-        '<button class="suggest-btn" id="wf-hotel-suggest"' + (h.address.trim() && h.lat == null ? '' : ' disabled') + '>📍 Lookup Address</button>' +
+        lookupBtnHTML('wf-hotel-suggest', h.address.trim(), h.lat != null, h.street) +
         '<div class="suggest-list" id="wf-hotel-sug" style="display:none;"></div><div class="fld-note" id="wf-hotel-sugmsg"></div>' +
         '<div class="fld-grid">' +
         '<div>' + dateFieldHTML('wf-hotel-in', 'Check-in Date', 'hIn:' + si + ':0') + '</div>' +
@@ -1218,7 +1217,7 @@
       html = '<div class="step-head">' + esc(node.label.toUpperCase()) + '</div>' +
         '<label class="fld">Place Name</label><input type="text" id="wf-dest-name" autocapitalize="words" placeholder="e.g. Hollywood Health Center" value="' + esc(d.name) + '">' +
         '<label class="fld">Address</label><input type="text" id="wf-dest-address" placeholder="—" value="' + esc(d.address) + '"><div class="fld-note" id="wf-dest-loc"></div>' +
-        '<button class="suggest-btn" id="wf-dest-suggest"' + (d.address.trim() && d.lat == null ? '' : ' disabled') + '>📍 Lookup Address</button>' +
+        lookupBtnHTML('wf-dest-suggest', d.address.trim(), d.lat != null, d.street) +
         '<div class="suggest-list" id="wf-dest-sug" style="display:none;"></div><div class="fld-note" id="wf-dest-sugmsg"></div>' +
         '<div class="fld-grid"><div><label class="fld">Contact Name</label><input type="text" id="wf-dest-contact" autocapitalize="words" value="' + esc(d.contact) + '"></div><div><label class="fld">Contact Phone</label><input type="text" id="wf-dest-phone" value="' + esc(formatPhone(d.phone)) + '"></div></div>' +
         parserButtonHTML('Destination');
@@ -1363,10 +1362,10 @@
       upperInput(document.getElementById('wf-rental-conf'), v => r.conf = v);
       document.getElementById('wf-rental-make').addEventListener('input', e => r.make = e.target.value);
       const retEl = document.getElementById('wf-rental-retaddr'), retNear = rentalAirportCode(node.stopIndex);
-      retEl.addEventListener('input', e => { r.retAddr = e.target.value; r.retLat = r.retLon = null; document.getElementById('wf-rental-suggest').disabled = !r.retAddr.trim(); setLocNote(document.getElementById('wf-rental-retloc'), r.retAddr.trim() ? 'pending' : ''); scheduleLocate(retPlace(r, null, retNear)); });
+      retEl.addEventListener('input', e => { r.retAddr = e.target.value; r.retLat = r.retLon = null; r.retStreet = false; setLookupBtn(document.getElementById('wf-rental-suggest'), r.retAddr.trim(), false); setLocNote(document.getElementById('wf-rental-retloc'), r.retAddr.trim() ? 'pending' : ''); scheduleLocate(retPlace(r, null, retNear)); });
       retEl.addEventListener('blur', () => locatePlace(retPlace(r, null, retNear)));
       setLocNote(document.getElementById('wf-rental-retloc'), !r.retAddr.trim() ? '' : (r.retLat != null ? 'ok' : 'pending'));
-      wireSuggestAddress('wf-rental', () => r.retAddr, () => retNear, x => { r.retAddr = x.address; r.retLat = x.lat; r.retLon = x.lon; renderStepForm(); commitTrips(); }, 'wf-rental-retloc');
+      wireSuggestAddress('wf-rental', () => r.retAddr, () => retNear, x => { r.retAddr = x.address; r.retLat = x.lat; r.retLon = x.lon; r.retStreet = x.street; renderStepForm(); commitTrips(); }, 'wf-rental-retloc');
       document.getElementById('wf-rental-color').addEventListener('input', e => r.color = e.target.value);
       upperInput(document.getElementById('wf-rental-plate'), v => r.plate = v);
       const pt = document.getElementById('wf-rental-picktime'), rt = document.getElementById('wf-rental-rettime');
@@ -1381,7 +1380,7 @@
       const nameEl = document.getElementById('wf-hotel-name'), brandEl = document.getElementById('wf-hotel-brand');
       nameEl.addEventListener('input', e => { h.name = e.target.value; });
       const hotelNear = rentalAirportCode(node.stopIndex);
-      wireSuggestAddress('wf-hotel', () => h.address, () => hotelNear, r => { h.address = r.address; h.lat = r.lat; h.lon = r.lon; renderStepForm(); commitTrips(); }, 'wf-hotel-loc');
+      wireSuggestAddress('wf-hotel', () => h.address, () => hotelNear, r => { h.address = r.address; h.lat = r.lat; h.lon = r.lon; h.street = r.street; renderStepForm(); commitTrips(); }, 'wf-hotel-loc');
       brandEl.addEventListener('input', e => h.brand = e.target.value);
       attachSuggest(brandEl, document.getElementById('wf-brand-suggest'), {
         find: text => brandItems(h.chain, text),
@@ -1392,7 +1391,7 @@
           commitTrips();
         }
       });
-      document.getElementById('wf-hotel-address').addEventListener('input', e => { h.address = e.target.value; h.lat = h.lon = null; document.getElementById('wf-hotel-suggest').disabled = !h.address.trim(); setLocNote(document.getElementById('wf-hotel-loc'), h.address.trim() ? 'pending' : ''); scheduleLocate(hotelPlace(h, null, hotelNear)); });
+      document.getElementById('wf-hotel-address').addEventListener('input', e => { h.address = e.target.value; h.lat = h.lon = null; h.street = false; setLookupBtn(document.getElementById('wf-hotel-suggest'), h.address.trim(), false); setLocNote(document.getElementById('wf-hotel-loc'), h.address.trim() ? 'pending' : ''); scheduleLocate(hotelPlace(h, null, hotelNear)); });
       document.getElementById('wf-hotel-address').addEventListener('blur', () => locatePlace(hotelPlace(h, null, hotelNear)));
       setLocNote(document.getElementById('wf-hotel-loc'), !h.address.trim() ? '' : (h.lat != null ? 'ok' : 'pending'));
       document.getElementById('wf-hotel-room').addEventListener('input', e => h.room = e.target.value);
@@ -1402,8 +1401,8 @@
       const d = wizardState.stops[node.stopIndex].destination;
       document.getElementById('wf-dest-name').addEventListener('input', e => { d.name = e.target.value; renderNodeTrack(); });
       const destNear = rentalAirportCode(node.stopIndex);
-      wireSuggestAddress('wf-dest', () => d.address, () => destNear, r => { d.address = r.address; d.lat = r.lat; d.lon = r.lon; renderStepForm(); commitTrips(); }, 'wf-dest-loc');
-      document.getElementById('wf-dest-address').addEventListener('input', e => { d.address = e.target.value; d.lat = d.lon = null; document.getElementById('wf-dest-suggest').disabled = !d.address.trim(); setLocNote(document.getElementById('wf-dest-loc'), d.address.trim() ? 'pending' : ''); scheduleLocate(destPlace(d, null, destNear)); });
+      wireSuggestAddress('wf-dest', () => d.address, () => destNear, r => { d.address = r.address; d.lat = r.lat; d.lon = r.lon; d.street = r.street; renderStepForm(); commitTrips(); }, 'wf-dest-loc');
+      document.getElementById('wf-dest-address').addEventListener('input', e => { d.address = e.target.value; d.lat = d.lon = null; d.street = false; setLookupBtn(document.getElementById('wf-dest-suggest'), d.address.trim(), false); setLocNote(document.getElementById('wf-dest-loc'), d.address.trim() ? 'pending' : ''); scheduleLocate(destPlace(d, null, destNear)); });
       document.getElementById('wf-dest-address').addEventListener('blur', () => locatePlace(destPlace(d, null, destNear)));
       setLocNote(document.getElementById('wf-dest-loc'), !d.address.trim() ? '' : (d.lat != null ? 'ok' : 'pending'));
       document.getElementById('wf-dest-contact').addEventListener('input', e => d.contact = e.target.value);
@@ -1705,10 +1704,10 @@
       const d = st.destination || {}, r = st.rental || {}, h = st.hotel || {};
       const flights = (Array.isArray(st.flights) ? st.flights : []).map(normalizeFlight);
       out.stops.push({
-        destination: { name: s(d.name), address: s(d.address), contact: s(d.contact), phone: parsePhone(s(d.phone)), lat: coordOrNull(d.lat, 90), lon: coordOrNull(d.lon, 180) },
+        destination: { name: s(d.name), address: s(d.address), contact: s(d.contact), phone: parsePhone(s(d.phone)), lat: coordOrNull(d.lat, 90), lon: coordOrNull(d.lon, 180), street: d.street === true },
         flights: flights.length ? flights : [ normalizeFlight() ],
-        rental: { company: s(r.company), cls: s(r.cls) || 'Economy', make: s(r.make), retAddr: s(r.retAddr), retLat: coordOrNull(r.retLat, 90), retLon: coordOrNull(r.retLon, 180), color: s(r.color), plate: s(r.plate).toUpperCase(), pickup: isoOrBlank(r.pickup), ret: isoOrBlank(r.ret), conf: s(r.conf), pickupTime: s(r.pickupTime), retTime: s(r.retTime) },
-        hotel: { chain: s(h.chain), brand: s(h.brand), name: s(h.name), address: s(h.address), room: s(h.room), checkIn: isoOrBlank(h.checkIn), checkOut: isoOrBlank(h.checkOut), conf: s(h.conf), lat: coordOrNull(h.lat, 90), lon: coordOrNull(h.lon, 180) }
+        rental: { company: s(r.company), cls: s(r.cls) || 'Economy', make: s(r.make), retAddr: s(r.retAddr), retLat: coordOrNull(r.retLat, 90), retLon: coordOrNull(r.retLon, 180), retStreet: r.retStreet === true, color: s(r.color), plate: s(r.plate).toUpperCase(), pickup: isoOrBlank(r.pickup), ret: isoOrBlank(r.ret), conf: s(r.conf), pickupTime: s(r.pickupTime), retTime: s(r.retTime) },
+        hotel: { chain: s(h.chain), brand: s(h.brand), name: s(h.name), address: s(h.address), room: s(h.room), checkIn: isoOrBlank(h.checkIn), checkOut: isoOrBlank(h.checkOut), conf: s(h.conf), lat: coordOrNull(h.lat, 90), lon: coordOrNull(h.lon, 180), street: h.street === true }
       });
     });
     if (!out.stops.length) out.stops.push(newStop());
@@ -2138,6 +2137,16 @@
     geoChain = p.catch(() => {});
     return p;
   }
+  /* The look of an address's button: "📍 Lookup Address" (on while there is text), or once Located a green, untappable "📍 Validated" (exact) / "🛣️ Validated" (the map knew only the street) */
+  function setLookupBtn(btn, text, located, street) {
+    if (!btn) return;
+    btn.classList.toggle('validated', !!located);
+    btn.textContent = located ? (street ? '🛣️ Validated' : '📍 Validated') : '📍 Lookup Address';
+    btn.disabled = !!located || !text;
+  }
+  function lookupBtnHTML(id, text, located, street) {
+    return '<button class="suggest-btn' + (located ? ' validated' : '') + '" id="' + id + '"' + (located || !text ? ' disabled' : '') + '>' + (located ? (street ? '🛣️ Validated' : '📍 Validated') : '📍 Lookup Address') + '</button>';
+  }
   /* Lookup Address button: one search of the Address field's text. Found: a list of clean addresses, a pick calls apply({address, lat, lon}). Not found: asks for a fix. */
   function wireSuggestAddress(prefix, getAddr, getNear, apply, locId) {
     const btn = document.getElementById(prefix + '-suggest'), list = document.getElementById(prefix + '-sug'), msg = document.getElementById(prefix + '-sugmsg');
@@ -2155,7 +2164,7 @@
       res.list.forEach(r => {
         const d = document.createElement('div'); d.className = 'suggest-item'; d.textContent = r.address;
         d.addEventListener('mousedown', e => e.preventDefault());
-        d.addEventListener('click', () => { list.style.display = 'none'; list.innerHTML = ''; apply({ address: cleanAddr(r, text), lat: r.lat, lon: r.lon }); });
+        d.addEventListener('click', () => { list.style.display = 'none'; list.innerHTML = ''; apply({ address: cleanAddr(r, text), lat: r.lat, lon: r.lon, street: !r.complete }); });
         list.appendChild(d);
       });
       list.style.display = 'block';
@@ -2170,15 +2179,15 @@
   function quietSaveTrip(t) { tripSnaps[t.id] = tripContent(t); saveTrips(); }
   /* the place's Address field, but only while it still shows this address (a 3-second timer can fire after the screen has moved on) */
   function shownField(fid, v) { const el = document.getElementById(fid); return el && el.value === v ? el : null; }
-  function hotelPlace(h, t, near) { return { prefix: 'wf-hotel', near: () => near || '', addr: () => h.address, put: v => { const el = shownField('wf-hotel-address', h.address); h.address = v; if (el) el.value = v; }, has: () => h.lat != null && h.lon != null, set: (a, o) => { h.lat = a; h.lon = o; }, note: () => shownField('wf-hotel-address', h.address) && document.getElementById('wf-hotel-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
-  function destPlace(d, t, near) { return { prefix: 'wf-dest', near: () => near || '', addr: () => d.address, put: v => { const el = shownField('wf-dest-address', d.address); d.address = v; if (el) el.value = v; }, has: () => d.lat != null && d.lon != null, set: (a, o) => { d.lat = a; d.lon = o; }, note: () => shownField('wf-dest-address', d.address) && document.getElementById('wf-dest-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
+  function hotelPlace(h, t, near) { return { prefix: 'wf-hotel', near: () => near || '', addr: () => h.address, put: v => { const el = shownField('wf-hotel-address', h.address); h.address = v; if (el) el.value = v; }, street: () => h.street, has: () => h.lat != null && h.lon != null, set: (a, o, st) => { h.lat = a; h.lon = o; h.street = !!st; }, note: () => shownField('wf-hotel-address', h.address) && document.getElementById('wf-hotel-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
+  function destPlace(d, t, near) { return { prefix: 'wf-dest', near: () => near || '', addr: () => d.address, put: v => { const el = shownField('wf-dest-address', d.address); d.address = v; if (el) el.value = v; }, street: () => d.street, has: () => d.lat != null && d.lon != null, set: (a, o, st) => { d.lat = a; d.lon = o; d.street = !!st; }, note: () => shownField('wf-dest-address', d.address) && document.getElementById('wf-dest-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
   /* the rental's Return Address, typed in the Rental step (its position is saved as retLat/retLon) */
-  function retPlace(r, t, near) { return { prefix: 'wf-rental', near: () => near || '', addr: () => r.retAddr, put: v => { const el = shownField('wf-rental-retaddr', r.retAddr); r.retAddr = v; if (el) el.value = v; }, has: () => r.retLat != null && r.retLon != null, set: (a, o) => { r.retLat = a; r.retLon = o; }, note: () => shownField('wf-rental-retaddr', r.retAddr) && document.getElementById('wf-rental-retloc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
-  function homePlace() { return { prefix: 'home', near: () => '', addr: () => addrInput.value, put: v => { addrInput.value = v; }, has: () => homeLat != null && homeLon != null, set: (a, o) => { homeLat = a; homeLon = o; nearRefresh(); }, note: () => document.getElementById('addrLoc'), persist: () => { lastProfileSnap = JSON.stringify(profileContent()); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(snapshotProfile())); } catch (e) {} } }; }
+  function retPlace(r, t, near) { return { prefix: 'wf-rental', near: () => near || '', addr: () => r.retAddr, put: v => { const el = shownField('wf-rental-retaddr', r.retAddr); r.retAddr = v; if (el) el.value = v; }, street: () => r.retStreet, has: () => r.retLat != null && r.retLon != null, set: (a, o, st) => { r.retLat = a; r.retLon = o; r.retStreet = !!st; }, note: () => shownField('wf-rental-retaddr', r.retAddr) && document.getElementById('wf-rental-retloc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
+  function homePlace() { return { prefix: 'home', near: () => '', addr: () => addrInput.value, put: v => { addrInput.value = v; }, street: () => homeStreet, has: () => homeLat != null && homeLon != null, set: (a, o, st) => { homeLat = a; homeLon = o; homeStreet = !!st; nearRefresh(); }, note: () => document.getElementById('addrLoc'), persist: () => { lastProfileSnap = JSON.stringify(profileContent()); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(snapshotProfile())); } catch (e) {} } }; }
   async function locatePlace(place, silent) {
     const addr = place.addr().trim(), note = () => silent ? null : place.note();
     /* the Lookup Address button is on while the field has text and the address is not Located */
-    const sync = () => { if (!note()) return; const b = document.getElementById(place.prefix + '-suggest'); if (b) b.disabled = !place.addr().trim() || place.has(); };
+    const sync = () => { if (!note()) return; setLookupBtn(document.getElementById(place.prefix + '-suggest'), place.addr().trim(), place.has(), place.street()); };
     if (!silent) clearTimeout(autoTimer);
     if (!addr) { place.set(null, null); setLocNote(note(), ''); sync(); return false; }
     if (place.has()) { setLocNote(note(), 'ok'); sync(); return false; }
@@ -2191,7 +2200,7 @@
       if (res && res.several) { place.set(null, null); setLocNote(note(), 'several'); sync(); return false; } /* no position is saved until one is chosen */
       if (res) {
         if (!silent) place.put(cleanAddr(res.list[0], addr)); /* the field now shows the clean address, the typed number and unit kept */
-        place.set(res.lat, res.lon); place.persist(); setLocNote(note(), res.complete ? 'ok' : 'street'); sync(); return true; /* a street-only answer is located too, marked "street only" */
+        place.set(res.lat, res.lon, !res.complete); place.persist(); setLocNote(note(), res.complete ? 'ok' : 'street'); sync(); return true; /* a street-only answer is located too, marked "street only" */
       }
       place.set(null, null); setLocNote(note(), 'notfound'); sync(); return false;
     } catch (e) { setLocNote(note(), 'error'); return false; }
