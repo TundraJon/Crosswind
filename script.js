@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.79';
+  const APP_VERSION = '1.80';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2467,7 +2467,7 @@
      A drive under 1 hour gets two weather points (start and end); a longer one gets a point at the start, one every hour of drive time, and the end (6 at most). Each point reads the National Weather Service hour that holds the time you should be there. */
   const DW_KEY = 'crosswindRoute', DW_REFRESH_MS = 30 * 60000, DW_SLOW = 1.1, DW_FALL_MPH = 50, DW_FALL_X = 1.25, DW_PICK_MS = 45 * 60000, DW_EARLY_MS = 2 * 3600000;
   let dwRoutes = {}, dwNode = null, dwSeq = 0, dwTimer = null, dwAuto = false, dwDrawn = '', dwChk = null, dwNear = false;
-  const DW_NEAR_M = 483, DW_BACK_M = 644, DW_MILE_M = 1609.344; /* switch to home under 0.3 mi, back to the drive past 0.4 mi; checks every 10 s inside 1 mile, else every minute */
+  const DW_NEAR_M = 483, DW_BACK_M = 644; /* switch to home under 0.3 mi, back to the drive past 0.4 mi; the position check runs once a minute */
   try { dwRoutes = JSON.parse(localStorage.getItem(DW_KEY) || '{}') || {}; } catch (e) { dwRoutes = {}; }
   function dwSave() { try { const ks = Object.keys(dwRoutes); if (ks.length > 8) ks.sort((a, b) => dwRoutes[a].saved - dwRoutes[b].saved).slice(0, ks.length - 8).forEach(k => delete dwRoutes[k]); localStorage.setItem(DW_KEY, JSON.stringify(dwRoutes)); } catch (e) {} }
   /* { m: road metres, s: seconds, pts: [[lat, lon], ...], est: true when estimated from the straight line } */
@@ -2541,7 +2541,7 @@
     if (plan.here) {
       const pos = known || await dwHere(force); if (seq !== dwSeq) return; /* known: the reading a position check just made, so it is not asked for twice */
       if (!pos) { dwCheckSoon(60000); show('<div class="wx-none">Turn on location to see the weather on the way home.</div>'); return; }
-      homeDist = distanceM(pos.lat, pos.lon, b.lat, b.lon); dwCheckSoon(homeDist < DW_MILE_M ? 10000 : 60000);
+      homeDist = distanceM(pos.lat, pos.lon, b.lat, b.lon); dwCheckSoon(60000);
       const near = homeDist < DW_NEAR_M || (dwNear && homeDist < DW_BACK_M), cl = document.getElementById('cardLw'), cd = document.getElementById('cardDw'); dwNear = near;
       if (near) { /* within 0.3 mi of home (0.4 mi on the way out): the Local Weather card at home instead of the drive */
         dwAuto = true; cd.style.display = 'none'; lwNode = node; cl.style.display = 'block'; lwDraw(); lwLoad(false); return;
@@ -2588,7 +2588,7 @@
     const d = distanceM(pos.lat, pos.lon, homeLat, homeLon), near = d < DW_NEAR_M || (dwNear && d < DW_BACK_M);
     if (near !== dwNear) { dwRun(true, pos); return; } /* crossed the line: switch the card (one full recalculation when it goes back to the drive) */
     const el = document.getElementById('dwAway'); if (el) el.textContent = '· ' + dwFine(d) + ' from home';
-    dwCheckSoon(d < DW_MILE_M ? 10000 : 60000);
+    dwCheckSoon(60000);
   }
   function dwUpdate(hide, node) {
     const card = document.getElementById('cardDw'); if (!card) return;
