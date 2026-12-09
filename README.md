@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 126: One address check and Suggest Address for ALL addresses (completed)
-- [x] `script.js`: `geocodeAddress()` now asks for up to 5 answers and flags answers more than 1 km apart; `locatePlace()` shows the new "Several places match" note and saves no position then; `splitUnit()`/`withUnit()` cut and restore Suite/Apt/Unit/# text; `wireSuggestAddress()` reads the Address field and serves Home, Hotel, Objective and the rental Return Address (`retPlace()`, new `retLat`/`retLon` with the saved-trip code, retry loop and parser fill). `suggestPlaces()` and the EXP/STES spelling are removed. `index.html`: the disabled "Verify Address (USPS)" button is now "📍 Suggest Address". `APP_VERSION` 1.65→1.66, `script.js?v=69`→`70`. Reused the Build 125 button, list and note pattern.
-- Worked? Yes. Tests: 36 (stand-in answers, not the live service: all four addresses for one, several, none; same building twice counts as one; unit cut from the search and kept after a pick; airport lean only without a zip; buttons on and off by the Address field; position saved with the trip; 5 unit formats incl. "Ste. Genevieve" and "FL"; version label). JS errors: 0 (page and console). Two first-run fails were test mistakes (an imported return address was already filled; wrong storage key), re-checked and passing. Screenshot saved, not looked at.
-- **Not checked:** the live OpenStreetMap answers; Ground RTT still aims at the airport for a returning rental (the saved Return position is not used yet).
-
 ### Build 127: Auto-lookup, "Validated" badge, Lookup Address button off once Located (completed)
 - [x] `script.js`: `addrReady()` (number, street and city needed; the unit is cut first), `scheduleLocate()` (3 seconds after typing stops, on all four addresses), `locatePlace()` waits until ready, rewrites the field with the one complete answer (unit kept), and turns the button off once Located; `geocodeAddress()` marks an answer `complete` (street number and street); street-only answers are "not found"; places got `put`/`prefix`/`shownField()` so a late timer never edits another step's field; `splitUnit()` also cuts Lot/Space/Spc; `nearRefresh()` sets the badge. Button renamed "📍 Lookup Address" (3 in `script.js`, Home in `index.html`); badge "CASS Validated" → "Validated" and its "coming soon" line removed. `APP_VERSION` 1.66→1.67, `script.js?v=70`→`71`.
 - Worked? Yes. Tests: 60 (29 new, with stand-in answers: no lookup before number/street/city; unit, Suite and a bare state are not a city; 3-second wait and restart on typing; field rewritten with unit kept; badge, button on/off; street-only and several answers; Space Center Blvd; all four addresses; late timer leaves another step alone; plus the 31 older Build 126 checks re-run, where 6 differed only because their test addresses had no city or were test mistakes). JS errors: 0 (page and console). Screenshot saved, not looked at.
@@ -35,18 +30,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 53 (14 new: all four addresses exact and street-only, green text and outline, kept after a reload, edit goes back to Lookup Address; plus the 29 and 10 earlier address checks re-run with badge checks changed to button checks). JS errors: 0 (page and console). Screenshot of the Home card looked at: green outlined "📍 Validated".
 - **Not checked:** the 🛣️ icon's look on the phone's emoji font; the live map.
 
+### Build 131: The unit goes between commas in a cleaned-up address (completed)
+- [x] `script.js`: `withUnit()` now puts the unit after the street between commas, first letter capitalized ("100 Sample Lane, Unit 4, Orlando, FL 32801"); no comma after the street → the unit goes at the end after a comma. One function, so the automatic lookup and the list pick on all four addresses both change. `APP_VERSION` 1.70→1.71, `script.js?v=74`→`75`.
+- Worked? Yes. Tests: 60 (7 new: lowercase suite, Ste, #12, two unit parts, no unit, list pick with Apt, kept after reload; plus the 53 earlier address checks re-run with the new format; one first-run fail was an old version number in a test). JS errors: 0 (page and console).
+- **Not checked:** the live map.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #27 | The unit goes between commas in a cleaned-up address | v1.71 |
-
-### #27 The unit goes between commas in a cleaned-up address
-Not yet authorized to build. Jon: after Located, the field reads "100 Sample Lane unit 4, Orlando, FL 32801". The unit should have commas around it and a capital first letter: "100 Sample Lane, Unit 4, Orlando, FL 32801".
-- [ ] `withUnit()` in `script.js` puts the unit after the street as ", Unit 4," with the first letter capitalized, the rest as typed (e.g. "Unit 4", "Suite 200", "Apt 4B"). It is used by the automatic lookup rewrite and by a Lookup Address list pick, on all four addresses, so one change covers them.
-- [ ] If the address has no comma after the street (rare), the unit is added at the end with a comma: "100 Sample Lane, Unit 4".
-- [ ] A later automatic check of the rewritten text still works: the unit is cut out before the search and before the "number, street, city" check, as today.
-- Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.71.
+_Empty — nothing queued right now._
 
 ## Build Planner
 

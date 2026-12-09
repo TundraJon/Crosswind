@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.70';
+  const APP_VERSION = '1.71';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2091,11 +2091,12 @@
       .replace(/\s*,(?:\s*,)+/g, ',').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '');
     return { q, unit: units.join(' ') };
   }
-  /* Puts the unit back after the street line of a clean address: "1497 Main St" + "Suite 200" -> "1497 Main St Suite 200, City, ST zip" */
+  /* Puts the unit back after the street line of a clean address, between commas: "1497 Main St" + "suite 200" -> "1497 Main St, Suite 200, City, ST zip" */
   function withUnit(address, unit) {
     if (!unit) return address;
     const i = address.indexOf(', ');
-    return i < 0 ? address + ' ' + unit : address.slice(0, i) + ' ' + unit + address.slice(i);
+    const u = unit.charAt(0).toUpperCase() + unit.slice(1); /* first letter capitalized, the rest as typed */
+    return i < 0 ? address + ', ' + u : address.slice(0, i) + ', ' + u + address.slice(i);
   }
   /* The clean address to show for an answer: a street-only answer gets the number the user typed in front; the typed unit goes back after the street */
   function cleanAddr(r, typed) {
