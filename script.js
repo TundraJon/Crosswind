@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.76';
+  const APP_VERSION = '1.77';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2495,6 +2495,10 @@
   }
   /* what the drive is: where from and to (saved positions), the labels, the planned start (ms) or the time to arrive by, the clock zone; or { why } when something is missing */
   function dwPlan(node) {
+    if (node.type === 'uberHome' || node.type === 'home') { /* the drive home: from where the phone is now, counted from now */
+      if (homeLat == null || homeLon == null || !addrInput.value.trim()) return { why: 'Validate your home address in Setup to see the weather on this drive.' };
+      return { here: true, b: { lat: homeLat, lon: homeLon, label: 'Home' }, zone: null };
+    }
     const si = node.stopIndex, st = wizardState.stops[si], code = rentalAirportCode(si), ap = code ? airportByCode(code) : null, eff = effDates();
     if (!ap) return { why: 'Add the arrival airport to see the weather on this drive.' };
     const place = h => h.lat != null && h.lon != null;
@@ -2512,6 +2516,10 @@
   }
   function dwDur(min) { const m = Math.round(min), h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; }
   function dwDist(m) { return currentUnits().dist === 'km' ? Math.round(m / 1000) + ' km' : Math.round(m / 1609.344) + ' mi'; }
+  /* one reading of the phone's position (null when location is off, denied or slow) */
+  function dwHere(fresh) {
+    return new Promise(res => { if (!navigator.geolocation) { res(null); return; } navigator.geolocation.getCurrentPosition(q => res({ lat: q.coords.latitude, lon: q.coords.longitude }), () => res(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: fresh ? 0 : 30000 }); });
+  }
   async function dwRun(force) {
     const node = dwNode, body = document.getElementById('dwBody'); if (!node || !body) return;
     const seq = ++dwSeq, show = html => { if (seq === dwSeq && dwNode === node) { body.innerHTML = html; dwDrawn = node.key; } };
@@ -2520,7 +2528,12 @@
     if (dwDrawn !== node.key) body.innerHTML = '<div class="wx-none">Loading…</div>';
     let a = plan.a, b = plan.b, usedGps = false;
     const fix = driveLastFix && Date.now() - driveLastFix.t < 10 * 60000 ? driveLastFix : null;
-    if (fix && (plan.start == null || plan.start - Date.now() < 12 * 3600000 || plan.by != null)) {
+    if (plan.here) {
+      const pos = await dwHere(force); if (seq !== dwSeq) return;
+      if (!pos) { show('<div class="wx-none">Turn on location to see the weather on the way home.</div>'); return; }
+      if (distanceM(pos.lat, pos.lon, b.lat, b.lon) < 483) { show('<div class="wx-none">You are home.</div>'); return; }
+      a = { lat: pos.lat, lon: pos.lon, label: 'You are here' }; usedGps = true;
+    } else if (fix && (plan.start == null || plan.start - Date.now() < 12 * 3600000 || plan.by != null)) {
       const line = distanceM(a.lat, a.lon, b.lat, b.lon);
       if (distanceM(fix.lat, fix.lon, b.lat, b.lon) <= line * 1.3 + 8000) { a = { lat: fix.lat, lon: fix.lon, label: 'You are here' }; usedGps = true; }
     }
@@ -2552,7 +2565,7 @@
   }
   function dwUpdate(hide, node) {
     const card = document.getElementById('cardDw'); if (!card) return;
-    const ok = !hide && node && (node.type === 'rental' || node.type === 'rentalReturn');
+    const ok = !hide && node && (node.type === 'rental' || node.type === 'rentalReturn' || node.type === 'uberHome' || node.type === 'home');
     dwNode = ok ? node : null; card.style.display = ok ? 'block' : 'none';
     clearInterval(dwTimer); dwTimer = null;
     if (!ok) { dwSeq++; return; }
