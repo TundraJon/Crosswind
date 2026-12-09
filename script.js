@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.72';
+  const APP_VERSION = '1.73';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -1608,7 +1608,7 @@
       dashTrack.innerHTML = '';
       dashCard.innerHTML = '<div class="qc-line">No active trip — create one in Trip Wizard</div>';
       dashCard.style.display = 'block'; cardAir.style.display = 'none';
-      dashAddr = ''; dashDock.style.display = 'none'; stopAir(); stopDrive(); cardGround.style.display = 'none';
+      dashAddr = ''; dashDock.style.display = 'none'; stopAir(); stopDrive(); cardGround.style.display = 'none'; wxUpdate(true);
       return;
     }
     const nodes = buildNodes();
@@ -1638,6 +1638,7 @@
     dashCard.style.display = (showAir || showGround) ? 'none' : 'block';
     cardAir.style.display = showAir ? 'block' : 'none';
     cardGround.style.display = showGround ? 'block' : 'none';
+    wxUpdate(showAir || showGround);
     if (showAir) { airNode = node; airJourney = journeyInfo(node); startAir(); } else { airNode = null; airJourney = null; stopAir(); }
     if (showGround) startDrive(dashCompass); else stopDrive();
     const copyShown = COPY_ADDR_TYPES.indexOf(node.type) >= 0;
@@ -2073,6 +2074,206 @@
     airTimer = setInterval(pingAir, 3000); airStatusTimer = setInterval(renderAir, 1000);
   }
   function stopAir() { wakeOff('air'); closeAirFull(); if (airTimer) { clearInterval(airTimer); clearInterval(airStatusTimer); airTimer = airStatusTimer = null; } }
+
+  /* ============ AIRPORT WEATHER (Dashboard card) ============ */
+  /* METAR (the weather now) and TAF (the forecast) from the US National Weather Service API: free, no key, web pages allowed.
+     One fetch per airport per 5 minutes, only while the Dashboard is open (no background polling). The last answer is kept on the phone for offline.
+     Heads-up tags are fixed rules on the weather text, not a delay forecast. */
+  const WX_KEY = 'crosswindWx', WX_FRESH_MS = 5 * 60000, WX_RETRY_MS = 60000, WX_OLD_MIN = 90, WX_NOW_MS = 3 * 3600000, WX_WIN_MS = 3600000;
+  let wxCache = {}, wxBusy = {}, wxTried = {}, wxOpen = {};
+  try { wxCache = JSON.parse(localStorage.getItem(WX_KEY) || '{}') || {}; } catch (e) { wxCache = {}; }
+  function wxSave() { try { localStorage.setItem(WX_KEY, JSON.stringify(wxCache)); } catch (e) {} }
+  async function wxGet(url) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
+    try {
+      const r = await fetch(url, { headers: { 'Accept': 'application/geo+json' }, signal: c.signal });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('weather ' + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+  /* Some stations give the weather service's numbers but no METAR text: the same words are built from the numbers so one reader serves both */
+  function wxSynth(p) {
+    const v = o => (o && typeof o.value === 'number') ? o.value : null, t = [], ts = Date.parse(p.timestamp);
+    if (!isFinite(ts)) return '';
+    const d = new Date(ts); t.push(String(d.getUTCDate()).padStart(2, '0') + String(d.getUTCHours()).padStart(2, '0') + String(d.getUTCMinutes()).padStart(2, '0') + 'Z');
+    const dir = v(p.windDirection), spd = v(p.windSpeed), gust = v(p.windGust);
+    if (spd != null) { const kt = Math.round(spd / 1.852), g = gust != null ? Math.round(gust / 1.852) : 0; t.push(kt === 0 ? '00000KT' : String(Math.round(dir || 0)).padStart(3, '0') + String(kt).padStart(2, '0') + (g > kt ? 'G' + g : '') + 'KT'); }
+    const vis = v(p.visibility);
+    if (vis != null) { const sm = vis / 1609.344; t.push(sm >= 1 ? Math.min(10, Math.round(sm)) + 'SM' : sm >= 0.625 ? '3/4SM' : sm >= 0.375 ? '1/2SM' : '1/4SM'); }
+    (p.presentWeather || []).forEach(w => { if (w && w.rawString) t.push(String(w.rawString)); });
+    (p.cloudLayers || []).forEach(c => { const b = v(c.base); if (c && /^(FEW|SCT|BKN|OVC|VV)$/.test(c.amount) && b != null) t.push(c.amount + String(Math.round(b * 3.28084 / 100)).padStart(3, '0')); });
+    const tc = v(p.temperature), dc = v(p.dewpoint), f2 = x => (x < 0 ? 'M' : '') + String(Math.abs(Math.round(x))).padStart(2, '0');
+    if (tc != null) t.push(f2(tc) + '/' + (dc != null ? f2(dc) : ''));
+    const pa = v(p.barometricPressure); if (pa != null) t.push('A' + Math.round(pa / 33.8639));
+    return t.length > 1 ? t.join(' ') : '';
+  }
+  /* the latest METAR (station K + code) and the newest TAF for one airport; either may be null (no report) */
+  async function wxFetch(code) {
+    const [o, l] = await Promise.all([wxGet('https://api.weather.gov/stations/K' + code + '/observations/latest'), wxGet('https://api.weather.gov/products/types/TAF/locations/' + code)]);
+    let metar = null, taf = null;
+    const p = o && o.properties; if (p) { const raw = p.rawMessage ? String(p.rawMessage) : wxSynth(p); if (raw) metar = { raw, ts: Date.parse(p.timestamp) || null, synth: !p.rawMessage }; }
+    const g = l && l['@graph'] && l['@graph'][0];
+    if (g && g.id) { const pr = await wxGet('https://api.weather.gov/products/' + g.id); if (pr && pr.productText) taf = { text: String(pr.productText), issued: Date.parse(pr.issuanceTime || g.issuanceTime) || null }; }
+    return { saved: Date.now(), metar, taf };
+  }
+  const WX_CODES = ['MI', 'PR', 'BC', 'DR', 'BL', 'SH', 'TS', 'FZ', 'DZ', 'RA', 'SN', 'SG', 'IC', 'PL', 'GR', 'GS', 'UP', 'BR', 'FG', 'FU', 'VA', 'DU', 'SA', 'HZ', 'PY', 'PO', 'SQ', 'FC', 'SS', 'DS'];
+  function wxTokens(raw) { return String(raw).replace(/=/g, ' ').split(/\s+/).filter(Boolean); }
+  function wxBeforeRmk(raw) { const t = wxTokens(raw), i = t.indexOf('RMK'); return i < 0 ? t : t.slice(0, i); }
+  /* a weather-phenomena token like TS, -RA, +SHSN, FZFG, VCTS: its 2-letter codes, else null (so a station name or TEMPO is never read as weather) */
+  function wxPhen(tok) { const s = tok.replace(/^(\+|-|VC)/, ''); if (!s || s.length % 2) return null; const parts = s.match(/../g); return parts.every(c => WX_CODES.indexOf(c) >= 0) ? parts : null; }
+  /* what a list of METAR/TAF words says: wind, visibility (miles), ceiling (feet) and the heads-up flags */
+  function wxScan(tk) {
+    const r = { dir: '', wind: null, gust: null, vis: null, visTok: '', ceil: null, ceilCover: '', flags: {} };
+    const lowVis = (v, tok) => { if (r.vis == null || v < r.vis) { r.vis = v; r.visTok = tok; } if (v < 3) r.flags.vis = true; };
+    for (let i = 0; i < tk.length; i++) {
+      const s = tk[i]; let m;
+      if ((m = /^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/.exec(s))) { const w = +m[2], g = m[3] ? +m[3] : null; r.dir = m[1]; r.wind = Math.max(r.wind || 0, w); if (g) r.gust = Math.max(r.gust || 0, g); if (w >= 20 || (g && g >= 25)) r.flags.wind = true; continue; }
+      if (/^WS\d{3}\/\d{5,6}KT$/.test(s)) { r.flags.shear = true; continue; }
+      if ((m = /^[PM]?(\d+)\/(\d+)SM$/.exec(s))) { let v = +m[1] / +m[2], t = s; if (i > 0 && /^\d+$/.test(tk[i - 1])) { v += +tk[i - 1]; t = tk[i - 1] + ' ' + s; } lowVis(v, t); continue; }
+      if ((m = /^[PM]?(\d+)SM$/.exec(s))) { lowVis(+m[1], s); continue; }
+      if ((m = /^(BKN|OVC|VV)(\d{3})$/.exec(s))) { const ft = +m[2] * 100; if (r.ceil == null || ft < r.ceil) { r.ceil = ft; r.ceilCover = m[1]; } if (ft < 1000) r.flags.ceil = true; continue; }
+      const ph = wxPhen(s);
+      if (ph) {
+        if (ph.indexOf('TS') >= 0) r.flags.ts = true;
+        if (ph.indexOf('FZ') >= 0 || ph.indexOf('PL') >= 0) r.flags.fz = true;
+        if (ph.indexOf('SN') >= 0) r.flags.snow = true;
+        if (ph.indexOf('FG') >= 0) r.flags.vis = true;
+      }
+    }
+    return r;
+  }
+  function wxCat(sc) { const v = sc.vis == null ? 10 : sc.vis, c = sc.ceil == null ? 99999 : sc.ceil; return (v < 1 || c < 500) ? 'LIFR' : (v < 3 || c < 1000) ? 'IFR' : (v <= 5 || c <= 3000) ? 'MVFR' : 'VFR'; }
+  function wxMetar(raw) {
+    const tk = wxBeforeRmk(raw), sc = wxScan(tk); let m;
+    tk.forEach(s => { if ((m = /^(M?\d{2})\/(M?\d{2})?$/.exec(s))) sc.tempC = (m[1][0] === 'M' ? -1 : 1) * +m[1].replace('M', ''); if ((m = /^A(\d{4})$/.exec(s))) sc.inHg = +m[1] / 100; });
+    sc.cat = wxCat(sc);
+    return sc;
+  }
+  /* day and hour of a TAF group (UTC) as a moment, the month taken from the issue time */
+  function wxDH(day, hr, ref) { const d = new Date(ref); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), day, hr); if (t < ref - 20 * 86400000) t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, day, hr); return t; }
+  /* a TAF cut into its time periods: the base, each FM period, and the TEMPO/BECMG/PROB parts, each with its words */
+  function wxTaf(t) {
+    const text = String(t.text || ''), m = /\b[KP][A-Z]{3}\s+\d{6}Z\s+(\d{4})\/(\d{4})/.exec(text); if (!m) return null;
+    let tk = text.slice(m.index).replace(/=/g, ' ').split(/\s+/).filter(Boolean); const rm = tk.indexOf('RMK'); if (rm >= 0) tk = tk.slice(0, rm);
+    const ref = t.issued || Date.now(), dh = x => wxDH(+x.slice(0, 2), +x.slice(2, 4), ref), from = dh(m[1]), to = dh(m[2]);
+    const segs = []; let cur = { from, to, tk: [] }; segs.push(cur);
+    for (let i = 3; i < tk.length; i++) {
+      const s = tk[i]; let g;
+      if ((g = /^FM(\d{2})(\d{2})(\d{2})$/.exec(s))) { const at = wxDH(+g[1], +g[2], ref) + (+g[3]) * 60000; segs.filter(x => !x.temp).pop().to = at; cur = { from: at, to, tk: [] }; segs.push(cur); continue; }
+      if (/^(TEMPO|BECMG|PROB(30|40))$/.test(s)) {
+        let j = i + 1; if (/^PROB/.test(s) && /^(TEMPO|BECMG)$/.test(tk[j] || '')) j++;
+        const p = /^(\d{4})\/(\d{4})$/.exec(tk[j] || '');
+        if (p) { cur = { from: dh(p[1]), to: dh(p[2]), tk: [], temp: true }; segs.push(cur); i = j; continue; }
+      }
+      cur.tk.push(s);
+    }
+    return { from, to, segs };
+  }
+  /* an airport-local clock reading of a moment (the airport's zone, else the phone's) */
+  function wxLocal(ms, zone) {
+    let off = zone ? zone[0] : -new Date(ms).getTimezoneOffset() / 60;
+    if (zone && zone[1]) { const wall = ms + zone[0] * 3600000, yy = new Date(wall).getUTCFullYear(); if (wall >= Date.UTC(yy, 2, nthSunday(yy, 2, 2), 2) && wall < Date.UTC(yy, 10, nthSunday(yy, 10, 1), 2)) off += 1; }
+    const d = new Date(ms + off * 3600000); return { h: d.getUTCHours(), m: d.getUTCMinutes() };
+  }
+  function wxHours(w0, w1, zone) {
+    const f = x => { const l = wxLocal(x, zone), h12 = l.h % 12 || 12; return { t: h12 + (l.m ? ':' + String(l.m).padStart(2, '0') : ''), ap: l.h < 12 ? 'AM' : 'PM' }; };
+    const a = f(w0), b = f(w1);
+    return a.ap === b.ap ? a.t + ' to ' + b.t + ' ' + b.ap : a.t + ' ' + a.ap + ' to ' + b.t + ' ' + b.ap;
+  }
+  /* each airport of the active trip with the flight moments there (departure from it, arrival at it), in trip order */
+  function wxAirports() {
+    if (!activeTrip()) return [];
+    const ap = effAirports(), eff = effDates(), rows = [], legs = [];
+    const get = code => { let r = rows.find(x => x.code === code); if (!r) { const a = airportByCode(code); r = { code, city: a.city, events: [] }; rows.push(r); } return r; };
+    wizardState.stops.forEach((st, si) => st.flights.forEach((f, fi) => legs.push({ f, key: 'f:' + si + ':' + fi })));
+    wizardState.returnFlights.forEach((f, fi) => legs.push({ f, key: 'rf:' + fi + ':0' }));
+    legs.forEach(({ f, key }) => {
+      const e = ap[key] || {}, d = eff[key], depT = parseSmartTime(f.dep, new Date()), arrT = parseSmartTime(f.arr, new Date());
+      const zf = airportZone(e.from), zt = airportZone(e.to);
+      const depAt = d && depT ? wallToMs(d.getFullYear(), d.getMonth(), d.getDate(), depT.getHours(), depT.getMinutes(), zf || zt) : null;
+      const arrAt = d && arrT ? wallToMs(d.getFullYear(), d.getMonth(), d.getDate() + (f.arrDay ? 1 : 0), arrT.getHours(), arrT.getMinutes(), zt || zf) : null;
+      if (e.from && airportByCode(e.from)) get(e.from).events.push({ kind: 'dep', at: depAt });
+      if (e.to && airportByCode(e.to)) get(e.to).events.push({ kind: 'arr', at: arrAt });
+    });
+    return rows;
+  }
+  const WX_FLAG_TEXT = { ts: '⛈ Thunderstorms', fz: '🧊 Freezing rain or ice', snow: '❄ Snow', vis: '🌫 Fog or low visibility', ceil: '☁ Low clouds', wind: '💨 Strong wind', shear: '🌀 Wind shear' };
+  /* the heads-up tags for one airport: "now" (METAR) for a flight within the next 3 hours, "forecast" (TAF) for the hour either side of each flight, else the whole TAF */
+  function wxTags(row, data) {
+    const tags = [], seen = {}, now = Date.now(), zone = airportZone(row.code); let anyInside = false;
+    const add = (k, when) => { const id = k + '|' + when; if (!seen[id]) { seen[id] = 1; tags.push({ k, when }); } };
+    const metar = data && data.metar ? wxScan(wxBeforeRmk(data.metar.raw)) : null, taf = data && data.taf ? wxTaf(data.taf) : null;
+    row.events.forEach(ev => {
+      if (metar && ev.at != null && ev.at - now <= WX_NOW_MS && ev.at - now >= -WX_WIN_MS) Object.keys(metar.flags).forEach(k => add(k, 'now'));
+      if (!taf) return;
+      const w0 = ev.at != null ? ev.at - WX_WIN_MS : null, w1 = ev.at != null ? ev.at + WX_WIN_MS : null, inside = w0 != null && w1 > taf.from && w0 < taf.to;
+      const segs = inside ? taf.segs.filter(s => s.from < w1 && s.to > w0) : taf.segs, fl = {};
+      segs.forEach(s => Object.assign(fl, wxScan(s.tk).flags));
+      if (inside) anyInside = true;
+      Object.keys(fl).forEach(k => add(k, inside ? 'forecast, ' + wxHours(w0, w1, zone) : 'forecast, whole TAF'));
+    });
+    /* the whole forecast is only a stand-in: when some flight here has a time the forecast covers, the stand-in tags are dropped */
+    const whole = !!taf && !anyInside;
+    return { tags: anyInside ? tags.filter(t => t.when !== 'forecast, whole TAF') : tags, whole, hasTaf: !!taf };
+  }
+  function wxAge(ms) { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return { m, text: m < 90 ? m + ' min ago' : (m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago') }; }
+  function wxTemp(c) { return currentUnits().temp === 'c' ? c + ' °C' : Math.round(c * 9 / 5 + 32) + ' °F'; }
+  function wxDraw(list) {
+    const box = document.getElementById('wxRows'); if (!box) return;
+    box.innerHTML = list.map(row => {
+      const data = wxCache[row.code], busy = !!wxBusy[row.code];
+      const stale = data && (!navigator.onLine || (wxTried[row.code] && wxTried[row.code] > data.saved));
+      let head = '', body = '';
+      if (data && data.metar) {
+        const sc = wxMetar(data.metar.raw), age = data.metar.ts ? wxAge(data.metar.ts) : null;
+        head = '<span class="wx-cat cat-' + sc.cat + '">' + sc.cat + '</span>';
+        const ageTxt = age ? '<span class="wx-age' + (age.m >= WX_OLD_MIN ? ' old' : '') + '">Observed ' + age.text + (age.m >= WX_OLD_MIN ? ' (old)' : '') + (stale ? ' · offline copy' : '') + '</span>' : '';
+        const wind = sc.wind == null ? '—' : (sc.wind === 0 ? 'Calm' : (sc.dir === 'VRB' ? 'Variable' : sc.dir + '°') + ' at ' + sc.wind + ' kt' + (sc.gust ? ', gusts ' + sc.gust : ''));
+        const ceil = sc.ceil == null ? 'No ceiling (clear, few or scattered)' : (sc.ceilCover === 'BKN' ? 'Broken' : sc.ceilCover === 'OVC' ? 'Overcast' : 'Sky hidden') + ' at ' + sc.ceil.toLocaleString('en-US') + ' ft';
+        const tafT = data.taf ? wxTaf(data.taf) : null, tafBody = data.taf ? data.taf.text.slice(Math.max(0, data.taf.text.search(/\b[KP][A-Z]{3}\s+\d{6}Z/))).replace(/=\s*$/, '').trim() : '';
+        const tg = wxTags(row, data);
+        const chips = tg.tags.length ? tg.tags.map(t => '<span class="wx-chip">' + esc(WX_FLAG_TEXT[t.k]) + ' <small>' + esc(t.when) + '</small></span>').join('') : '<span class="wx-none">No weather flags.</span>';
+        body = '<div class="wx-flags">' + chips + '</div>' +
+          (tg.whole ? '<div class="fld-note">No flight time at this airport that the forecast covers: the whole forecast is shown.</div>' : '') +
+          '<div class="wx-detail"' + (wxOpen[row.code] ? '' : ' style="display:none;"') + '>' +
+          '<div class="qc-line">Wind <b>' + esc(wind) + '</b></div><div class="qc-line">Visibility <b>' + esc(sc.vis == null ? '—' : sc.visTok.replace(/^P/, 'more than ').replace(/^M/, 'under ').replace('SM', ' mi')) + '</b></div><div class="qc-line">Ceiling <b>' + esc(ceil) + '</b></div>' +
+          '<div class="qc-line">Temperature <b>' + esc(sc.tempC == null ? '—' : wxTemp(sc.tempC)) + '</b></div><div class="qc-line">Pressure <b>' + esc(sc.inHg == null ? '—' : sc.inHg.toFixed(2) + ' inHg') + '</b></div>' +
+          '<div class="wx-lab">' + (data.metar.synth ? 'METAR (built from the station\'s numbers; no raw text was given)' : 'Raw METAR') + '</div><pre class="wx-raw">' + esc(data.metar.raw) + '</pre>' +
+          '<div class="wx-lab">Raw TAF' + (data.taf && data.taf.issued ? ' <small>issued ' + esc(wxAge(data.taf.issued).text) + '</small>' : '') + '</div><pre class="wx-raw">' + esc(tafBody || 'No TAF for this airport.') + '</pre></div>';
+        head += '<b class="wx-code">' + esc(row.code) + '</b><span class="wx-city">' + esc(row.city) + '</span>' + ageTxt;
+      } else {
+        head = '<span class="wx-cat cat-none">—</span><b class="wx-code">' + esc(row.code) + '</b><span class="wx-city">' + esc(row.city) + '</span>';
+        const note = data ? 'No report for this airport.' : (busy ? 'Loading…' : (!navigator.onLine ? 'Offline. No saved report yet.' : (wxTried[row.code] ? 'Could not load. Try Refresh.' : 'Loading…')));
+        body = '<div class="wx-none">' + note + '</div>';
+      }
+      return '<div class="wx-row" data-code="' + esc(row.code) + '"><div class="wx-top">' + head + '</div>' + body + '</div>';
+    }).join('');
+  }
+  /* fetch what is old (or all, when forced); one try per airport per minute */
+  function wxLoad(codes, force) {
+    const msg = document.getElementById('wxMsg');
+    if (!navigator.onLine) { if (msg) msg.textContent = force ? 'Offline. Showing the last saved reports.' : ''; return; }
+    const todo = codes.filter(c => !wxBusy[c] && (force || ((!wxCache[c] || Date.now() - wxCache[c].saved >= WX_FRESH_MS) && !(wxTried[c] && Date.now() - wxTried[c] < WX_RETRY_MS))));
+    if (!todo.length) return;
+    if (msg) msg.textContent = '';
+    todo.forEach(c => wxBusy[c] = true);
+    wxDraw(wxAirports());
+    Promise.all(todo.map(async c => {
+      try { wxCache[c] = await wxFetch(c); delete wxTried[c]; } catch (e) { wxTried[c] = Date.now(); }
+      delete wxBusy[c];
+    })).then(() => { wxSave(); wxDraw(wxAirports()); });
+  }
+  function wxUpdate(hide) {
+    const card = document.getElementById('cardWx'); if (!card) return;
+    const list = hide ? [] : wxAirports();
+    card.style.display = list.length ? 'block' : 'none';
+    if (!list.length) return;
+    wxDraw(list);
+    if (document.getElementById('screenDash').classList.contains('active')) wxLoad(list.map(r => r.code), false);
+  }
+  document.getElementById('wxRows').addEventListener('click', e => { const row = e.target.closest('.wx-row'); if (!row) return; wxOpen[row.dataset.code] = !wxOpen[row.dataset.code]; wxDraw(wxAirports()); });
+  document.getElementById('wxRefresh').addEventListener('click', () => wxLoad(wxAirports().map(r => r.code), true));
 
   /* ============ PLACE LOOKUP + DRIVING COMPASS (works offline once an address is located) ============ */
   /* An address is turned into coordinates once, while online (OpenStreetMap Nominatim, address text only, one request at a time), and saved with the address. */

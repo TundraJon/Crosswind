@@ -359,3 +359,23 @@
   .chk-line input { width: auto; }
   .layover-strip.short { border-color: var(--red); }
   .layover-strip .amb { color: var(--red); }
+
+  /* Airport Weather card (Dashboard) */
+  .wx-card { text-align: left; }
+  .wx-headrow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .wx-title { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
+  .wx-row { border-top: 1px solid var(--line-soft); padding: 8px 0; cursor: pointer; }
+  .wx-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .wx-code { font-size: 0.95rem; letter-spacing: 0.08em; }
+  .wx-city, .wx-age { font-size: 0.7rem; color: var(--text-dim); }
+  .wx-age.old { color: var(--amber); }
+  .wx-cat { font-size: 0.66rem; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 4px; border: 1px solid; }
+  .wx-cat.cat-VFR { color: var(--green); } .wx-cat.cat-MVFR { color: var(--cyan); } .wx-cat.cat-IFR { color: var(--red); } .wx-cat.cat-LIFR { color: #c58bff; } .wx-cat.cat-none { color: var(--text-faint); }
+  .wx-flags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .wx-chip { font-size: 0.7rem; color: var(--amber); border: 1px solid var(--amber); border-radius: 12px; padding: 2px 8px; }
+  .wx-chip small { color: var(--text-dim); }
+  .wx-none { font-size: 0.72rem; color: var(--text-dim); margin-top: 4px; }
+  .wx-detail { margin-top: 8px; }
+  .wx-lab { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); margin-top: 8px; }
+  .wx-raw { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.68rem; color: var(--text-dim); white-space: pre-wrap; word-break: break-word; margin: 3px 0 0; }
+  .wx-card .qc-line { text-align: left; }

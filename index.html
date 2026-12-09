@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#10161f">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=51">
+<link rel="stylesheet" href="styles.css?v=52">
 </head>
 <body>
 
@@ -321,6 +321,12 @@
       </div>
       <div class="drive-msg" id="driveMsg" style="display:none;"></div>
     </div>
+    <div class="quick-card wx-card" id="cardWx" style="display:none;">
+      <div class="wx-headrow"><span class="wx-title">☁ Airport Weather</span><button class="suggest-btn" id="wxRefresh" type="button" style="margin-top:0;">⟳ Refresh</button></div>
+      <div id="wxRows"></div>
+      <div class="fld-note" id="wxMsg"></div>
+      <div class="fld-note">For information only. Not for flight planning. Hints come from the weather text; they are not a delay forecast.</div>
+    </div>
   </div>
   <div class="dock" id="dashDock" style="margin-top:12px;"><button class="btn primary grow" id="copyAddrBtn">[ Copy Address ]<small>Paste into your GPS app</small></button><button class="btn grow" id="rttBtn" style="display:none;">🧭 Ground RTT<small>Works offline</small></button></div>
 </div>
@@ -462,7 +468,7 @@
 <script src="airports.js?v=1"></script>
 <script src="hotel-brands.js?v=2"></script>
 <script src="booking-parser.js?v=5"></script>
-<script src="script.js?v=76"></script>
+<script src="script.js?v=79"></script>
 
 </body>
 </html>
