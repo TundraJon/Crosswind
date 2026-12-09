@@ -38,7 +38,15 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #34 | Home steps: show the Local Weather card at home when you are within 0.3 mi of it | v1.78 |
+
+### #34 Home steps: show the Local Weather card at home when you are within 0.3 mi of it
+Not yet authorized to build. Jon (2026-12-09, option 1): today (Build 137) the Drive Weather card on the Uber Home and Home steps shows only "You are home." when the phone is within about 0.3 mi (483 m) of the saved Home position. He wants weather there too.
+- [ ] **Within 0.3 mi of Home: the Local Weather card (#31, Build 135) at the Home position** replaces the "You are home." message: Now line, the next 6 hours (a later step date: 8 AM to 8 PM), the Driving line, Refresh, offline copy. One short line above it: "You are home." The Drive Weather card hides then. *(Claude's choice for the one line and for hiding the drive card. Change before authorizing if wanted.)*
+- [ ] **Farther than 0.3 mi:** unchanged (the full drive forecast). When the phone moves in or out of the 0.3 mi circle, the next refresh (every 30 minutes, or the Refresh button) switches the card.
+- Files: `script.js` (`lwDraw()` / `lwTarget()` accept the Home position; `dwRun()` hands over to it). `APP_VERSION` v1.78. Cache-bust +1 each edited.
 
 ## Build Planner
 
