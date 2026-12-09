@@ -38,7 +38,19 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #35 | Home steps: check the distance to home more often when close | v1.79 |
+
+### #35 Home steps: check the distance to home more often when close
+Not yet authorized to build. Jon (2026-12-09): while driving home he saw the card switch to "You are home" near 0.3 mi and back after he passed his home, but the app only re-reads the position when the step opens, on Refresh, and every 30 minutes (Build 137/138), so he wants a faster check: every minute when more than 1 mile from home, about every 10 seconds when less than 1 mile.
+- [ ] **A light position check while a Home step or Uber Home step is open and the screen is on:** every 60 seconds when more than 1 mile (1.6 km) from home; every 10 seconds when less than 1 mile. It only works out the straight-line distance to the saved Home position and decides which card shows (drive card, or Local Weather at home). *(Jon's numbers.)*
+- [ ] **The full drive recalculation stays at every 30 minutes** (and on Refresh): the route and the forecasts are not fetched again at each position check, so the free route and weather services are not hit every minute. When the card switches back from home to the drive, one full recalculation runs then. *(Claude's choice. Change before authorizing if wanted.)*
+- [ ] **A gap before it switches back:** switch to "You are home" under 0.3 mi (0.5 km); switch back to the drive only past 0.4 mi (0.65 km), so the card does not flicker at the edge. *(Claude's choice.)*
+- [ ] **The card shows the distance:** "1.4 mi from home" on the drive card (in Setup's distance unit), updated at each check. *(Claude's choice.)*
+- [ ] **Stops when it is not needed:** no checks when the step is closed, the app is in the background, or the location is off. The Distance to Home line at the top (every 60 seconds at most today) is not changed.
+- Battery note: a position reading every 10 seconds near home is small; the checks run only on those steps.
+- Files: `script.js` (a check timer in `dwUpdate()`, a small distance function in `dwRun()`'s decision). `APP_VERSION` v1.79. Cache-bust +1 each edited.
 
 ## Build Planner
 
