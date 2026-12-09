@@ -43,12 +43,12 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 |---|---|---|
 | #33 | Weather on the Uber Home step (the ride) and the Home steps | v1.77 |
 
-### #33 Weather on the Uber Home step (the ride) and the Home steps
-Not yet authorized to build. Jon (2026-12-09): the Uber Home and Home steps need the local weather as described, because the airport to home ride is now about 1 hour and he wants to see the weather for the ride.
-- [ ] **Uber Home step: the Drive Weather card (#32), Airport to Home.** Start: the airport of the last return flight's landing (From the flight data, the same airport as the Home Airport normally). End: the saved Home position (Setup, Validated). A drive under 1 hour gets the start and end points, a longer one the hourly points (same rules, 30-minute refresh, ESTIMATE ONLY). Start time: the Uber's saved Pickup time (with its date), else the last return flight's landing time plus 30 minutes. *(Claude's choice for the 30 minutes. Change before authorizing if wanted.)* If Home is not Validated: "Validate your home address in Setup to see the weather on this drive."
-- [ ] **Home steps (both the first and the last Home step): the Local Weather card (#31), at the Home position.** The date: the first Home step uses the trip's start date, the last one the trip's end date (today = now and the next 6 hours; a later day = 8 AM to 8 PM). If Home is not Validated: "Validate your home address in Setup to see the weather here." *(Claude's reading: "local weather" on the Home steps means the Hotel-style card.)*
-- [ ] The Airport Weather card stays hidden on Uber Home and Home. The Uber (to the airport) step is not changed.
-- Files: `script.js` (`dwPlan()` gets an Uber Home case, `lwUpdate()` and `lwTarget()` get the Home steps, `dwUpdate()` the new type), `index.html` and `styles.css` only if needed. Cache-bust +1 each edited. `APP_VERSION` v1.77.
+### #33 Weather on the Uber Home and Home steps: the drive home from where you are now
+Not yet authorized to build. Jon (2026-12-09): the airport to home ride is now about 1 hour, so he wants the weather for it. Then (his correction): the drive starts **now**, from the phone's **current location**, to the Home position; the arrival time is worked out as in #32. Same for the Home step.
+- [ ] **Uber Home step and Home steps (the first and the last): the Drive Weather card (#32), "You are here to Home".** Start: the phone's position now (one location reading when the step is shown, like the Distance to Home reading; the same permission). Start time: now. End: the saved Home position (Setup, Validated). The route, the 1.1 slow-down, the hourly points (under 1 hour: start and end only), ESTIMATE ONLY, the Driving rating and the 30-minute refresh work as in #32; each refresh reads the position again, so the stops follow the real trip.
+- [ ] **No location, or not at the start of the drive yet:** location off or denied: "Turn on location to see the weather on the way home." Home not Validated: "Validate your home address in Setup to see the weather on this drive." If the phone is already at home (under about 0.3 mi): "You are home." *(Claude's choices for the three messages. Change before authorizing if wanted.)*
+- [ ] **Replaces the earlier idea of the Local Weather card on the Home steps** (the Home steps get no Local Weather card). The Airport Weather card stays hidden on Uber Home and Home. The Uber (to the airport) step is not changed.
+- Files: `script.js` (`dwPlan()` gets the Uber Home and Home cases with a "now" start and a GPS reading; `dwUpdate()` the new types), `index.html` and `styles.css` only if needed. Cache-bust +1 each edited. `APP_VERSION` v1.77.
 
 ## Build Planner
 
