@@ -11,12 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 122: Suggest Nearest Airport stays open on the first tap (completed)
-- [x] `script.js`: the button's `mousedown` is cancelled so pressing it does not take focus from the Home Airport field (no blur, so the field's 150 ms close timer never starts). `APP_VERSION` 1.61→1.62, `script.js?v=65→66`.
-- Worked? Yes. Tests: 4 (touch taps: the first tap with the field focused keeps 5 rows open; picking a row fills the field; the first tap with the field not focused opens it; typing still shows the normal suggestions). JS errors: 0 (page and console). Reproduced first (0 rows on the first tap).
-- **Surprise:** my first try also cancelled `touchstart`, which broke the tap on touch (it cancels the click). Caught by the touch test; removed.
-- **Not checked:** a real phone.
-
 ### Build 123: Screen stays awake on Ground RTT and Airborne RTT (completed)
 - [x] `script.js`: Screen Wake Lock (`wakeOn()`, `wakeOff()`, `wakeTake()`, `wakeRelease()`): taken in `startDrive()` and `startAir()`, released in `stopDrive()` and `stopAir()`, taken again on `visibilitychange` when the app returns and a card is still open; in try/catch. `APP_VERSION` 1.62→1.63, `script.js?v=66→67`.
 - Worked? Yes. Tests: 9 (nothing held before opening; Ground RTT open holds the lock; leaving the Dashboard releases it; reopening holds again; the app returning asks again after the phone drops it; a refusing phone raises no error; the version label; Airborne RTT holds on open and releases on leaving). JS errors: 0 (page and console). Used a mocked wake lock.
@@ -39,22 +33,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 36 (stand-in answers, not the live service: all four addresses for one, several, none; same building twice counts as one; unit cut from the search and kept after a pick; airport lean only without a zip; buttons on and off by the Address field; position saved with the trip; 5 unit formats incl. "Ste. Genevieve" and "FL"; version label). JS errors: 0 (page and console). Two first-run fails were test mistakes (an imported return address was already filled; wrong storage key), re-checked and passing. Screenshot saved, not looked at.
 - **Not checked:** the live OpenStreetMap answers; Ground RTT still aims at the airport for a returning rental (the saved Return position is not used yet).
 
+### Build 127: Auto-lookup, "Validated" badge, Lookup Address button off once Located (completed)
+- [x] `script.js`: `addrReady()` (number, street and city needed; the unit is cut first), `scheduleLocate()` (3 seconds after typing stops, on all four addresses), `locatePlace()` waits until ready, rewrites the field with the one complete answer (unit kept), and turns the button off once Located; `geocodeAddress()` marks an answer `complete` (street number and street); street-only answers are "not found"; places got `put`/`prefix`/`shownField()` so a late timer never edits another step's field; `splitUnit()` also cuts Lot/Space/Spc; `nearRefresh()` sets the badge. Button renamed "📍 Lookup Address" (3 in `script.js`, Home in `index.html`); badge "CASS Validated" → "Validated" and its "coming soon" line removed. `APP_VERSION` 1.66→1.67, `script.js?v=70`→`71`.
+- Worked? Yes. Tests: 60 (29 new, with stand-in answers: no lookup before number/street/city; unit, Suite and a bare state are not a city; 3-second wait and restart on typing; field rewritten with unit kept; badge, button on/off; street-only and several answers; Space Center Blvd; all four addresses; late timer leaves another step alone; plus the 31 older Build 126 checks re-run, where 6 differed only because their test addresses had no city or were test mistakes). JS errors: 0 (page and console). Screenshot saved, not looked at.
+- **Not checked:** the live OpenStreetMap answers; a real phone keyboard's typing pauses.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #24 | Auto-lookup after 3 seconds, "Validated" badge, button off once Located (all addresses) | v1.67 |
-
-### #24 Auto-lookup after 3 seconds, "Validated" badge, button off once Located
-Not yet authorized to build. Jon: the Setup "CASS Validated" badge should switch on after a good lookup, or just say "Validated" once the address has a map position. An address should look itself up 3 seconds after typing stops. One complete match is marked "Located". Anything else keeps the lookup button on. A Located address turns the button off.
-- [ ] **Badge.** Setup's "CASS Validated" becomes "Validated" (CASS is a USPS test; OpenStreetMap is not one, so the old name was not true). It shows green when the Home address has a map position, grey when it has none. The "Needs online lookup — coming soon" line under it goes away.
-- [ ] **Auto-lookup.** 3 seconds after the last key in an Address field, `locatePlace()` runs (the same check that runs today when you leave the field). Applies to all four addresses (Home, Hotel, Objective, rental Return Address), since they share one function. Leaving the field still runs it at once. *(Claude's choice: all four, not only Home.)*
-- [ ] **"Complete" match.** One answer (or answers within 1 km) that has a street number and a street name. A street-only answer is not complete: no position is saved, the note says "Address not found — adjust it" or "Several places match", and the button stays on. *(Claude's rule. Change before authorizing if wanted.)*
-- [ ] **Start only when ready.** No lookup runs (3-second or on leaving the field) until the text has a number, a street and a city. *(Claude's rule: a street number first, then the street, then a city after a comma, or after a street word like St, Ave, Rd, Dr, Blvd, Ln, Ct, Way, Pl, Hwy.)* The unit part is cut out first (the same `splitUnit()` as the search), so Suite, Ste, Apt, Unit, Room, Rm, Bldg, Floor and # never count as a city (Lot, Space and Spc are added to that list, which also cuts them from the search), and "100 Sample Ln, unit 104" has no city yet, while "100 Sample Ln, unit 104, Orlando, FL" does. Until then the note stays "Not located yet". The Lookup Address button still works at any time, because tapping it is asking for a search.
-- [ ] **Clean text on Located.** When an automatic lookup finds the one complete match, the Address field is rewritten with that result ("1497 Main St, Madisonville, KY 42431"). A unit you typed (Suite 200) is kept after the street. This only happens after typing has stopped, so it never changes text under your fingers.
-- [ ] **Button.** "📍 Suggest Address" is renamed "📍 Lookup Address" on all four. It is on when the field has text and the address is not Located. It turns off when the address is Located (after an auto-lookup or a pick), and on again when the text is edited.
-- Files: `script.js`, `index.html`, `styles.css` only if the badge colour needs it. Cache-bust +1 each edited. `APP_VERSION` +0.01 (v1.67).
-- **Cannot be checked here:** the live OpenStreetMap answers (stand-in answers in the test).
+_Empty — nothing queued right now._
 
 ## Build Planner
 

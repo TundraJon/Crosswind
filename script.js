@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.66';
+  const APP_VERSION = '1.67';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -312,9 +312,9 @@
     profileModified = p.modified || ''; lastProfileSnap = JSON.stringify(profileContent());
     renderLoyaltyList(); renderTsaAirlines(); renderNodeTrack(); renderStepForm();
   }
-  addrInput.addEventListener('input', () => { homeLat = homeLon = null; nearRefresh(); setLocNote(document.getElementById('addrLoc'), addrInput.value.trim() ? 'pending' : ''); saveProfile(); });
+  addrInput.addEventListener('input', () => { homeLat = homeLon = null; nearRefresh(); setLocNote(document.getElementById('addrLoc'), addrInput.value.trim() ? 'pending' : ''); saveProfile(); scheduleLocate(homePlace()); });
   addrInput.addEventListener('blur', () => locatePlace(homePlace()));
-  wireSuggestAddress('home', () => addrInput.value, () => '', r => { addrInput.value = r.address; homeLat = r.lat; homeLon = r.lon; nearRefresh(); setLocNote(document.getElementById('addrLoc'), 'ok'); saveProfile(); }, 'addrLoc');
+  wireSuggestAddress('home', () => addrInput.value, () => '', r => { addrInput.value = r.address; homeLat = r.lat; homeLon = r.lon; nearRefresh(); setLocNote(document.getElementById('addrLoc'), 'ok'); saveProfile(); }, 'addrLoc'); /* nearRefresh() also turns the button off and the badge on */
   homeAirportInput.addEventListener('input', saveProfile);
   ktnInput.addEventListener('input', () => {
     const pos = ktnInput.selectionStart;
@@ -381,7 +381,8 @@
   const nearBtn = document.getElementById('suggestAirportBtn'), nearList = document.getElementById('airportSuggest');
   function nearRefresh() {
     const ok = homeLat != null && homeLon != null;
-    document.getElementById('home-suggest').disabled = !addrInput.value.trim();
+    document.getElementById('home-suggest').disabled = !addrInput.value.trim() || ok;
+    document.getElementById('cassBadge').className = 'badge ' + (ok ? 'ok' : 'off'); /* Validated = the Home address has a map position */
     nearBtn.disabled = !ok; nearBtn.title = ok ? '' : 'Save a home address first';
     if (!ok) { nearList.style.display = 'none'; nearList.innerHTML = ''; }
   }
@@ -1187,7 +1188,7 @@
         '<div><label class="fld">Color <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-color" placeholder="—" value="' + esc(r.color) + '"></div>' +
         '<div><label class="fld">License Plate <span class="fld-opt">(at pickup)</span></label><input type="text" id="wf-rental-plate" placeholder="—" value="' + esc(r.plate) + '"></div>' +
         '<div style="grid-column: 1 / -1;"><label class="fld">Return Address <span class="fld-opt">(optional)</span></label><input type="text" id="wf-rental-retaddr" placeholder="Blank: the return airport is shown" value="' + esc(r.retAddr) + '"><div class="fld-note" id="wf-rental-retloc"></div>' +
-        '<button class="suggest-btn" id="wf-rental-suggest"' + (r.retAddr.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
+        '<button class="suggest-btn" id="wf-rental-suggest"' + (r.retAddr.trim() && r.retLat == null ? '' : ' disabled') + '>📍 Lookup Address</button>' +
         '<div class="suggest-list" id="wf-rental-sug" style="display:none;"></div><div class="fld-note" id="wf-rental-sugmsg"></div></div>' +
         '</div>' + parserButtonHTML('Rental');
     }
@@ -1202,7 +1203,7 @@
         '<div class="suggest-list" id="wf-brand-suggest" style="display:none;"></div>' +
         '<label class="fld">Hotel Name</label><input type="text" id="wf-hotel-name" autocapitalize="words" placeholder="e.g. Lambeau Field Hilton" value="' + esc(h.name) + '">' +
         '<label class="fld">Address</label><input type="text" id="wf-hotel-address" placeholder="—" value="' + esc(h.address) + '"><div class="fld-note" id="wf-hotel-loc"></div>' +
-        '<button class="suggest-btn" id="wf-hotel-suggest"' + (h.address.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
+        '<button class="suggest-btn" id="wf-hotel-suggest"' + (h.address.trim() && h.lat == null ? '' : ' disabled') + '>📍 Lookup Address</button>' +
         '<div class="suggest-list" id="wf-hotel-sug" style="display:none;"></div><div class="fld-note" id="wf-hotel-sugmsg"></div>' +
         '<div class="fld-grid">' +
         '<div>' + dateFieldHTML('wf-hotel-in', 'Check-in Date', 'hIn:' + si + ':0') + '</div>' +
@@ -1217,7 +1218,7 @@
       html = '<div class="step-head">' + esc(node.label.toUpperCase()) + '</div>' +
         '<label class="fld">Place Name</label><input type="text" id="wf-dest-name" autocapitalize="words" placeholder="e.g. Hollywood Health Center" value="' + esc(d.name) + '">' +
         '<label class="fld">Address</label><input type="text" id="wf-dest-address" placeholder="—" value="' + esc(d.address) + '"><div class="fld-note" id="wf-dest-loc"></div>' +
-        '<button class="suggest-btn" id="wf-dest-suggest"' + (d.address.trim() ? '' : ' disabled') + '>📍 Suggest Address</button>' +
+        '<button class="suggest-btn" id="wf-dest-suggest"' + (d.address.trim() && d.lat == null ? '' : ' disabled') + '>📍 Lookup Address</button>' +
         '<div class="suggest-list" id="wf-dest-sug" style="display:none;"></div><div class="fld-note" id="wf-dest-sugmsg"></div>' +
         '<div class="fld-grid"><div><label class="fld">Contact Name</label><input type="text" id="wf-dest-contact" autocapitalize="words" value="' + esc(d.contact) + '"></div><div><label class="fld">Contact Phone</label><input type="text" id="wf-dest-phone" value="' + esc(formatPhone(d.phone)) + '"></div></div>' +
         parserButtonHTML('Destination');
@@ -1362,7 +1363,7 @@
       upperInput(document.getElementById('wf-rental-conf'), v => r.conf = v);
       document.getElementById('wf-rental-make').addEventListener('input', e => r.make = e.target.value);
       const retEl = document.getElementById('wf-rental-retaddr'), retNear = rentalAirportCode(node.stopIndex);
-      retEl.addEventListener('input', e => { r.retAddr = e.target.value; r.retLat = r.retLon = null; document.getElementById('wf-rental-suggest').disabled = !r.retAddr.trim(); setLocNote(document.getElementById('wf-rental-retloc'), r.retAddr.trim() ? 'pending' : ''); });
+      retEl.addEventListener('input', e => { r.retAddr = e.target.value; r.retLat = r.retLon = null; document.getElementById('wf-rental-suggest').disabled = !r.retAddr.trim(); setLocNote(document.getElementById('wf-rental-retloc'), r.retAddr.trim() ? 'pending' : ''); scheduleLocate(retPlace(r, null, retNear)); });
       retEl.addEventListener('blur', () => locatePlace(retPlace(r, null, retNear)));
       setLocNote(document.getElementById('wf-rental-retloc'), !r.retAddr.trim() ? '' : (r.retLat != null ? 'ok' : 'pending'));
       wireSuggestAddress('wf-rental', () => r.retAddr, () => retNear, x => { r.retAddr = x.address; r.retLat = x.lat; r.retLon = x.lon; renderStepForm(); commitTrips(); }, 'wf-rental-retloc');
@@ -1391,7 +1392,7 @@
           commitTrips();
         }
       });
-      document.getElementById('wf-hotel-address').addEventListener('input', e => { h.address = e.target.value; h.lat = h.lon = null; document.getElementById('wf-hotel-suggest').disabled = !h.address.trim(); setLocNote(document.getElementById('wf-hotel-loc'), h.address.trim() ? 'pending' : ''); });
+      document.getElementById('wf-hotel-address').addEventListener('input', e => { h.address = e.target.value; h.lat = h.lon = null; document.getElementById('wf-hotel-suggest').disabled = !h.address.trim(); setLocNote(document.getElementById('wf-hotel-loc'), h.address.trim() ? 'pending' : ''); scheduleLocate(hotelPlace(h, null, hotelNear)); });
       document.getElementById('wf-hotel-address').addEventListener('blur', () => locatePlace(hotelPlace(h, null, hotelNear)));
       setLocNote(document.getElementById('wf-hotel-loc'), !h.address.trim() ? '' : (h.lat != null ? 'ok' : 'pending'));
       document.getElementById('wf-hotel-room').addEventListener('input', e => h.room = e.target.value);
@@ -1402,7 +1403,7 @@
       document.getElementById('wf-dest-name').addEventListener('input', e => { d.name = e.target.value; renderNodeTrack(); });
       const destNear = rentalAirportCode(node.stopIndex);
       wireSuggestAddress('wf-dest', () => d.address, () => destNear, r => { d.address = r.address; d.lat = r.lat; d.lon = r.lon; renderStepForm(); commitTrips(); }, 'wf-dest-loc');
-      document.getElementById('wf-dest-address').addEventListener('input', e => { d.address = e.target.value; d.lat = d.lon = null; document.getElementById('wf-dest-suggest').disabled = !d.address.trim(); setLocNote(document.getElementById('wf-dest-loc'), d.address.trim() ? 'pending' : ''); });
+      document.getElementById('wf-dest-address').addEventListener('input', e => { d.address = e.target.value; d.lat = d.lon = null; document.getElementById('wf-dest-suggest').disabled = !d.address.trim(); setLocNote(document.getElementById('wf-dest-loc'), d.address.trim() ? 'pending' : ''); scheduleLocate(destPlace(d, null, destNear)); });
       document.getElementById('wf-dest-address').addEventListener('blur', () => locatePlace(destPlace(d, null, destNear)));
       setLocNote(document.getElementById('wf-dest-loc'), !d.address.trim() ? '' : (d.lat != null ? 'ok' : 'pending'));
       document.getElementById('wf-dest-contact').addEventListener('input', e => d.contact = e.target.value);
@@ -2077,17 +2078,17 @@
   /* ============ PLACE LOOKUP + DRIVING COMPASS (works offline once an address is located) ============ */
   /* An address is turned into coordinates once, while online (OpenStreetMap Nominatim, address text only, one request at a time), and saved with the address. */
   /* One address check for every address (Home, Hotel, Objective, rental Return Address): geocodeAddress() asks for up to 5 answers; locatePlace() uses it for the automatic check
-     and wireSuggestAddress() uses it for the Suggest Address button. One OpenStreetMap search per call, in one queue at one a second. */
+     and wireSuggestAddress() uses it for the Lookup Address button. One OpenStreetMap search per call, in one queue at one a second. */
   function placeAddressLine(r) {
     const ad = r.address || {}, street = [ad.house_number, ad.road].filter(Boolean).join(' ');
     const city = ad.city || ad.town || ad.village || ad.hamlet || ad.county || '', st = CrosswindBooking.STATES[String(ad.state || '').toLowerCase()] || ad.state || '';
     const line = [street, city, [st, ad.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     return street ? line : String(r.display_name || '');
   }
-  /* Cuts unit words (Suite 200, Ste A, Apt 4B, Unit 2, #12, Bldg 3, Floor 2, Rm 5) out of an address: q is the text to search, unit is what was cut. "FL" is left alone (Florida), and a unit word needs a number or one letter after it, so "Ste. Genevieve" stays. */
+  /* Cuts unit words (Suite 200, Ste A, Apt 4B, Unit 2, #12, Bldg 3, Floor 2, Rm 5, Lot 7, Space 12) out of an address: q is the text to search, unit is what was cut. "FL" is left alone (Florida), and a unit word needs a number or one letter after it, so "Ste. Genevieve" stays. */
   function splitUnit(text) {
     const units = [], tok = '(?:[A-Za-z]?\\d[A-Za-z0-9-]*|[A-Za-z]\\b)';
-    const q = String(text).replace(new RegExp('(?:^|[\\s,])(?:(?:suite|ste|apt|apartment|unit|bldg|building|floor|room|rm)\\b\\.?\\s*#?\\s*' + tok + '|#\\s*' + tok + ')', 'gi'), m => { units.push(m.replace(/^[\s,]+/, '')); return ''; })
+    const q = String(text).replace(new RegExp('(?:^|[\\s,])(?:(?:suite|ste|apt|apartment|unit|bldg|building|floor|room|rm|lot|space|spc)\\b\\.?\\s*#?\\s*' + tok + '|#\\s*' + tok + ')', 'gi'), m => { units.push(m.replace(/^[\s,]+/, '')); return ''; })
       .replace(/\s*,(?:\s*,)+/g, ',').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '');
     return { q, unit: units.join(' ') };
   }
@@ -2097,8 +2098,21 @@
     const i = address.indexOf(', ');
     return i < 0 ? address + ' ' + unit : address.slice(0, i) + ' ' + unit + address.slice(i);
   }
-  let geoChain = Promise.resolve(), geoLast = 0;
-  /* Returns null (nothing found) or { list: [{address, lat, lon}], several, lat, lon }. several = the answers are more than 1 km apart (one building listed twice does not count).
+  /* Ready to look up: a street number, a street, and a city after it. The unit part is cut first, so "100 Sample Ln, unit 104" has no city yet. */
+  function addrReady(text) {
+    const q = splitUnit(text).q;
+    if (!/^\d+[A-Za-z]?\b/.test(q)) return false;
+    const parts = q.split(',').map(x => x.trim()).filter(Boolean);
+    if (parts.length > 1 && /[A-Za-z]{3,}/.test(parts[1])) return true;
+    const sw = /\b(?:st|street|ave|avenue|rd|road|dr|drive|blvd|boulevard|ln|lane|ct|court|way|pl|place|hwy|highway|pkwy|parkway|cir|circle|ter|terrace|trl|trail|sq|square|loop|pike)\b\.?/gi;
+    let m;
+    while ((m = sw.exec(q))) if (/[A-Za-z]{3,}/.test(q.slice(m.index + m[0].length))) return true;
+    return false;
+  }
+  let geoChain = Promise.resolve(), geoLast = 0, autoTimer = null;
+  /* 3 seconds after the last key in an Address field, check it (the same locatePlace() that runs when the field is left) */
+  function scheduleLocate(place) { clearTimeout(autoTimer); autoTimer = setTimeout(() => locatePlace(place), 3000); }
+  /* Returns null (nothing found) or { list: [{address, complete, lat, lon}], several, complete, lat, lon }. complete = the first answer has a street number and a street name. several = the answers are more than 1 km apart (one building listed twice does not count).
      Leans toward the landing airport (else the home airport) only when the address has no zip. */
   function geocodeAddress(addr, nearCode) {
     const q = splitUnit(addr).q || String(addr).trim(), ap = /\b\d{5}\b/.test(q) ? null : (airportByCode(nearCode || '') || airportByCode(airportCode(homeAirportInput.value)));
@@ -2111,15 +2125,15 @@
       const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!resp.ok) throw new Error('lookup failed');
       const a = await resp.json();
-      const list = (Array.isArray(a) ? a : []).map(r => ({ address: placeAddressLine(r), lat: parseFloat(r.lat), lon: parseFloat(r.lon) })).filter(r => r.address && isFinite(r.lat) && isFinite(r.lon));
+      const list = (Array.isArray(a) ? a : []).map(r => ({ address: placeAddressLine(r), complete: !!(r.address && r.address.house_number && r.address.road), lat: parseFloat(r.lat), lon: parseFloat(r.lon) })).filter(r => r.address && isFinite(r.lat) && isFinite(r.lon));
       if (!list.length) return null;
-      return { list, several: list.some(r => distanceM(list[0].lat, list[0].lon, r.lat, r.lon) > 1000), lat: list[0].lat, lon: list[0].lon };
+      return { list, complete: list[0].complete, several: list.some(r => distanceM(list[0].lat, list[0].lon, r.lat, r.lon) > 1000), lat: list[0].lat, lon: list[0].lon };
     };
     const p = geoChain.then(run, run);
     geoChain = p.catch(() => {});
     return p;
   }
-  /* Suggest Address button: one search of the Address field's text. Found: a list of clean addresses, a pick calls apply({address, lat, lon}). Not found: asks for a fix. */
+  /* Lookup Address button: one search of the Address field's text. Found: a list of clean addresses, a pick calls apply({address, lat, lon}). Not found: asks for a fix. */
   function wireSuggestAddress(prefix, getAddr, getNear, apply, locId) {
     const btn = document.getElementById(prefix + '-suggest'), list = document.getElementById(prefix + '-sug'), msg = document.getElementById(prefix + '-sugmsg');
     btn.addEventListener('mousedown', e => e.preventDefault());
@@ -2145,28 +2159,37 @@
   }
   function setLocNote(el, state) {
     if (!el) return;
-    const t = { ok: '📍 Located', pending: 'Not located yet', busy: 'Looking up…', offline: 'Not located yet — will retry when online', notfound: 'Address not found — adjust it', several: 'Several places match — tap Suggest Address to choose', error: 'Not located yet — will retry' };
+    const t = { ok: '📍 Located', pending: 'Not located yet', busy: 'Looking up…', offline: 'Not located yet — will retry when online', notfound: 'Address not found — adjust it', several: 'Several places match — tap Lookup Address to choose', error: 'Not located yet — will retry' };
     el.textContent = t[state] || '';
     el.classList.toggle('val-note', state === 'notfound' || state === 'several');
   }
   function quietSaveTrip(t) { tripSnaps[t.id] = tripContent(t); saveTrips(); }
-  function hotelPlace(h, t, near) { return { near: () => near || '', addr: () => h.address, has: () => h.lat != null && h.lon != null, set: (a, o) => { h.lat = a; h.lon = o; }, note: () => document.getElementById('wf-hotel-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
-  function destPlace(d, t, near) { return { near: () => near || '', addr: () => d.address, has: () => d.lat != null && d.lon != null, set: (a, o) => { d.lat = a; d.lon = o; }, note: () => document.getElementById('wf-dest-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
+  /* the place's Address field, but only while it still shows this address (a 3-second timer can fire after the screen has moved on) */
+  function shownField(fid, v) { const el = document.getElementById(fid); return el && el.value === v ? el : null; }
+  function hotelPlace(h, t, near) { return { prefix: 'wf-hotel', near: () => near || '', addr: () => h.address, put: v => { const el = shownField('wf-hotel-address', h.address); h.address = v; if (el) el.value = v; }, has: () => h.lat != null && h.lon != null, set: (a, o) => { h.lat = a; h.lon = o; }, note: () => shownField('wf-hotel-address', h.address) && document.getElementById('wf-hotel-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
+  function destPlace(d, t, near) { return { prefix: 'wf-dest', near: () => near || '', addr: () => d.address, put: v => { const el = shownField('wf-dest-address', d.address); d.address = v; if (el) el.value = v; }, has: () => d.lat != null && d.lon != null, set: (a, o) => { d.lat = a; d.lon = o; }, note: () => shownField('wf-dest-address', d.address) && document.getElementById('wf-dest-loc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
   /* the rental's Return Address, typed in the Rental step (its position is saved as retLat/retLon) */
-  function retPlace(r, t, near) { return { near: () => near || '', addr: () => r.retAddr, has: () => r.retLat != null && r.retLon != null, set: (a, o) => { r.retLat = a; r.retLon = o; }, note: () => document.getElementById('wf-rental-retloc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
-  function homePlace() { return { near: () => '', addr: () => addrInput.value, has: () => homeLat != null && homeLon != null, set: (a, o) => { homeLat = a; homeLon = o; nearRefresh(); }, note: () => document.getElementById('addrLoc'), persist: () => { lastProfileSnap = JSON.stringify(profileContent()); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(snapshotProfile())); } catch (e) {} } }; }
+  function retPlace(r, t, near) { return { prefix: 'wf-rental', near: () => near || '', addr: () => r.retAddr, put: v => { const el = shownField('wf-rental-retaddr', r.retAddr); r.retAddr = v; if (el) el.value = v; }, has: () => r.retLat != null && r.retLon != null, set: (a, o) => { r.retLat = a; r.retLon = o; }, note: () => shownField('wf-rental-retaddr', r.retAddr) && document.getElementById('wf-rental-retloc'), persist: () => quietSaveTrip(t || activeTrip()) }; }
+  function homePlace() { return { prefix: 'home', near: () => '', addr: () => addrInput.value, put: v => { addrInput.value = v; }, has: () => homeLat != null && homeLon != null, set: (a, o) => { homeLat = a; homeLon = o; nearRefresh(); }, note: () => document.getElementById('addrLoc'), persist: () => { lastProfileSnap = JSON.stringify(profileContent()); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(snapshotProfile())); } catch (e) {} } }; }
   async function locatePlace(place, silent) {
     const addr = place.addr().trim(), note = () => silent ? null : place.note();
-    if (!addr) { place.set(null, null); setLocNote(note(), ''); return false; }
-    if (place.has()) { setLocNote(note(), 'ok'); return false; }
+    /* the Lookup Address button is on while the field has text and the address is not Located */
+    const sync = () => { if (!note()) return; const b = document.getElementById(place.prefix + '-suggest'); if (b) b.disabled = !place.addr().trim() || place.has(); };
+    if (!silent) clearTimeout(autoTimer);
+    if (!addr) { place.set(null, null); setLocNote(note(), ''); sync(); return false; }
+    if (place.has()) { setLocNote(note(), 'ok'); sync(); return false; }
+    if (!addrReady(addr)) { setLocNote(note(), 'pending'); sync(); return false; } /* wait for a number, a street and a city */
     if (!navigator.onLine) { setLocNote(note(), 'offline'); return false; }
     setLocNote(note(), 'busy');
     try {
       const res = await geocodeAddress(addr, place.near());
       if (place.addr().trim() !== addr) return false; /* the address changed while looking */
-      if (res && res.several) { place.set(null, null); setLocNote(note(), 'several'); return false; } /* no position is saved until one is chosen */
-      if (res) { place.set(res.lat, res.lon); place.persist(); setLocNote(note(), 'ok'); return true; }
-      place.set(null, null); setLocNote(note(), 'notfound'); return false;
+      if (res && res.several) { place.set(null, null); setLocNote(note(), 'several'); sync(); return false; } /* no position is saved until one is chosen */
+      if (res && res.complete) {
+        if (!silent) place.put(withUnit(res.list[0].address, splitUnit(addr).unit)); /* the field now shows the clean address, the typed unit kept */
+        place.set(res.lat, res.lon); place.persist(); setLocNote(note(), 'ok'); sync(); return true;
+      }
+      place.set(null, null); setLocNote(note(), 'notfound'); sync(); return false; /* nothing found, or only a street without a number */
     } catch (e) { setLocNote(note(), 'error'); return false; }
   }
   /* Addresses saved while offline (or when a lookup failed) are tried again when the app opens online or the phone comes back online */
