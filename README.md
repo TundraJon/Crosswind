@@ -42,9 +42,9 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 | #27 | The unit goes between commas in a cleaned-up address | v1.71 |
 
 ### #27 The unit goes between commas in a cleaned-up address
-Not yet authorized to build. Jon: after Located, the field reads "100 Sample Lane unit 4, Orlando, FL 32801". The unit should have commas around it: "100 Sample Lane, unit 4, Orlando, FL 32801".
-- [ ] `withUnit()` in `script.js` puts the unit after the street as ", unit 4," (the unit text as typed, e.g. "Suite 200"). It is used by the automatic lookup rewrite and by a Lookup Address list pick, on all four addresses, so one change covers them.
-- [ ] If the address has no comma after the street (rare), the unit is added at the end with a comma: "100 Sample Lane, unit 4".
+Not yet authorized to build. Jon: after Located, the field reads "100 Sample Lane unit 4, Orlando, FL 32801". The unit should have commas around it and a capital first letter: "100 Sample Lane, Unit 4, Orlando, FL 32801".
+- [ ] `withUnit()` in `script.js` puts the unit after the street as ", Unit 4," with the first letter capitalized, the rest as typed (e.g. "Unit 4", "Suite 200", "Apt 4B"). It is used by the automatic lookup rewrite and by a Lookup Address list pick, on all four addresses, so one change covers them.
+- [ ] If the address has no comma after the street (rare), the unit is added at the end with a comma: "100 Sample Lane, Unit 4".
 - [ ] A later automatic check of the rewritten text still works: the unit is cut out before the search and before the "number, street, city" check, as today.
 - Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.71.
 
