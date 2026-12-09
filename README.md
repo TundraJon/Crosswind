@@ -50,18 +50,18 @@ Not yet authorized to build. Jon (2026-12-09): keep the check at once per minute
 - Files: `script.js` (`dwCheck()` and `dwCheckSoon()` calls, the `DW_MILE_M` use). `APP_VERSION` v1.80. Cache-bust +1 each edited.
 
 ### #37 WhatsApp Report: tick-box trip report to copy for Jon's wife
-Not yet authorized to build. Jon (2026-12-09): the report is for his wife, who always wants to know where he is, for how long, and what time zone. Replaces the disabled "WhatsApp Report" button (Trip Wizard footer, "coming soon"). Two sections, and **every line has a tick box**; what is ticked is what is copied.
+Not yet authorized to build. Jon (2026-12-09): the report is for his wife, who always wants to know where he is, for how long, and what time zone. Replaces the disabled "WhatsApp Report" button (Trip Wizard footer, "coming soon"). **One section** (the hotel is split into pieces, so no second "Where I am" section), and **every line has a tick box**; what is ticked is what is copied.
 - [ ] **The button opens a panel** with the tick boxes, a live preview of the exact text, and a **[ Copy ]** button (text to the clipboard, ready to paste into WhatsApp). The ticks are remembered on the phone for next time. WhatsApp bolds with `*stars*`, so headings use stars, not Markdown `#`.
-- [ ] **Section 1, Travel info** (the whole trip, every stop), tick boxes for: **Flights**, **Hotel**, **Objective**, **Time zone**, **Weather**. The layout Jon chose:
-  - `🛫 10:15 AM Cincinnati, OH → Orlando, FL 12:40 PM 🛬` (each time in that airport's own local time; one line per flight; the date of the flight in front: `Wed Dec 9:`) *(date prefix: Claude's addition)*
-  - `🏨 Hotel Name` then, broken down, `📍 address`, `🗺️ City, State`, `🗓️ Nov 29 - Dec 4` (each a tick box under Hotel: name, address, City/State, dates)
-  - `🏥 Objective Name, address` *(Jon's icon; Claude asks: keep the 🏥?)*
-  - `🕞 Central Time, 1 hr behind home` (the hotel's time zone, from the hotel's saved position; "same time as home", "2 hr ahead" as needed; no Validated hotel: the arrival airport's zone)
-  - `☁ 18°C, rain likely 1–4 PM` (the hotel's local weather from the Local Weather code, #31; Setup's temperature unit; left out when no forecast is saved)
-- [ ] **Section 2, "Where I am"** below a divider: just **Hotel name, address, Time zone**, each a tick box. For the stop he is at now (else the next stop). *(Claude's choice: one stop, not every hotel. Change before authorizing if wanted.)*
+- [ ] **Tick boxes** (the whole trip, every stop):
+  - **Flights**: `🛫 10:15 AM Cincinnati, OH → Orlando, FL 12:40 PM 🛬`, one line per flight, each time in that airport's own local time. No date in front (the hotel dates show the days).
+  - **Hotel**, with a tick box for each piece: **name** (`🏨 Hotel Name`), **address** (`📍 address`), **City, State** (`🗺️ City, State`), **dates** (`🗓️ Nov 29 - Dec 4`).
+  - **Objective**: `🏥 Objective Name, address`. **The icon is changeable (Jon):** a small field next to the Objective tick box holds the icon (default 🏥); he can paste another emoji into it (his objective is a clinic or hospital 95% of the time). Remembered with the ticks. A blank field leaves the icon out. *(Claude's choice for where the field sits.)*
+  - **Time zone**: `🕞 Central Time, 1 hr behind home` (the hotel's time zone, from the hotel's saved position; "same time as home", "2 hr ahead" as needed; no Validated hotel: the arrival airport's zone).
+  - **Weather**: `☁ 18°C, rain likely 1–4 PM` (the hotel's local weather from the Local Weather code, #31; Setup's temperature unit; left out when no forecast is saved).
+- [ ] **A trip with several stops** lists each stop's hotel, objective, time zone and weather in trip order, with the flights between them. *(Claude's choice.)*
 - [ ] **Missing information:** a line with nothing to show is left out (no empty "Hotel:"). Confirmation numbers and seats are never in the report.
 - **Extras proposed (not in this build unless Jon asks):** (1) a **Send in WhatsApp** button that opens WhatsApp with the text ready (`wa.me` link), so no pasting; (2) a saved "Send to" label per trip.
-- Files: `script.js`, `index.html`, `styles.css`; the disabled button and its "coming soon" note are replaced. Cache-bust +1 each edited. `APP_VERSION` v1.81 (if #36 is built first; else v1.80). Best built after #36 (no shared code; version order only).
+- Files: `script.js`, `index.html`, `styles.css`; the disabled button and its "coming soon" note are replaced. Cache-bust +1 each edited. `APP_VERSION` v1.81 (if #36 is built first; else v1.80).
 
 ## Build Planner
 
