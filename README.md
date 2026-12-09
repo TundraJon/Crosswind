@@ -38,7 +38,29 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #38 | WhatsApp Report: modular blocks in any order, with 3 saved speed buttons | v1.82 |
+
+### #38 WhatsApp Report: modular blocks in any order, with 3 saved speed buttons
+Not yet authorized to build. Jon (2026-12-09): the report (Build 141) must be modular: separate blocks he can tick and put in any order, to build many different reports for what he wants to say to his wife. Plus 3 speed buttons that save favourite layouts. Reworks the panel from Build 141.
+- [ ] **The blocks** (default order as listed; each has a tick box and ▲ ▼ buttons to move it; a "Reset order" button):
+  1. **Start Date**: `📅 Trip start: Wed Dec 9` *(Claude's wording)*
+  2. **Flight out**: `🛫 10:15 AM City, ST → City, ST 12:40 PM 🛬`, one line per outbound flight
+  3. **Hotel Name**: `🏨 Name`
+  4. **Hotel Street**: `📍 street` (the street line only, not the city or zip; the City, State block has those)
+  5. **Hotel City, State**: `🗺️ City, ST`
+  6. **Hotel Dates**: `🗓️ Nov 29 - Dec 4`
+  7. **Objective**: icon (default 🏥, pasteable, blank for none) + name, address
+  8. **Timezone**: `🕑 Central Time, 2 hr behind home`. The clock shows the hour difference: 1 hr 🕐, 2 hr 🕑, 3 hr 🕒, 4 hr 🕓, 5 hr 🕔, 6 hr or more 🕕; same time as home 🕛 ("same time as home"); a zone ahead of home uses the same clocks with "ahead of home" *(Jon agreed to these picks)*
+  9. **Weather**: `☁ 18°C, rain likely 1–4 PM` (kept as a block, Jon agreed)
+  10. **End Date**: `📅 Trip end: Sat Dec 12` *(Claude's wording)*
+  11. **Flight Home**: the return flights, same line style as Flight out
+- [ ] **Several stops:** Hotel, Objective, Timezone and Weather blocks are written for each stop, one stop after another, together at the position of the first of these blocks in the order; Start Date, Flight out, End Date and Flight Home keep their own position, once. A blank line between stops. *(Claude's choice for the grouping; Jon agreed to "repeat for each stop".)*
+- [ ] **Three speed buttons** at the top of the panel, slots 1, 2, 3. Each stores a whole layout: which blocks are ticked, their order, and the Objective icon. **Tap a filled button: that layout loads into the panel and shows in the preview** (Copy is then one more tap). **Save: "Save to 1 / 2 / 3"** stores the current layout in that slot, with a short name (up to 12 characters, a "Name" field; default "Layout 1"). An empty slot is greyed and says "Empty". The slots and the working layout are remembered on the phone (try/catch around storage). *(Claude's choices: tap loads, it does not copy; the saved named list from the earlier design is these three slots, no longer list. Change before authorizing if wanted.)*
+- [ ] **Unchanged from Build 141:** the live preview, Copy, lines with nothing to show are left out, no confirmation numbers or seats, the Timezone zone from the hotel's saved position (else the arrival airport), the weather from the hotel's forecast, the temperature unit from Setup.
+- **Extras proposed (not in this build unless Jon asks):** (1) a "Copy now" tap-and-hold on a speed button, so one gesture builds and copies; (2) show the three speed buttons next to the WhatsApp Report button on the Trip Wizard screen; (3) a Send in WhatsApp button (`wa.me` link).
+- Files: `script.js` (rework of `waBuild()`, the tick list, storage: the old `crosswindWaReport` ticks carry over), `index.html`, `styles.css`. Cache-bust +1 each edited. `APP_VERSION` v1.82.
 
 ## Build Planner
 
