@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.74';
+  const APP_VERSION = '1.75';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -1608,7 +1608,7 @@
       dashTrack.innerHTML = '';
       dashCard.innerHTML = '<div class="qc-line">No active trip — create one in Trip Wizard</div>';
       dashCard.style.display = 'block'; cardAir.style.display = 'none';
-      dashAddr = ''; dashDock.style.display = 'none'; stopAir(); stopDrive(); cardGround.style.display = 'none'; wxUpdate(true);
+      dashAddr = ''; dashDock.style.display = 'none'; stopAir(); stopDrive(); cardGround.style.display = 'none'; wxUpdate(true); lwUpdate(true);
       return;
     }
     const nodes = buildNodes();
@@ -1638,7 +1638,7 @@
     dashCard.style.display = (showAir || showGround) ? 'none' : 'block';
     cardAir.style.display = showAir ? 'block' : 'none';
     cardGround.style.display = showGround ? 'block' : 'none';
-    wxUpdate(showAir || showGround, node);
+    wxUpdate(showAir || showGround, node); lwUpdate(showAir || showGround, node);
     if (showAir) { airNode = node; airJourney = journeyInfo(node); startAir(); } else { airNode = null; airJourney = null; stopAir(); }
     if (showGround) startDrive(dashCompass); else stopDrive();
     const copyShown = COPY_ADDR_TYPES.indexOf(node.type) >= 0;
@@ -2342,6 +2342,117 @@
   }
   document.getElementById('wxRows').addEventListener('click', e => { const row = e.target.closest('.wx-row'); if (!row) return; wxOpen[row.dataset.code] = !wxOpen[row.dataset.code]; wxDraw(wxAirports()); });
   document.getElementById('wxRefresh').addEventListener('click', () => wxLoad(wxAirports().map(r => r.code), true));
+
+  /* ============ LOCAL WEATHER (hourly forecast for a map position: Hotel and Objective steps, and the drive on Rental / Rental Return) ============ */
+  /* National Weather Service API, free, no key, web pages allowed: /points/<lat>,<lon> gives the forecast address (kept for good), its forecastHourly gives about 6 days, hour by hour.
+     One fetch when a step is shown, kept 30 minutes per place; no background polling. The last answer stays on the phone for offline. This is the weather forecast, not road reports. */
+  const NWS_KEY = 'crosswindNws', NWS_FRESH_MS = 30 * 60000, NWS_RETRY_MS = 60000;
+  let nwsCache = { pts: {}, hr: {} }, nwsBusy = {};
+  try { const c = JSON.parse(localStorage.getItem(NWS_KEY) || '{}'); if (c && c.pts && c.hr) nwsCache = c; } catch (e) { nwsCache = { pts: {}, hr: {} }; }
+  function nwsSave() {
+    try { const ks = Object.keys(nwsCache.hr); if (ks.length > 14) ks.sort((a, b) => nwsCache.hr[a].saved - nwsCache.hr[b].saved).slice(0, ks.length - 14).forEach(k => delete nwsCache.hr[k]); localStorage.setItem(NWS_KEY, JSON.stringify(nwsCache)); } catch (e) {}
+  }
+  function nwsKey(lat, lon) { return (+lat).toFixed(3) + ',' + (+lon).toFixed(3); }
+  function nwsNum(t) { const m = String(t || '').match(/\d+/g); return m ? +m[m.length - 1] : 0; }
+  async function nwsFetch(lat, lon) {
+    const key = nwsKey(lat, lon); let pt = nwsCache.pts[key];
+    if (!pt) {
+      const j = await wxGet('https://api.weather.gov/points/' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4)), q = j && j.properties;
+      if (!q || !q.forecastHourly) return { saved: Date.now(), none: true };
+      const rl = q.relativeLocation && q.relativeLocation.properties || {};
+      pt = nwsCache.pts[key] = { url: q.forecastHourly, city: rl.city || '', st: rl.state || '' };
+    }
+    const f = await wxGet(pt.url), per = f && f.properties && f.properties.periods;
+    if (!per || !per.length) throw new Error('no forecast');
+    return { saved: Date.now(), city: pt.city, st: pt.st, periods: per.map(x => ({ t: Date.parse(x.startTime), e: Date.parse(x.endTime), h: String(x.startTime), temp: x.temperatureUnit === 'C' ? Math.round(x.temperature * 9 / 5 + 32) : x.temperature, pop: (x.probabilityOfPrecipitation && x.probabilityOfPrecipitation.value) || 0, wind: nwsNum(x.windSpeed), sf: String(x.shortForecast || '') })) };
+  }
+  /* { data, stale } for a position: the kept copy when it is fresh, else one fetch; a failed or offline fetch gives the old copy (stale) */
+  function nwsGet(lat, lon, force) {
+    const key = nwsKey(lat, lon), c = nwsCache.hr[key];
+    if (c && !force && Date.now() - c.saved < NWS_FRESH_MS) return Promise.resolve({ data: c, stale: false });
+    if (nwsBusy[key]) return nwsBusy[key];
+    if (!navigator.onLine) return Promise.resolve({ data: c || null, stale: true, failed: true });
+    nwsBusy[key] = nwsFetch(lat, lon).then(d => { nwsCache.hr[key] = d; nwsSave(); return { data: d, stale: false }; }).catch(() => ({ data: c || null, stale: true, failed: true })).then(r => { delete nwsBusy[key]; return r; });
+    return nwsBusy[key];
+  }
+  function nwsHr(h) { const x = +String(h).slice(11, 13); return (x % 12 || 12) + ' ' + (x < 12 ? 'AM' : 'PM'); }
+  function nwsTemp(f) { return currentUnits().temp === 'c' ? Math.round((f - 32) * 5 / 9) + ' °C' : f + ' °F'; }
+  function nwsWindTxt(mph) { return mph <= 5 ? 'light wind' : 'wind ' + (currentUnits().speed === 'kph' ? Math.round(mph * 1.609) + ' km/h' : mph + ' mph'); }
+  /* the forecast hour that holds a moment (null when the forecast does not reach it) */
+  function nwsSlotAt(periods, ms) { return periods.find(x => ms >= x.t && ms < x.e) || null; }
+  /* a plain sentence for one forecast hour: "67 °F, patchy fog, light wind" (+ the chance of rain when 20% or more) */
+  function nwsSlotTxt(x) { return nwsTemp(x.temp) + ', ' + x.sf.toLowerCase() + (x.pop >= 20 && !/rain|shower|thunder|drizzle|snow/i.test(x.sf) ? ' (' + x.pop + '% chance of rain)' : '') + ', ' + nwsWindTxt(x.wind); }
+  /* the driving read of a list of forecast hours: level 0 Good, 1 Caution, 2 Poor, and the plain lines behind it */
+  function nwsDriving(slots) {
+    const wet = slots.filter(x => x.pop >= 50 || /rain|shower|thunder|drizzle/i.test(x.sf)), lines = []; let level = 0;
+    const bump = n => { if (n > level) level = n; };
+    if (slots.some(x => /thunder/i.test(x.sf))) { bump(2); lines.push('Thunderstorms possible: drive carefully'); }
+    if (slots.some(x => /snow|sleet|ice|freezing|flurr|wintry|blizzard/i.test(x.sf))) { bump(2); lines.push('Snow or ice possible: drive carefully'); }
+    if (slots.some(x => /dense fog/i.test(x.sf))) { bump(2); lines.push('Dense fog: very low visibility'); }
+    else if (slots.some(x => /fog/i.test(x.sf))) { bump(1); lines.push('Fog: low visibility'); }
+    if (wet.length && !slots.some(x => /thunder/i.test(x.sf))) { bump(1); const last = wet[wet.length - 1], e = (+String(last.h).slice(11, 13) + 1) % 24, a = nwsHr(wet[0].h), b = (e % 12 || 12) + ' ' + (e < 12 ? 'AM' : 'PM'); lines.push('Rain likely ' + (a === b ? 'around ' + a : a + ' to ' + b) + ' (' + Math.max.apply(null, wet.map(x => x.pop)) + '%): wet roads, allow extra time'); }
+    const gust = Math.max.apply(null, slots.map(x => x.wind));
+    if (gust >= 25) { bump(1); lines.push('Strong wind (' + (currentUnits().speed === 'kph' ? Math.round(gust * 1.609) + ' km/h' : gust + ' mph') + ' or more)'); }
+    if (Math.min.apply(null, slots.map(x => x.temp)) <= 32) { bump(1); lines.push('Below freezing: icy spots possible'); }
+    return { level, lines: lines.length ? lines : ['No driving concerns'] };
+  }
+  const NWS_LEVEL = [{ k: 'low', t: 'Good' }, { k: 'mod', t: 'Caution' }, { k: 'high', t: 'Poor' }];
+  /* Local Weather card on the Hotel and Objective steps */
+  let lwNode = null, lwTried = {};
+  function lwTarget(node) {
+    const t = dashCompassTarget(node); if (!t || t.lat == null) return null;
+    return { lat: t.lat, lon: t.lon, name: t.name };
+  }
+  function lwDraw() {
+    const body = document.getElementById('lwBody'); if (!body || !lwNode) return;
+    const t = lwTarget(lwNode); let h = '';
+    if (!t) h = '<div class="wx-none">Validate the address to see the weather here.</div>';
+    else {
+      const key = nwsKey(t.lat, t.lon), c = nwsCache.hr[key], busy = !!nwsBusy[key];
+      if (!c) h = '<div class="wx-none">' + (busy ? 'Loading…' : (!navigator.onLine ? 'Offline. No saved forecast yet.' : (lwTried[key] ? 'Could not load. Try Refresh.' : 'Loading…'))) + '</div>';
+      else if (c.none) h = '<div class="wx-none">No forecast for this place (the weather service covers the United States).</div>';
+      else {
+        const per = c.periods, now = Date.now(), d = effDates()['hIn:' + lwNode.stopIndex + ':0'], t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const today = !d || (d.getFullYear() === t0.getFullYear() && d.getMonth() === t0.getMonth() && d.getDate() === t0.getDate());
+        const stale = !navigator.onLine || (lwTried[key] && lwTried[key] > c.saved), age = wxAge(c.saved), place = (lwNode.type === 'hotel' ? 'Hotel' : 'Objective') + (c.city ? ', near ' + c.city + (c.st ? ', ' + c.st : '') : '');
+        let slots, lead = '', note = '';
+        if (d && !today && d.getTime() < t0.getTime()) note = 'This day has passed.';
+        else if (today) { slots = per.filter(x => x.e > now && x.t < now + 6 * 3600000); lead = 'Now'; }
+        else {
+          const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          slots = per.filter(x => String(x.h).slice(0, 10) === iso && +String(x.h).slice(11, 13) >= 8 && +String(x.h).slice(11, 13) < 20); lead = '8 AM';
+        }
+        if (!note && (!slots || !slots.length)) note = 'Forecast is not available that far ahead yet.';
+        h = '<div class="wx-top"><b class="wx-code">' + esc(place) + '</b><span class="wx-age' + (age.m >= 180 ? ' old' : '') + '">Forecast ' + age.text + (stale ? ' · offline copy' : '') + '</span></div>';
+        if (note) h += '<div class="wx-none">' + esc(note) + '</div>';
+        else {
+          const lo = Math.min.apply(null, slots.map(x => x.temp)), hi = Math.max.apply(null, slots.map(x => x.temp)), dr = nwsDriving(slots);
+          h += '<div class="lw-line"><b>' + lead + '</b> ' + esc(nwsSlotTxt(slots[0])) + '.</div>' +
+            '<div class="lw-line">' + (today ? 'Next 6 hours' : '8 AM to 8 PM') + ': ' + esc(lo === hi ? nwsTemp(lo) : nwsTemp(lo) + ' to ' + nwsTemp(hi)) + '.</div>' +
+            '<div class="lw-line"><span class="wx-risk risk-' + NWS_LEVEL[dr.level].k + '">Driving: ' + NWS_LEVEL[dr.level].t + '</span> ' + esc(dr.lines.join('. ')) + '.</div>';
+        }
+      }
+    }
+    body.innerHTML = h;
+  }
+  function lwLoad(force) {
+    const t = lwNode && lwTarget(lwNode), msg = document.getElementById('lwMsg'); if (!t) return;
+    const key = nwsKey(t.lat, t.lon), c = nwsCache.hr[key];
+    if (!navigator.onLine) { if (msg) msg.textContent = force ? 'Offline. Showing the last saved forecast.' : ''; return; }
+    if (!force && ((c && Date.now() - c.saved < NWS_FRESH_MS) || (lwTried[key] && Date.now() - lwTried[key] < NWS_RETRY_MS) || nwsBusy[key])) return;
+    if (msg) msg.textContent = '';
+    nwsGet(t.lat, t.lon, force).then(r => { if (r.failed) lwTried[key] = Date.now(); else delete lwTried[key]; lwDraw(); });
+    lwDraw();
+  }
+  function lwUpdate(hide, node) {
+    const card = document.getElementById('cardLw'); if (!card) return;
+    const ok = !hide && node && (node.type === 'hotel' || node.type === 'destination');
+    lwNode = ok ? node : null; card.style.display = ok ? 'block' : 'none';
+    if (!ok) return;
+    lwDraw();
+    if (document.getElementById('screenDash').classList.contains('active')) lwLoad(false);
+  }
+  document.getElementById('lwRefresh').addEventListener('click', () => lwLoad(true));
 
   /* ============ PLACE LOOKUP + DRIVING COMPASS (works offline once an address is located) ============ */
   /* An address is turned into coordinates once, while online (OpenStreetMap Nominatim, address text only, one request at a time), and saved with the address. */

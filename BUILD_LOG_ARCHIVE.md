@@ -850,3 +850,8 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 ### Build 129: Privacy fix: real street removed from a code comment (completed)
 - [x] `script.js`: one comment used a real street as its example; now an invented one (`100 Sample Ln`). No behaviour change. `APP_VERSION` 1.68→1.69, `script.js?v=72`→`73`. The old text is still in git history (Build 127 commit).
 - Worked? Yes. Tests: 1 (syntax check; version label by the same code path). JS errors: not measured (a comment changed).
+
+### Build 130: Located address: the button becomes a green "Validated" button (completed)
+- [x] `script.js`: `setLookupBtn()`/`lookupBtnHTML()` set the button on all four addresses: "📍 Lookup Address", or once Located a green, untappable "📍 Validated" (exact) / "🛣️ Validated" (street only); a saved yes/no `street` value (Home profile `addrStreet`, Hotel and Objective `street`, rental `retStreet`; old positions count as exact); the separate Setup badge and its code removed. `styles.css`: `.suggest-btn.validated`. `index.html`: badge removed. `APP_VERSION` 1.69→1.70, `script.js?v=73`→`74`, `styles.css?v=50`→`51`.
+- Worked? Yes. Tests: 53 (14 new: all four addresses exact and street-only, green text and outline, kept after a reload, edit goes back to Lookup Address; plus the 29 and 10 earlier address checks re-run with badge checks changed to button checks). JS errors: 0 (page and console). Screenshot of the Home card looked at: green outlined "📍 Validated".
+- **Not checked:** the 🛣️ icon's look on the phone's emoji font; the live map.

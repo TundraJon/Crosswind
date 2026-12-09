@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 130: Located address: the button becomes a green "Validated" button (completed)
-- [x] `script.js`: `setLookupBtn()`/`lookupBtnHTML()` set the button on all four addresses: "📍 Lookup Address", or once Located a green, untappable "📍 Validated" (exact) / "🛣️ Validated" (street only); a saved yes/no `street` value (Home profile `addrStreet`, Hotel and Objective `street`, rental `retStreet`; old positions count as exact); the separate Setup badge and its code removed. `styles.css`: `.suggest-btn.validated`. `index.html`: badge removed. `APP_VERSION` 1.69→1.70, `script.js?v=73`→`74`, `styles.css?v=50`→`51`.
-- Worked? Yes. Tests: 53 (14 new: all four addresses exact and street-only, green text and outline, kept after a reload, edit goes back to Lookup Address; plus the 29 and 10 earlier address checks re-run with badge checks changed to button checks). JS errors: 0 (page and console). Screenshot of the Home card looked at: green outlined "📍 Validated".
-- **Not checked:** the 🛣️ icon's look on the phone's emoji font; the live map.
-
 ### Build 131: The unit goes between commas in a cleaned-up address (completed)
 - [x] `script.js`: `withUnit()` now puts the unit after the street between commas, first letter capitalized ("100 Sample Lane, Unit 4, Orlando, FL 32801"); no comma after the street → the unit goes at the end after a comma. One function, so the automatic lookup and the list pick on all four addresses both change. `APP_VERSION` 1.70→1.71, `script.js?v=74`→`75`.
 - Worked? Yes. Tests: 60 (7 new: lowercase suite, Ste, #12, two unit parts, no unit, list pick with Apt, kept after reload; plus the 53 earlier address checks re-run with the new format; one first-run fail was an old version number in a test). JS errors: 0 (page and console).
@@ -37,21 +32,16 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 20 (stand-in weather: ratings and colours, sentences with no codes, TEMPO makes "possible" and Moderate, top line, Details hidden then shown with raw text, honesty line, card shown on Flight / Uber out / Rental Return / Return Flight and hidden on Home, Rental, Hotel, Objective, Uber Home, no-time sentence). JS errors: 0. Screenshot looked at.
 - **Not checked:** the Layover step (the test trip has one flight); a live-service run; the old Build 133 test suite no longer applies (its card layout changed).
 
+### Build 135: Local Weather card on the Hotel and Objective steps (completed)
+- [x] `script.js`: new Local Weather section: `nwsFetch()`, `nwsGet()` (National Weather Service `/points` once per place, then `forecastHourly`, kept 30 minutes in `crosswindNws`, last copy kept for offline), `nwsDriving()` (Good / Caution / Poor from rain 50%+, thunderstorms, snow or ice, fog, wind 25 mph+, below freezing), `lwDraw()`, `lwLoad()`, `lwUpdate()`. Shown on Hotel and Objective only, from the saved position; "Validate the address to see the weather here." when none. Step date: today = now and the next 6 hours; a later day = 8 AM to 8 PM that day; past or beyond the forecast = a plain message. The step date is the Hotel check-in date for both steps. Temperature and wind follow Setup's units. `index.html` (card), `styles.css` (`.lw-line`). `APP_VERSION` 1.74→1.75, `script.js?v=80`→`81`, `styles.css?v=53`→`54`. The hourly code is shared with #32.
+- Worked? Yes. Tests: 25 with stand-in answers (message when not validated and no calls; Hotel Located then 2 calls; place name; Now line; 6-hour range; Caution with rain hours and chance; Good; Poor snow; below freezing; Celsius; later day 8 AM to 8 PM; 9 days out; Refresh makes one call; no call on reopen; hidden on Flight, Home, Rental, Uber, Rental Return; failed fetch shows the offline copy) plus 1 live check of the real service (156 hours for a Kentucky position). JS errors: 0 from the app (1 console line from the test's own blocked network). Screenshot looked at.
+- **Not checked:** the card with a real Validated Objective; a place outside the United States (shown as "No forecast"); how it reads on a real phone.
+
 ## Build Queue
 
 | # | Item | Target version |
 |---|---|---|
-| #31 | Local weather on the Hotel and Objective steps | v1.75 |
 | #32 | Drive weather: the forecast along the drive, hour by hour (Rental and Rental Return steps) | v1.76 |
-
-### #31 Local weather on the Hotel and Objective steps
-Not yet authorized to build. Jon (2026-12-09): the airport weather is no use at the Rental, Hotel and Objective steps, but basic weather there would show whether he will be driving in rain. (The drive itself became #32.) A separate card from #30, shown on those steps only.
-- **Source (checked live on 2026-12-09):** the National Weather Service API, which takes a map position: `api.weather.gov/points/<lat>,<lon>` returns the forecast address, then its `forecast/hourly` gives, hour by hour for about 6 days: temperature, short forecast ("Patchy Fog", "Rain Showers"), chance of rain in percent and wind. Free, no key, web pages allowed. The position is the one already saved for the Hotel and Objective addresses (the green "Validated" button). The forecast address for a position is kept (it never changes), so the second call is made once per place.
-- [ ] **A "Local Weather" card** (cyan, same look as the other Dashboard cards) on the Hotel and Objective steps: that place's saved position. If the address is not Validated: "Validate the address to see the weather here." The Rental step does not get this card: its drive is covered by #32 (Jon, 2026-12-09).
-- [ ] **When it looks.** The step's date: if it is today, from now for the next 6 hours; if a later day (within the 6 days the service covers), 8 AM to 8 PM that day; beyond that "Forecast is not available that far ahead yet." *(Claude's choice.)*
-- [ ] **What it says, in plain English:** a line like "Now 67 °F, patchy fog, light wind." and a **Driving** line: "No driving concerns" / "Rain likely 2 to 5 PM (60%): wet roads, allow extra time" / "Snow or ice possible: drive carefully" / "Fog: low visibility" / "Strong wind (25 mph or more)" / "Below freezing: icy spots possible". Rain counts when the chance is 50% or more or the forecast says rain, showers or thunderstorms. Temperature uses Setup's Temperature unit; wind uses Setup's Speed unit. Nothing is shown as a prediction of road conditions: "From the forecast, not road reports."
-- [ ] **Fetching and offline:** one fetch when the step is shown (the forecast is kept 30 minutes per place), a Refresh button, no background polling; the last answer is kept on the phone and shown offline with its age.
-- Files: `script.js`, `index.html`, `styles.css`. Cache-bust +1 each edited. `APP_VERSION` v1.75. The test uses stand-in forecasts plus one live check.
 
 ### #32 Drive weather: the forecast along the drive, hour by hour (Rental and Rental Return steps)
 Not yet authorized to build. Jon (2026-12-09): he has a 2.5-hour drive from the airport to the hotel (and back). He wants the weather for the whole drive, like flight information: at the start, and for each hour along the way, at the place and time he should be there. Jon's idea: split the drive into 1-hour chunks; for each chunk find the point that far along the route and read the forecast there for the hour he will be there; refresh every 30 minutes.
