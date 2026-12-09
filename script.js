@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.80';
+  const APP_VERSION = '1.81';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2361,7 +2361,7 @@
       const j = await wxGet('https://api.weather.gov/points/' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4)), q = j && j.properties;
       if (!q || !q.forecastHourly) return { saved: Date.now(), none: true };
       const rl = q.relativeLocation && q.relativeLocation.properties || {};
-      pt = nwsCache.pts[key] = { url: q.forecastHourly, city: rl.city || '', st: rl.state || '' };
+      pt = nwsCache.pts[key] = { url: q.forecastHourly, city: rl.city || '', st: rl.state || '', tz: q.timeZone || '' };
     }
     const f = await wxGet(pt.url), per = f && f.properties && f.properties.periods;
     if (!per || !per.length) throw new Error('no forecast');
@@ -2601,6 +2601,119 @@
     dwTimer = setInterval(() => { if (!document.hidden && dwNode && dwAuto && document.getElementById('screenDash').classList.contains('active')) dwRun(true); }, DW_REFRESH_MS);
   }
   document.getElementById('dwRefresh').addEventListener('click', () => { const m = document.getElementById('dwMsg'); if (!navigator.onLine) { if (m) m.textContent = 'Offline. Showing the last saved forecast.'; } else if (m) m.textContent = ''; dwRun(true); });
+
+  /* ============ WHATSAPP REPORT (Trip Wizard footer): a tick-box trip report to copy and paste into WhatsApp ============ */
+  /* Everything ticked is copied as plain text with WhatsApp-friendly icons; what is ticked is remembered on the phone. Confirmation numbers and seats are never included. */
+  const WA_KEY = 'crosswindWaReport', WA_DEFAULT = { flights: true, hName: true, hAddr: true, hCity: true, hDates: true, obj: true, tz: true, wx: true, icon: '🏥' };
+  let waPref = Object.assign({}, WA_DEFAULT), waSeq = 0;
+  try { const r = JSON.parse(localStorage.getItem(WA_KEY) || 'null'); if (r && typeof r === 'object') Object.keys(WA_DEFAULT).forEach(k => { if (typeof r[k] === typeof WA_DEFAULT[k]) waPref[k] = r[k]; }); } catch (e) {}
+  function waSave() { try { localStorage.setItem(WA_KEY, JSON.stringify(waPref)); } catch (e) {} }
+  /* the offset (hours) of an airport zone [standard offset, uses DST] at a moment */
+  function zoneOffAt(zone, ms) {
+    let off = zone[0];
+    if (zone[1]) { const wall = ms + zone[0] * 3600000, yy = new Date(wall).getUTCFullYear(); if (wall >= Date.UTC(yy, 2, nthSunday(yy, 2, 2), 2) && wall < Date.UTC(yy, 10, nthSunday(yy, 10, 1), 2)) off += 1; }
+    return off;
+  }
+  const WA_ZONE_NAMES = { '-5': 'Eastern', '-6': 'Central', '-7': 'Mountain', '-8': 'Pacific', '-9': 'Alaska', '-10': 'Hawaii' };
+  /* the time zone (IANA name) of a map position from the weather service; null when offline or unknown */
+  async function nwsZone(lat, lon) {
+    const key = nwsKey(lat, lon), pt = nwsCache.pts[key]; if (pt && pt.tz) return pt.tz;
+    if (!navigator.onLine) return null;
+    try { const j = await wxGet('https://api.weather.gov/points/' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4)), q = j && j.properties; if (!q || !q.timeZone) return null; if (pt) { pt.tz = q.timeZone; nwsSave(); } return q.timeZone; } catch (e) { return null; }
+  }
+  function waClock(d) { const h = d.getHours(); return (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  function waDay(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+  /* "City, ST" out of "street, City, ST zip" (or just the city when no state can be found) */
+  function waCityState(addr) {
+    const q = splitUnit(String(addr || '')).q, parts = q.split(',').map(x => x.trim()).filter(Boolean);
+    for (let i = parts.length - 1; i >= 1; i--) { const m = /^([A-Za-z]{2})(?:\s+\d{5}(?:-\d{4})?)?$/.exec(parts[i]); if (m) return parts[i - 1] + ', ' + m[1].toUpperCase(); }
+    return cityPart(addr);
+  }
+  /* "🕞 Central Time, 1 hr behind home": the hotel's zone (from its saved position; else the arrival airport's) against the Home Airport's */
+  async function waZoneLine(st, si, d0, homeZone) {
+    const ap = airportByCode(rentalAirportCode(si)), h = st.hotel, hasPos = h.lat != null && h.lon != null;
+    const lat = hasPos ? h.lat : (ap && ap.lat), lon = hasPos ? h.lon : (ap && ap.lon); if (lat == null) return '';
+    const ms = new Date((d0 || new Date()).getFullYear(), (d0 || new Date()).getMonth(), (d0 || new Date()).getDate(), 12).getTime();
+    let name = '', off = null; const tz = hasPos ? await nwsZone(lat, lon) : null;
+    if (tz) {
+      try {
+        const parts = f => new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: tz }, f)).formatToParts(new Date(ms)).find(x => x.type === 'timeZoneName').value;
+        name = parts({ timeZoneName: 'longGeneric' }); const m = /GMT([+-]\d+)(?::(\d+))?/.exec(parts({ timeZoneName: 'shortOffset' })); if (m) off = +m[1] + (m[2] ? Math.sign(+m[1] || 1) * (+m[2]) / 60 : 0);
+      } catch (e) { name = ''; off = null; }
+    }
+    if (!name || off == null) { const z = airportZone(ap && ap.code); if (!z) return ''; off = zoneOffAt(z, ms); name = (WA_ZONE_NAMES[String(z[0])] || 'Local') + ' Time'; }
+    const homeOff = homeZone ? zoneOffAt(homeZone, ms) : -new Date(ms).getTimezoneOffset() / 60, diff = off - homeOff, n = Math.abs(diff), hrs = (n % 1 ? n.toFixed(1) : String(n)) + ' hr';
+    return '🕞 ' + name + ', ' + (diff === 0 ? 'same time as home' : hrs + (diff < 0 ? ' behind home' : ' ahead of home'));
+  }
+  /* "☁ 18°C, rain likely 1–4 PM": the hotel's local weather (today: now to 6 hours on; a later day: 8 AM to 8 PM); '' when no forecast */
+  async function waWeatherLine(st, d0) {
+    const h = st.hotel; if (h.lat == null || h.lon == null) return '';
+    const r = await nwsGet(h.lat, h.lon, false), per = r.data && r.data.periods; if (!per) return '';
+    const now = Date.now(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const today = !d0 || d0.getTime() <= t0.getTime() || (d0.getFullYear() === t0.getFullYear() && d0.getMonth() === t0.getMonth() && d0.getDate() === t0.getDate());
+    let slots;
+    if (today) slots = per.filter(x => x.e > now && x.t < now + 6 * 3600000);
+    else { const iso = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0'); slots = per.filter(x => String(x.h).slice(0, 10) === iso && +String(x.h).slice(11, 13) >= 8 && +String(x.h).slice(11, 13) < 20); }
+    if (!slots.length) return '';
+    const hr = x => { const v = +String(x).slice(11, 13); return v % 12 || 12; }, ap = x => +String(x).slice(11, 13) < 12 ? 'AM' : 'PM';
+    const wet = slots.filter(x => x.pop >= 50 || /rain|shower|thunder|drizzle/i.test(x.sf));
+    let what = slots[0].sf.toLowerCase();
+    if (slots.some(x => /thunder/i.test(x.sf))) what = 'thunderstorms possible';
+    else if (slots.some(x => /snow|sleet|ice|freezing|flurr|wintry|blizzard/i.test(x.sf))) what = 'snow or ice possible';
+    else if (wet.length) { const last = wet[wet.length - 1], e = (+String(last.h).slice(11, 13) + 1) % 24, a = hr(wet[0].h) + (ap(wet[0].h) !== (e < 12 ? 'AM' : 'PM') ? ' ' + ap(wet[0].h) : ''), b = (e % 12 || 12) + ' ' + (e < 12 ? 'AM' : 'PM'); what = 'rain likely ' + (a === b ? b : a + '–' + b); }
+    return '☁ ' + nwsTemp(slots[0].temp).replace(' °', '°') + ', ' + what;
+  }
+  /* the report text for the ticks in pref ('' when there is nothing to send, null when no trip is open) */
+  async function waBuild(pref) {
+    const trip = activeTrip(); if (!trip) return null;
+    const eff = effDates(), ap = effAirports(), home = airportCode(homeAirportInput.value), homeZone = home ? airportZone(home) : null, blocks = [];
+    const flight = (key, f) => {
+      const e = ap[key] || {}, a = airportByCode(e.from), b = airportByCode(e.to); if (!a || !b) return '';
+      const d1 = parseSmartTime(f.dep, new Date()), d2 = parseSmartTime(f.arr, new Date());
+      return '🛫 ' + (d1 ? waClock(d1) + ' ' : '') + a.city + ', ' + a.state + ' → ' + b.city + ', ' + b.state + (d2 ? ' ' + waClock(d2) : '') + ' 🛬';
+    };
+    for (let si = 0; si < wizardState.stops.length; si++) {
+      const st = wizardState.stops[si], h = st.hotel, o = st.destination, lines = [], hasHotel = !!(h.name.trim() || h.address.trim());
+      if (pref.flights) st.flights.forEach((f, fi) => { const l = flight('f:' + si + ':' + fi, f); if (l) lines.push(l); });
+      if (hasHotel) {
+        if (pref.hName && h.name.trim()) lines.push('🏨 ' + h.name.trim());
+        if (pref.hAddr && h.address.trim()) lines.push('📍 ' + h.address.trim());
+        const cs = pref.hCity ? waCityState(h.address) : ''; if (cs) lines.push('🗺️ ' + cs);
+        const d1 = eff['hIn:' + si + ':0'], d2 = eff['hOut:' + si + ':0'];
+        if (pref.hDates && d1 && d2) lines.push('🗓️ ' + (d1.getTime() === d2.getTime() ? waDay(d1) : waDay(d1) + ' - ' + waDay(d2)));
+      }
+      if (pref.obj) { const t = [o.name.trim(), o.address.trim()].filter(Boolean).join(', '); if (t) lines.push((pref.icon ? pref.icon + ' ' : '') + t); }
+      if (pref.tz) { const l = await waZoneLine(st, si, eff['hIn:' + si + ':0'], homeZone); if (l) lines.push(l); }
+      if (pref.wx) { const l = await waWeatherLine(st, eff['hIn:' + si + ':0']); if (l) lines.push(l); }
+      if (lines.length) blocks.push(lines.join('\n'));
+    }
+    if (pref.flights) { const rl = []; wizardState.returnFlights.forEach((f, fi) => { const l = flight('rf:' + fi + ':0', f); if (l) rl.push(l); }); if (rl.length) blocks.push(rl.join('\n')); }
+    return blocks.join('\n\n');
+  }
+  const WA_TICKS = [['flights', 'Flights'], ['hName', 'Hotel name', 1], ['hAddr', 'Hotel address', 1], ['hCity', 'Hotel City, State', 1], ['hDates', 'Hotel dates', 1], ['obj', 'Objective'], ['tz', 'Time zone'], ['wx', 'Weather']];
+  function waDrawTicks() {
+    document.getElementById('waTicks').innerHTML = WA_TICKS.map(t => (t[0] === 'hName' ? '<div class="wa-head">Hotel</div>' : '') + '<label class="chk-line' + (t[2] ? ' wa-sub' : '') + '"><input type="checkbox" data-wa="' + t[0] + '"' + (waPref[t[0]] ? ' checked' : '') + '> ' + t[1] + '</label>' +
+      (t[0] === 'obj' ? '<div class="wa-sub fld-note">Icon <input type="text" id="waIcon" class="wa-icon" maxlength="8" value="' + esc(waPref.icon) + '"> paste any emoji, or clear it for none</div>' : '')).join('');
+  }
+  async function waPreview() {
+    const seq = ++waSeq, box = document.getElementById('waPreview'), t = await waBuild(waPref); if (seq !== waSeq) return;
+    box.textContent = t === null ? 'Open a trip first.' : (t || 'Nothing to send: tick something, or fill in the trip.'); box.dataset.empty = t ? '' : '1';
+  }
+  const waModal = document.getElementById('waModal');
+  document.getElementById('whatsappReportBtn').addEventListener('click', () => { waDrawTicks(); document.getElementById('waMsg').textContent = ''; waModal.classList.add('open'); waPreview(); });
+  document.getElementById('waClose').addEventListener('click', () => waModal.classList.remove('open'));
+  waModal.addEventListener('click', e => { if (e.target === waModal) waModal.classList.remove('open'); });
+  document.getElementById('waTicks').addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.wa; if (!k) return; waPref[k] = e.target.checked; waSave(); waPreview(); });
+  document.getElementById('waTicks').addEventListener('input', e => { if (e.target.id !== 'waIcon') return; waPref.icon = e.target.value.trim(); waSave(); waPreview(); });
+  document.getElementById('waCopy').addEventListener('click', async () => {
+    const box = document.getElementById('waPreview'), msg = document.getElementById('waMsg'); if (box.dataset.empty === '1' || !box.textContent) { msg.textContent = 'Nothing to copy yet.'; return; }
+    const txt = box.textContent;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(txt);
+      else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+      msg.textContent = 'Copied. Paste it into WhatsApp.';
+    } catch (err) { msg.textContent = 'Could not copy. Select the text above and copy it by hand.'; }
+  });
 
   /* ============ PLACE LOOKUP + DRIVING COMPASS (works offline once an address is located) ============ */
   /* An address is turned into coordinates once, while online (OpenStreetMap Nominatim, address text only, one request at a time), and saved with the address. */

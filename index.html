@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#10161f">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=55">
+<link rel="stylesheet" href="styles.css?v=56">
 </head>
 <body>
 
@@ -151,9 +151,8 @@
       <div class="pipeline-footer">
         <span class="chip add" id="newProjectBtn">+ Create New Project</span>
         <span class="chip add" id="importItinBtn">⇪ Import Itinerary</span>
-        <button class="btn primary small" id="whatsappReportBtn" disabled title="Coming soon">📋 WhatsApp Report</button>
+        <button class="btn primary small" id="whatsappReportBtn">📋 WhatsApp Report</button>
       </div>
-      <div class="fld-note" style="text-align:right;">WhatsApp Report: coming soon</div>
     </div>
 
     <div class="card">
@@ -421,6 +420,17 @@
 </div>
 
 <!-- Import a booking: files (.ics, PDF) or pasted text, then a preview to confirm -->
+<div class="modal-overlay" id="waModal">
+  <div class="modal-card" style="max-height:88vh; overflow-y:auto;">
+    <div class="modal-title">WhatsApp Report</div>
+    <div class="card-sub">Tick what to send. The text below is exactly what is copied.</div>
+    <div id="waTicks"></div>
+    <pre class="wa-prev" id="waPreview"></pre>
+    <div class="fld-note" id="waMsg"></div>
+    <div class="btn-row" style="margin-top:10px;"><button class="btn ghost" id="waClose">Close</button><button class="btn primary grow" id="waCopy">[ Copy ]</button></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="itinModal">
   <div class="modal-card" style="max-height:88vh; overflow-y:auto;">
     <div class="modal-title">Import Itinerary</div>
@@ -481,7 +491,7 @@
 <script src="airports.js?v=1"></script>
 <script src="hotel-brands.js?v=2"></script>
 <script src="booking-parser.js?v=5"></script>
-<script src="script.js?v=86"></script>
+<script src="script.js?v=87"></script>
 
 </body>
 </html>

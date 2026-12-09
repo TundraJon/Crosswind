@@ -387,3 +387,7 @@
   .wx-more { font-size: 0.7rem; color: var(--cyan); margin-top: 6px; }
   .lw-line { font-size: 0.8rem; line-height: 1.4; margin-top: 6px; }
   .dw-time { font-size: 0.72rem; color: var(--text-dim); min-width: 68px; padding-top: 2px; }
+  .wa-sub { margin-left: 22px; }
+  #waIcon { width: 64px; text-align: center; display: inline-block; margin: 0 6px; padding: 4px; }
+  .wa-head { margin-left: 4px; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); margin-top: 6px; }
+  .wa-prev { background: var(--bg-card); border: 1px solid var(--line-soft); border-radius: 8px; padding: 10px; margin: 10px 0 0; font-family: inherit; font-size: 0.82rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow-y: auto; text-align: left; }
