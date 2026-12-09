@@ -46,14 +46,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 | # | Item | Target version |
 |---|---|---|
-| #26 | Located address: the Lookup Address button becomes a green "Validated" button | v1.70 |
+| #26 | Located address: the Lookup Address button becomes a green "Validated" button (📍 exact, 🛣️ street only) | v1.70 |
 
 ### #26 Located address: the Lookup Address button becomes a green "Validated" button
 Not yet authorized to build. Jon: when an address is Located and the Lookup Address button would be greyed out, show "Validated" on that button with a green outline (like the Home badge). This replaces the separate Validated badge.
-- [ ] **One button, two looks.** Not Located: "📍 Lookup Address" (as now). Located: the same button reads "✔ Validated", green text and green outline, not tappable. Edit the text and it goes back to Lookup Address. Applies to all four addresses (Home, Hotel, Objective, Return Address), since they share one function. *(Claude's choice: all four.)*
+- [ ] **One button, two looks.** Not Located: "📍 Lookup Address" (as now). Located: the same button reads "Validated", green text and green outline, not tappable (icons below). Edit the text and it goes back to Lookup Address. Applies to all four addresses (Home, Hotel, Objective, Return Address), since they share one function. *(Claude's choice: all four.)*
 - [ ] **Remove the separate badge.** Setup's grey/green "Validated" badge under Home is deleted; the button replaces it. *(Claude's choice. Change before authorizing if wanted.)*
-- [ ] **Street-only answers** also show "✔ Validated"; the note under the field still says "📍 Located (street only)", so the difference stays visible. *(Claude's choice.)*
-- Files: `script.js` (one place sets the button's look and text), `styles.css` (green outline rule), `index.html` (badge removed). Cache-bust +1 each edited. `APP_VERSION` v1.70.
+- [ ] **Exact or street only, shown on the button.** Exact match (house number found): "📍 Validated". Street-only match: "🛣️ Validated". Both are green and not tappable; the note under the field still says "Located" or "Located (street only)". To keep this after the app is closed, a yes/no "street only" value is saved with each position (Home profile, Hotel, Objective, Return Address; the saved-trip and profile code). Older saved positions count as exact, because the app never saved the difference. *(Claude's choice of icons: 📍 matches the Lookup Address pin and fits a hotel or clinic, which 🏡 would not. Jon's other idea: 🏡 and 🛣️. Change before authorizing if wanted.)*
+- Files: `script.js` (one place sets the button's look and text; the new saved value), `styles.css` (green outline rule), `index.html` (badge removed). Cache-bust +1 each edited. `APP_VERSION` v1.70.
 
 ## Build Planner
 
