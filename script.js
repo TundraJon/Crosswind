@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.78';
+  const APP_VERSION = '1.79';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2466,7 +2466,8 @@
   /* The real road route and its time come from the free OpenStreetMap routing demo server (OSRM): no key, no live traffic. When it is down, offline, or has no route, the app estimates from the straight line (x 1.25 at 50 mph).
      A drive under 1 hour gets two weather points (start and end); a longer one gets a point at the start, one every hour of drive time, and the end (6 at most). Each point reads the National Weather Service hour that holds the time you should be there. */
   const DW_KEY = 'crosswindRoute', DW_REFRESH_MS = 30 * 60000, DW_SLOW = 1.1, DW_FALL_MPH = 50, DW_FALL_X = 1.25, DW_PICK_MS = 45 * 60000, DW_EARLY_MS = 2 * 3600000;
-  let dwRoutes = {}, dwNode = null, dwSeq = 0, dwTimer = null, dwAuto = false, dwDrawn = '';
+  let dwRoutes = {}, dwNode = null, dwSeq = 0, dwTimer = null, dwAuto = false, dwDrawn = '', dwChk = null, dwNear = false;
+  const DW_NEAR_M = 483, DW_BACK_M = 644, DW_MILE_M = 1609.344; /* switch to home under 0.3 mi, back to the drive past 0.4 mi; checks every 10 s inside 1 mile, else every minute */
   try { dwRoutes = JSON.parse(localStorage.getItem(DW_KEY) || '{}') || {}; } catch (e) { dwRoutes = {}; }
   function dwSave() { try { const ks = Object.keys(dwRoutes); if (ks.length > 8) ks.sort((a, b) => dwRoutes[a].saved - dwRoutes[b].saved).slice(0, ks.length - 8).forEach(k => delete dwRoutes[k]); localStorage.setItem(DW_KEY, JSON.stringify(dwRoutes)); } catch (e) {} }
   /* { m: road metres, s: seconds, pts: [[lat, lon], ...], est: true when estimated from the straight line } */
@@ -2522,12 +2523,13 @@
     return { a: stay, b: air, by, zone };
   }
   function dwDur(min) { const m = Math.round(min), h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; }
+  function dwFine(m) { return currentUnits().dist === 'km' ? (m / 1000).toFixed(1) + ' km' : (m / 1609.344).toFixed(1) + ' mi'; }
   function dwDist(m) { return currentUnits().dist === 'km' ? Math.round(m / 1000) + ' km' : Math.round(m / 1609.344) + ' mi'; }
   /* one reading of the phone's position (null when location is off, denied or slow) */
   function dwHere(fresh) {
     return new Promise(res => { if (!navigator.geolocation) { res(null); return; } navigator.geolocation.getCurrentPosition(q => res({ lat: q.coords.latitude, lon: q.coords.longitude }), () => res(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: fresh ? 0 : 30000 }); });
   }
-  async function dwRun(force) {
+  async function dwRun(force, known) {
     const node = dwNode, body = document.getElementById('dwBody'); if (!node || !body) return;
     const seq = ++dwSeq, show = html => { if (seq === dwSeq && dwNode === node) { body.innerHTML = html; dwDrawn = node.key; } };
     const plan = dwPlan(node); dwAuto = false;
@@ -2535,11 +2537,13 @@
     if (dwDrawn !== node.key) body.innerHTML = '<div class="wx-none">Loading…</div>';
     let a = plan.a, b = plan.b, usedGps = false;
     const fix = driveLastFix && Date.now() - driveLastFix.t < 10 * 60000 ? driveLastFix : null;
+    let homeDist = null;
     if (plan.here) {
-      const pos = await dwHere(force); if (seq !== dwSeq) return;
-      if (!pos) { show('<div class="wx-none">Turn on location to see the weather on the way home.</div>'); return; }
-      const near = distanceM(pos.lat, pos.lon, b.lat, b.lon) < 483, cl = document.getElementById('cardLw'), cd = document.getElementById('cardDw');
-      if (near) { /* within 0.3 mi of home: the Local Weather card at home instead of the drive */
+      const pos = known || await dwHere(force); if (seq !== dwSeq) return; /* known: the reading a position check just made, so it is not asked for twice */
+      if (!pos) { dwCheckSoon(60000); show('<div class="wx-none">Turn on location to see the weather on the way home.</div>'); return; }
+      homeDist = distanceM(pos.lat, pos.lon, b.lat, b.lon); dwCheckSoon(homeDist < DW_MILE_M ? 10000 : 60000);
+      const near = homeDist < DW_NEAR_M || (dwNear && homeDist < DW_BACK_M), cl = document.getElementById('cardLw'), cd = document.getElementById('cardDw'); dwNear = near;
+      if (near) { /* within 0.3 mi of home (0.4 mi on the way out): the Local Weather card at home instead of the drive */
         dwAuto = true; cd.style.display = 'none'; lwNode = node; cl.style.display = 'block'; lwDraw(); lwLoad(false); return;
       }
       if (lwNode === node) lwNode = null; cl.style.display = 'none'; cd.style.display = 'block';
@@ -2561,7 +2565,7 @@
     const rows = pts.map((q, i) => { const d = res[i].data, sl = d && d.periods ? nwsSlotAt(d.periods, q.ms) : null; return { q, d, sl, name: i === 0 ? a.label : i === pts.length - 1 ? b.label : (d && d.city ? 'near ' + d.city + (d.st ? ', ' + d.st : '') : 'on the way') }; });
     const slots = rows.filter(r => r.sl).map(r => r.sl);
     const failed = res.some(r => r.failed), saved = res.filter(r => r.data && r.data.saved).map(r => r.data.saved), age = saved.length ? wxAge(Math.min.apply(null, saved)) : null;
-    let h = '<div class="lw-line"><b>' + esc(a.label + ' to ' + b.label) + '</b></div>' +
+    let h = '<div class="lw-line"><b>' + esc(a.label + ' to ' + b.label) + '</b>' + (homeDist != null ? ' <span class="wx-age" id="dwAway">· ' + dwFine(homeDist) + ' from home</span>' : '') + '</div>' +
       '<div class="lw-line">Drive about <b>' + dwDur(D) + '</b> (' + dwDist(route.m) + ') <span class="wx-risk risk-mod">ESTIMATE ONLY</span></div>';
     if (route.est) h += '<div class="fld-note">The route service did not answer: this uses the straight line.</div>';
     if (noTime) h += '<div class="fld-note">No time saved for this drive: counted from now.</div>';
@@ -2574,11 +2578,24 @@
     if (age) h += '<div class="fld-note">Forecast ' + age.text + (failed || !navigator.onLine ? ' · offline copy' : '') + (usedGps ? ' · counted from where you are now' : '') + '</div>';
     show(h);
   }
+  /* a light position check on the Home steps: only the straight-line distance to Home decides which card shows; the route and forecasts are not fetched again here */
+  function dwCheckSoon(ms) { clearTimeout(dwChk); dwChk = null; if (dwNode && dwNode.type !== 'rental' && dwNode.type !== 'rentalReturn') dwChk = setTimeout(dwCheck, ms); }
+  async function dwCheck() {
+    const node = dwNode; if (!node || (node.type !== 'home' && node.type !== 'uberHome')) return;
+    if (document.hidden || !document.getElementById('screenDash').classList.contains('active') || homeLat == null) { dwCheckSoon(60000); return; }
+    const pos = await dwHere(true); if (dwNode !== node) return;
+    if (!pos) { dwCheckSoon(60000); return; }
+    const d = distanceM(pos.lat, pos.lon, homeLat, homeLon), near = d < DW_NEAR_M || (dwNear && d < DW_BACK_M);
+    if (near !== dwNear) { dwRun(true, pos); return; } /* crossed the line: switch the card (one full recalculation when it goes back to the drive) */
+    const el = document.getElementById('dwAway'); if (el) el.textContent = '· ' + dwFine(d) + ' from home';
+    dwCheckSoon(d < DW_MILE_M ? 10000 : 60000);
+  }
   function dwUpdate(hide, node) {
     const card = document.getElementById('cardDw'); if (!card) return;
     const ok = !hide && node && (node.type === 'rental' || node.type === 'rentalReturn' || node.type === 'uberHome' || node.type === 'home');
+    if (!ok || !dwNode || dwNode.key !== node.key) dwNear = false;
     dwNode = ok ? node : null; card.style.display = ok ? 'block' : 'none';
-    clearInterval(dwTimer); dwTimer = null;
+    clearInterval(dwTimer); dwTimer = null; clearTimeout(dwChk); dwChk = null;
     if (!ok) { dwSeq++; return; }
     if (document.getElementById('screenDash').classList.contains('active')) dwRun(false);
     dwTimer = setInterval(() => { if (!document.hidden && dwNode && dwAuto && document.getElementById('screenDash').classList.contains('active')) dwRun(true); }, DW_REFRESH_MS);

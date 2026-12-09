@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 134: Airport Weather card in plain English with a delay-risk rating (completed)
-- [x] `script.js`: `wxAirports()` now picks the airports by the step shown (Flight and Return Flight: From and To; Layover: its airport; Uber to the airport and Rental Return: the next flight's departure only; hidden on all other steps). New `wxPoints()`, `wxAssess()`, `wxSentence()`: points per condition (thunderstorms 3, freezing 3, snow 2, IFR 2 / LIFR 3, strong wind 1 or 2, shear 1; TEMPO/PROB one less, min 1), Low / Moderate / High / Very high, one fixed-template sentence per flight moment, a top line with the worst rating, "no flight time saved, next 12 hours", "This flight is past." The old tags, numbers and raw METAR/TAF moved under "Details". `wxTaf()` marks TEMPO/PROB parts as possible; `wxLocal()` also gives the weekday. `index.html` (summary line, honesty line), `styles.css` (risk chips). `APP_VERSION` 1.73→1.74, `script.js?v=79`→`80`, `styles.css?v=52`→`53`.
-- Worked? Yes. Tests: 20 (stand-in weather: ratings and colours, sentences with no codes, TEMPO makes "possible" and Moderate, top line, Details hidden then shown with raw text, honesty line, card shown on Flight / Uber out / Rental Return / Return Flight and hidden on Home, Rental, Hotel, Objective, Uber Home, no-time sentence). JS errors: 0. Screenshot looked at.
-- **Not checked:** the Layover step (the test trip has one flight); a live-service run; the old Build 133 test suite no longer applies (its card layout changed).
-
 ### Build 135: Local Weather card on the Hotel and Objective steps (completed)
 - [x] `script.js`: new Local Weather section: `nwsFetch()`, `nwsGet()` (National Weather Service `/points` once per place, then `forecastHourly`, kept 30 minutes in `crosswindNws`, last copy kept for offline), `nwsDriving()` (Good / Caution / Poor from rain 50%+, thunderstorms, snow or ice, fog, wind 25 mph+, below freezing), `lwDraw()`, `lwLoad()`, `lwUpdate()`. Shown on Hotel and Objective only, from the saved position; "Validate the address to see the weather here." when none. Step date: today = now and the next 6 hours; a later day = 8 AM to 8 PM that day; past or beyond the forecast = a plain message. The step date is the Hotel check-in date for both steps. Temperature and wind follow Setup's units. `index.html` (card), `styles.css` (`.lw-line`). `APP_VERSION` 1.74→1.75, `script.js?v=80`→`81`, `styles.css?v=53`→`54`. The hourly code is shared with #32.
 - Worked? Yes. Tests: 25 with stand-in answers (message when not validated and no calls; Hotel Located then 2 calls; place name; Now line; 6-hour range; Caution with rain hours and chance; Good; Poor snow; below freezing; Celsius; later day 8 AM to 8 PM; 9 days out; Refresh makes one call; no call on reopen; hidden on Flight, Home, Rental, Uber, Rental Return; failed fetch shows the offline copy) plus 1 live check of the real service (156 hours for a Kentucky position). JS errors: 0 from the app (1 console line from the test's own blocked network). Screenshot looked at.
@@ -36,21 +31,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 16 in the Build 137 suite, updated (3 new: at home shows Local Weather with the line, Now, 6 hours and Driving; drive card hidden; first Home step; moving away brings the drive card back), plus re-runs of Build 135 (25) and Build 134 (earlier, code unchanged). Build 136's suite: 20 of 22 (its 2 "hidden on Home / Uber Home" checks are out of date since Build 137). JS errors: 0 from the app.
 - **Not checked:** the switch with a real moving phone; the Local Weather date on a Home step with a saved later date.
 
+### Build 139: Home steps: faster distance-to-home checks (completed)
+- [x] `script.js`: new `dwCheck()` / `dwCheckSoon()`: while the Uber Home or a Home step is open and the screen is on, one light position reading every 60 seconds when more than 1 mile from home, every 10 seconds inside 1 mile. It only works out the straight-line distance and decides which card shows; the route and forecasts still refresh every 30 minutes (no fetch at each check). Switch to "You are home" (Local Weather) under 0.3 mi (483 m), back to the drive only past 0.4 mi (644 m); crossing the line runs one full recalculation using the reading the check just made. The drive card shows "· 1.4 mi from home" (Setup's distance unit), updated at each check. No checks on other steps, in the background, or when location is off. `APP_VERSION` 1.78→1.79, `script.js?v=84`→`85`.
+- Worked? Yes. Tests: 12 new, using a fast-forwarded clock (distance shown; no change after 30 s far; updated after a minute; checks do not fetch the route; 10-second checks inside 1 mile; switch to home under 0.3 mi; stays at 0.38 mi; back to the drive past 0.4 mi with one route call; no checks on other steps) plus re-runs of Build 137 (16) and 135 (25) and 136 (20 of 22, its 2 old Home checks are out of date by design). JS errors: 0 from the app. Found and fixed in testing: the crossing check asked for the position twice in a row and the second reading failed, so the card showed the "turn on location" message; the check now hands its reading to the recalculation.
+- **Not checked:** a real moving phone (the reading speed and accuracy); battery use over a long trip.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #35 | Home steps: check the distance to home more often when close | v1.79 |
-
-### #35 Home steps: check the distance to home more often when close
-Not yet authorized to build. Jon (2026-12-09): while driving home he saw the card switch to "You are home" near 0.3 mi and back after he passed his home, but the app only re-reads the position when the step opens, on Refresh, and every 30 minutes (Build 137/138), so he wants a faster check: every minute when more than 1 mile from home, about every 10 seconds when less than 1 mile.
-- [ ] **A light position check while a Home step or Uber Home step is open and the screen is on:** every 60 seconds when more than 1 mile (1.6 km) from home; every 10 seconds when less than 1 mile. It only works out the straight-line distance to the saved Home position and decides which card shows (drive card, or Local Weather at home). *(Jon's numbers.)*
-- [ ] **The full drive recalculation stays at every 30 minutes** (and on Refresh): the route and the forecasts are not fetched again at each position check, so the free route and weather services are not hit every minute. When the card switches back from home to the drive, one full recalculation runs then. *(Claude's choice. Change before authorizing if wanted.)*
-- [ ] **A gap before it switches back:** switch to "You are home" under 0.3 mi (0.5 km); switch back to the drive only past 0.4 mi (0.65 km), so the card does not flicker at the edge. *(Claude's choice.)*
-- [ ] **The card shows the distance:** "1.4 mi from home" on the drive card (in Setup's distance unit), updated at each check. *(Claude's choice.)*
-- [ ] **Stops when it is not needed:** no checks when the step is closed, the app is in the background, or the location is off. The Distance to Home line at the top (every 60 seconds at most today) is not changed.
-- Battery note: a position reading every 10 seconds near home is small; the checks run only on those steps.
-- Files: `script.js` (a check timer in `dwUpdate()`, a small distance function in `dwRun()`'s decision). `APP_VERSION` v1.79. Cache-bust +1 each edited.
+_Empty — nothing queued right now._
 
 ## Build Planner
 
