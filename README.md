@@ -38,7 +38,15 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #36 | Home steps: position check once a minute everywhere (drop the 10-second check) | v1.80 |
+
+### #36 Home steps: position check once a minute everywhere (drop the 10-second check)
+Not yet authorized to build. Jon (2026-12-09): keep the check at once per minute; it is only the weather at his house and it only changes how the weather is shown, not the weather itself. This replaces the 10-second check inside 1 mile from #35 (Build 139).
+- [ ] **One check every 60 seconds** while a Home step or Uber Home is open and the screen is on, at any distance. The 10-second step inside 1 mile is removed.
+- [ ] **Unchanged:** the 0.3 mi switch to "You are home" and the 0.4 mi switch back; the distance on the drive card (now updated once a minute); the 30-minute route and forecast refresh; no checks on other steps or in the background.
+- Files: `script.js` (`dwCheck()` and `dwCheckSoon()` calls, the `DW_MILE_M` use). `APP_VERSION` v1.80. Cache-bust +1 each edited.
 
 ## Build Planner
 
