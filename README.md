@@ -37,7 +37,16 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #28 | Fix: a hotel the map spells differently is "not found" (try the hotel name with the city and state) | v1.72 |
+
+### #28 Fix: a hotel the map spells differently is "not found"
+Not yet authorized to build. Bug from Jon: a valid hotel address (Google Maps finds it) shows "Address not found". Checked against the live map on 2026-12-09 (the session's network was opened for that one host): the map has no street with the typed name. It spells the street differently (for example typed "Sample Blvd", map "Sam Ple Drive", with no house numbers). Dropping the dot, spelling out Boulevard, or removing the zip changes nothing. The US Census lookup also finds nothing, and a web page cannot call it anyway. The map does know the hotel by its name: a search of the hotel name plus the town and state returns it, in the right town.
+- [ ] **Fallback by name.** When the address search finds nothing, and the step has a name (Hotel Name or Place Name), the app tries once more with the name plus the city, state and zip taken from the address. Same single search function and the same one-a-second queue. The city and state stay in the search, so it cannot jump to another state (the Build 125 problem). One answer is handled like any other (Located, or "Located (street only)", with the field rewritten and the typed number kept). Several answers go to the Lookup Address list. Nothing found still says "Address not found — adjust it". Hotel and Objective only: Home and Return Address have no name. *(Claude's choice. Change before authorizing if wanted.)*
+- [ ] **Alternative, only if chosen:** let the address field take map coordinates pasted from Google Maps (for example "28.50, -81.20"), with no lookup.
+- Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.72.
+- **Test data:** invented. Jon's real hotel is not written in the repo.
 
 ## Build Planner
 
