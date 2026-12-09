@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.77';
+  const APP_VERSION = '1.78';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2413,9 +2413,9 @@
       if (!c) h = '<div class="wx-none">' + (busy ? 'Loading…' : (!navigator.onLine ? 'Offline. No saved forecast yet.' : (lwTried[key] ? 'Could not load. Try Refresh.' : 'Loading…'))) + '</div>';
       else if (c.none) h = '<div class="wx-none">No forecast for this place (the weather service covers the United States).</div>';
       else {
-        const per = c.periods, now = Date.now(), d = effDates()['hIn:' + lwNode.stopIndex + ':0'], t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const per = c.periods, now = Date.now(), d = lwDate(lwNode), t0 = new Date(); t0.setHours(0, 0, 0, 0);
         const today = !d || (d.getFullYear() === t0.getFullYear() && d.getMonth() === t0.getMonth() && d.getDate() === t0.getDate());
-        const stale = !navigator.onLine || (lwTried[key] && lwTried[key] > c.saved), age = wxAge(c.saved), place = (lwNode.type === 'hotel' ? 'Hotel' : 'Objective') + (c.city ? ', near ' + c.city + (c.st ? ', ' + c.st : '') : '');
+        const stale = !navigator.onLine || (lwTried[key] && lwTried[key] > c.saved), age = wxAge(c.saved), place = (lwNode.type === 'hotel' ? 'Hotel' : lwNode.type === 'destination' ? 'Objective' : 'Home') + (c.city ? ', near ' + c.city + (c.st ? ', ' + c.st : '') : '');
         let slots, lead = '', note = '';
         if (d && !today && d.getTime() < t0.getTime()) note = 'This day has passed.';
         else if (today) { slots = per.filter(x => x.e > now && x.t < now + 6 * 3600000); lead = 'Now'; }
@@ -2434,7 +2434,14 @@
         }
       }
     }
-    body.innerHTML = h;
+    body.innerHTML = (lwNode.type === 'home' || lwNode.type === 'uberHome' ? '<div class="lw-line"><b>You are home.</b></div>' : '') + h;
+  }
+  /* the day a step's weather is for: Hotel and Objective the check-in day, Uber Home its day, the Home steps the trip's start or end */
+  function lwDate(node) {
+    const eff = effDates(), trip = activeTrip();
+    if (node.type === 'uberHome') return eff.uberHome;
+    if (node.type === 'home') return trip ? fromISODate(node.key === 'home-end' ? trip.end : trip.start) : null;
+    return eff['hIn:' + node.stopIndex + ':0'];
   }
   function lwLoad(force) {
     const t = lwNode && lwTarget(lwNode), msg = document.getElementById('lwMsg'); if (!t) return;
@@ -2453,7 +2460,7 @@
     lwDraw();
     if (document.getElementById('screenDash').classList.contains('active')) lwLoad(false);
   }
-  document.getElementById('lwRefresh').addEventListener('click', () => lwLoad(true));
+  document.getElementById('lwRefresh').addEventListener('click', () => { lwLoad(true); if (lwNode && dwNode === lwNode) dwRun(true); }); /* on a Home step it also reads the phone's position again, which can switch back to the drive */
 
   /* ============ DRIVE WEATHER (Rental and Rental Return steps) ============ */
   /* The real road route and its time come from the free OpenStreetMap routing demo server (OSRM): no key, no live traffic. When it is down, offline, or has no route, the app estimates from the straight line (x 1.25 at 50 mph).
@@ -2531,7 +2538,11 @@
     if (plan.here) {
       const pos = await dwHere(force); if (seq !== dwSeq) return;
       if (!pos) { show('<div class="wx-none">Turn on location to see the weather on the way home.</div>'); return; }
-      if (distanceM(pos.lat, pos.lon, b.lat, b.lon) < 483) { show('<div class="wx-none">You are home.</div>'); return; }
+      const near = distanceM(pos.lat, pos.lon, b.lat, b.lon) < 483, cl = document.getElementById('cardLw'), cd = document.getElementById('cardDw');
+      if (near) { /* within 0.3 mi of home: the Local Weather card at home instead of the drive */
+        dwAuto = true; cd.style.display = 'none'; lwNode = node; cl.style.display = 'block'; lwDraw(); lwLoad(false); return;
+      }
+      if (lwNode === node) lwNode = null; cl.style.display = 'none'; cd.style.display = 'block';
       a = { lat: pos.lat, lon: pos.lon, label: 'You are here' }; usedGps = true;
     } else if (fix && (plan.start == null || plan.start - Date.now() < 12 * 3600000 || plan.by != null)) {
       const line = distanceM(a.lat, a.lon, b.lat, b.lon);

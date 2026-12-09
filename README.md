@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 133: Airport Weather card on the Dashboard (completed)
-- [x] `script.js`: new Airport Weather section (`wxFetch`, `wxScan`, `wxTaf`, `wxTags`, `wxDraw`, `wxLoad`, `wxUpdate`): one row per airport of the active trip with the METAR tag (VFR / MVFR / IFR / LIFR), observation age ("old" after 90 min), plain-English heads-up tags ("now" for a flight within 3 hours, "forecast, 4 to 6 PM" for the hour either side of each flight, else the whole TAF), and tap-open details (wind, visibility, ceiling, temperature in Setup's unit, pressure, raw METAR and TAF). Data from `api.weather.gov` (checked live: web pages are allowed). One fetch per airport per 5 minutes while the Dashboard is open, Refresh button, last answer kept on the phone (`crosswindWx`). Some stations (checked live: KCVG) send numbers but no METAR text: the same words are built from the numbers and labelled. When one flight at an airport has a covered time, the "whole forecast" stand-in tags are dropped. `index.html` (card), `styles.css` (card rules). `APP_VERSION` 1.72→1.73, `script.js?v=75`→`79` (4 pre-push edits), `styles.css?v=51`→`52`.
-- Worked? Yes. Tests: 31 (22 with stand-in answers: both airports, tags, colours, age and "old", windows around the flight, details, Setup temperature unit, 5-minute cache, Refresh, failed fetch and offline copy, reload with no network, no arrival time, built-from-numbers; 2 against the live service, which found real weather for MCO and CVG; plus 7 earlier address checks and a Dashboard step check). JS errors: 0 in the live run and the other suites; 4 "Failed to load resource" console lines in the stand-in run, from its deliberately blocked network (the app showed the saved copy as planned). Screenshot looked at.
-- **Not checked:** Alaska and Hawaii airports (shown as "No report" by design); a TAF with unusual groups; how the card reads on a real phone.
-
 ### Build 134: Airport Weather card in plain English with a delay-risk rating (completed)
 - [x] `script.js`: `wxAirports()` now picks the airports by the step shown (Flight and Return Flight: From and To; Layover: its airport; Uber to the airport and Rental Return: the next flight's departure only; hidden on all other steps). New `wxPoints()`, `wxAssess()`, `wxSentence()`: points per condition (thunderstorms 3, freezing 3, snow 2, IFR 2 / LIFR 3, strong wind 1 or 2, shear 1; TEMPO/PROB one less, min 1), Low / Moderate / High / Very high, one fixed-template sentence per flight moment, a top line with the worst rating, "no flight time saved, next 12 hours", "This flight is past." The old tags, numbers and raw METAR/TAF moved under "Details". `wxTaf()` marks TEMPO/PROB parts as possible; `wxLocal()` also gives the weekday. `index.html` (summary line, honesty line), `styles.css` (risk chips). `APP_VERSION` 1.73→1.74, `script.js?v=79`→`80`, `styles.css?v=52`→`53`.
 - Worked? Yes. Tests: 20 (stand-in weather: ratings and colours, sentences with no codes, TEMPO makes "possible" and Moderate, top line, Details hidden then shown with raw text, honesty line, card shown on Flight / Uber out / Rental Return / Return Flight and hidden on Home, Rental, Hotel, Objective, Uber Home, no-time sentence). JS errors: 0. Screenshot looked at.
@@ -36,17 +31,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 13 new (message when Home is not validated, no calls; "You are here to Home" with the right rows and now as the start; 22-minute ride gets 2 points; first and last Home steps; hidden on Uber and Flight; Airport Weather hidden; "You are home."; the 30-minute refresh reads a new position; location denied message), plus a re-run of the Build 134 (20) and 135 (25) suites, and the Build 136 suite (20 of 22: its 2 "hidden on Home / Uber Home" checks are out of date by design). JS errors: 0 from the app. Found and fixed in testing: Refresh could reuse a 30-second-old position, so Refresh now asks for a fresh one.
 - **Not checked:** the real phone's permission prompt and GPS accuracy; the card when the phone is far from the route.
 
+### Build 138: Home steps: Local Weather at home when within 0.3 mi (completed)
+- [x] `script.js`: in `dwRun()` the within-0.3-mi case (483 m) now hides the drive card and shows the Local Weather card at the Home position with a "You are home." line (`lwDraw()` takes the Home steps; new `lwDate()`: Uber Home its day, first Home step the trip start, last Home step the trip end); farther away the drive card comes back and Local Weather hides. The 30-minute timer keeps running while at home so the card switches back after you leave. The Local Weather Refresh button on a Home step also reads the position again (found in testing: the drive card's Refresh is hidden while Local Weather shows, so there was no way to switch back by hand). `APP_VERSION` 1.77→1.78, `script.js?v=83`→`84`.
+- Worked? Yes. Tests: 16 in the Build 137 suite, updated (3 new: at home shows Local Weather with the line, Now, 6 hours and Driving; drive card hidden; first Home step; moving away brings the drive card back), plus re-runs of Build 135 (25) and Build 134 (earlier, code unchanged). Build 136's suite: 20 of 22 (its 2 "hidden on Home / Uber Home" checks are out of date since Build 137). JS errors: 0 from the app.
+- **Not checked:** the switch with a real moving phone; the Local Weather date on a Home step with a saved later date.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #34 | Home steps: show the Local Weather card at home when you are within 0.3 mi of it | v1.78 |
-
-### #34 Home steps: show the Local Weather card at home when you are within 0.3 mi of it
-Not yet authorized to build. Jon (2026-12-09, option 1): today (Build 137) the Drive Weather card on the Uber Home and Home steps shows only "You are home." when the phone is within about 0.3 mi (483 m) of the saved Home position. He wants weather there too.
-- [ ] **Within 0.3 mi of Home: the Local Weather card (#31, Build 135) at the Home position** replaces the "You are home." message: Now line, the next 6 hours (a later step date: 8 AM to 8 PM), the Driving line, Refresh, offline copy. One short line above it: "You are home." The Drive Weather card hides then. *(Claude's choice for the one line and for hiding the drive card. Change before authorizing if wanted.)*
-- [ ] **Farther than 0.3 mi:** unchanged (the full drive forecast). When the phone moves in or out of the 0.3 mi circle, the next refresh (every 30 minutes, or the Refresh button) switches the card.
-- Files: `script.js` (`lwDraw()` / `lwTarget()` accept the Home position; `dwRun()` hands over to it). `APP_VERSION` v1.78. Cache-bust +1 each edited.
+_Empty — nothing queued right now._
 
 ## Build Planner
 
