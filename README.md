@@ -38,7 +38,20 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #30 | Airport Weather card in plain English, with a weather delay-risk rating | v1.74 |
+
+### #30 Airport Weather card in plain English, with a weather delay-risk rating
+Not yet authorized to build. Jon (after Build 133): the card is not helpful as it is; make it English, with an interpretation rating for delay. This replaces the tags and codes as what the card leads with. The data source and fetching stay as built.
+- [ ] **A rating per flight, in words and colour.** "Weather delay risk: Low (green), Moderate (amber), High (red), Very high (purple)". One per airport and flight there (a departure from it, an arrival at it), for the hour either side of the flight time, using the forecast (TAF) and, for a flight within 3 hours, the weather now (METAR). *(Claude's scale and rules below. Change before authorizing if wanted.)*
+- [ ] **A sentence a person can read.** For example: "BNA, landing about 7:50 PM: thunderstorms and low clouds are forecast. Expect holding or a late landing. Allow extra time." / "CVG, leaving 6:40 PM: clear skies and light wind. Weather should not delay this flight." Built from fixed sentence templates, one part per condition, with advice for a departure ("delays or cancellations possible") or an arrival ("holding, diversion or a late arrival possible"). No codes in the sentence.
+- [ ] **One line at the top of the card:** "Weather delay risk for this trip: Moderate", the worst of all the flights still ahead, with the flight and airport that cause it. Flights already past are skipped.
+- [ ] **Points rule (Claude's):** thunderstorms 3; freezing rain, ice or pellets 3; snow 2; low-clouds-or-fog category IFR 2, LIFR 3; strong wind 1 (30 knots or more, or gusts 35 or more: 2); wind shear 1. A condition that appears only in a TEMPO or PROB part ("possible") counts one point less, but at least 1. Total 0 to 1 Low, 2 to 3 Moderate, 4 to 5 High, 6 or more Very high.
+- [ ] **No flight time saved:** the rating uses the next 12 hours of the forecast, and the sentence says "no flight time saved, next 12 hours". *(Claude's choice: the whole 30-hour forecast would overstate the risk.)*
+- [ ] **Raw details stay, hidden:** the old tags, the numbers (wind, visibility, ceiling, temperature, pressure) and the raw METAR and TAF move under a "Details" tap on each airport, for anyone who wants them. The colour tag (VFR / IFR) moves there too.
+- [ ] **Honesty line on the card:** "A rule-of-thumb rating from the weather only. It cannot see airline, crew or air-traffic-control delays. Check your airline app. Not for flight planning." The rating is never shown as a prediction of minutes.
+- Files: `script.js` (`wxRate()`, `wxSentence()`, the card drawing), `styles.css`. Cache-bust +1 each edited. `APP_VERSION` v1.74. Tests use stand-in weather text for each rule and one live check.
 
 ## Build Planner
 
