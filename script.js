@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.67';
+  const APP_VERSION = '1.68';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2098,6 +2098,11 @@
     const i = address.indexOf(', ');
     return i < 0 ? address + ' ' + unit : address.slice(0, i) + ' ' + unit + address.slice(i);
   }
+  /* The clean address to show for an answer: a street-only answer gets the number the user typed in front; the typed unit goes back after the street */
+  function cleanAddr(r, typed) {
+    const m = splitUnit(typed).q.match(/^\s*(\d+[A-Za-z]?)\b/);
+    return withUnit(r.complete || !m ? r.address : m[1] + ' ' + r.address, splitUnit(typed).unit);
+  }
   /* Ready to look up: a street number, a street, and a city after it. The unit part is cut first, so "100 Sample Ln, unit 104" has no city yet. */
   function addrReady(text) {
     const q = splitUnit(text).q;
@@ -2147,11 +2152,10 @@
       btn.disabled = !String(getAddr() || '').trim();
       if (!res) { msg.textContent = 'Not found. Fix the address (add the city, state and zip) and try again.'; setLocNote(document.getElementById(locId), 'notfound'); return; }
       msg.textContent = '';
-      const unit = splitUnit(text).unit;
       res.list.forEach(r => {
         const d = document.createElement('div'); d.className = 'suggest-item'; d.textContent = r.address;
         d.addEventListener('mousedown', e => e.preventDefault());
-        d.addEventListener('click', () => { list.style.display = 'none'; list.innerHTML = ''; apply({ address: withUnit(r.address, unit), lat: r.lat, lon: r.lon }); });
+        d.addEventListener('click', () => { list.style.display = 'none'; list.innerHTML = ''; apply({ address: cleanAddr(r, text), lat: r.lat, lon: r.lon }); });
         list.appendChild(d);
       });
       list.style.display = 'block';
@@ -2159,7 +2163,7 @@
   }
   function setLocNote(el, state) {
     if (!el) return;
-    const t = { ok: '📍 Located', pending: 'Not located yet', busy: 'Looking up…', offline: 'Not located yet — will retry when online', notfound: 'Address not found — adjust it', several: 'Several places match — tap Lookup Address to choose', error: 'Not located yet — will retry' };
+    const t = { ok: '📍 Located', street: '📍 Located (street only)', pending: 'Not located yet', busy: 'Looking up…', offline: 'Not located yet — will retry when online', notfound: 'Address not found — adjust it', several: 'Several places match — tap Lookup Address to choose', error: 'Not located yet — will retry' };
     el.textContent = t[state] || '';
     el.classList.toggle('val-note', state === 'notfound' || state === 'several');
   }
@@ -2185,11 +2189,11 @@
       const res = await geocodeAddress(addr, place.near());
       if (place.addr().trim() !== addr) return false; /* the address changed while looking */
       if (res && res.several) { place.set(null, null); setLocNote(note(), 'several'); sync(); return false; } /* no position is saved until one is chosen */
-      if (res && res.complete) {
-        if (!silent) place.put(withUnit(res.list[0].address, splitUnit(addr).unit)); /* the field now shows the clean address, the typed unit kept */
-        place.set(res.lat, res.lon); place.persist(); setLocNote(note(), 'ok'); sync(); return true;
+      if (res) {
+        if (!silent) place.put(cleanAddr(res.list[0], addr)); /* the field now shows the clean address, the typed number and unit kept */
+        place.set(res.lat, res.lon); place.persist(); setLocNote(note(), res.complete ? 'ok' : 'street'); sync(); return true; /* a street-only answer is located too, marked "street only" */
       }
-      place.set(null, null); setLocNote(note(), 'notfound'); sync(); return false; /* nothing found, or only a street without a number */
+      place.set(null, null); setLocNote(note(), 'notfound'); sync(); return false;
     } catch (e) { setLocNote(note(), 'error'); return false; }
   }
   /* Addresses saved while offline (or when a lookup failed) are tried again when the app opens online or the phone comes back online */

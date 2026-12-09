@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 123: Screen stays awake on Ground RTT and Airborne RTT (completed)
-- [x] `script.js`: Screen Wake Lock (`wakeOn()`, `wakeOff()`, `wakeTake()`, `wakeRelease()`): taken in `startDrive()` and `startAir()`, released in `stopDrive()` and `stopAir()`, taken again on `visibilitychange` when the app returns and a card is still open; in try/catch. `APP_VERSION` 1.62→1.63, `script.js?v=66→67`.
-- Worked? Yes. Tests: 9 (nothing held before opening; Ground RTT open holds the lock; leaving the Dashboard releases it; reopening holds again; the app returning asks again after the phone drops it; a refusing phone raises no error; the version label; Airborne RTT holds on open and releases on leaving). JS errors: 0 (page and console). Used a mocked wake lock.
-- **Not checked:** the phone really staying awake (a real phone; Battery Saver can override); the full GPS and dial suites (`startDrive()`/`startAir()` got one added line each, nothing else changed in them).
-
 ### Build 124: Objective step: Text Clipboard Parser (completed)
 - [x] `booking-parser.js`: new `parsePlaces()` (name, address, contact, phone), exported next to `parse()`; it reads the notes block, the Maps listing, and Maps results run together on one line. `script.js`: the Objective step's parser button is on (kind `place`): `itinPlaceObj()`, a Place name / Address / Contact name / Contact phone preview, the pick list for several results, and Fill clears the saved map position and looks the address up again. `parser-tests/`: three redacted, invented samples with expected results; `run.js` compares `places`. Cache-bust `booking-parser.js?v=4→5`, `script.js?v=67→68`. `APP_VERSION` 1.63→1.64.
 - Worked? Yes. Tests: 25 (9 in the app: button on, notes preview, Fill sets four fields, same text matches, 3 results give a pick list, pick shows its address, Fill changes the address, no address gives a message, version label; 16 parser tests). JS errors: 0 page errors; 2 console "failed to load" lines were the address lookup, which the test sandbox cannot reach.
@@ -38,19 +33,14 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 60 (29 new, with stand-in answers: no lookup before number/street/city; unit, Suite and a bare state are not a city; 3-second wait and restart on typing; field rewritten with unit kept; badge, button on/off; street-only and several answers; Space Center Blvd; all four addresses; late timer leaves another step alone; plus the 31 older Build 126 checks re-run, where 6 differed only because their test addresses had no city or were test mistakes). JS errors: 0 (page and console). Screenshot saved, not looked at.
 - **Not checked:** the live OpenStreetMap answers; a real phone keyboard's typing pauses.
 
+### Build 128: Fix: a street-only map answer now locates (completed)
+- [x] `script.js`: `locatePlace()` accepts one street-only answer (no house number in the map): position saved, note "📍 Located (street only)", field rewritten with the typed number in front and the typed unit kept (`cleanAddr()`, also used by the Lookup Address list pick); several far-apart answers still say "Several places match". Fixes the Build 127 "complete match" rule that rejected them. `APP_VERSION` 1.67→1.68, `script.js?v=71`→`72`.
+- Worked? Yes. Tests: 39 (10 new with an invented address and stand-in answers: street-only locates, number and unit kept, unit cut from the search, position and badge and button, two far answers, list pick of a street-only answer, nothing found; plus the 29 Build 127 checks re-run, one expectation changed to the new rule). JS errors: 0 (page and console).
+- **Not checked:** the live map's answer for Jon's real address (this machine cannot reach OpenStreetMap; his real address is not in the repo).
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #25 | Fix: a street-only map answer should still locate (Jon's Home address says not found) | v1.68 |
-
-### #25 Fix: a street-only map answer should still locate
-Not yet authorized to build. Bug from Build 127. Jon's Home address (a street with a unit, in Orlando, FL; not written here because the repo is public) shows "Address not found — adjust it". Before Build 127 the same address found a position. The most likely cause (this machine cannot reach OpenStreetMap, so it is not proven): the map knows the street but not the house number, and Build 127's "complete match" rule (street number and street) throws that answer away.
-- [ ] **One answer, street only:** counts as a match. The position is saved, the field is rewritten with the clean street line (the typed number and unit are kept in front, e.g. "100 Sample Ln unit 4, Orlando, FL 32801"), and the note says "📍 Located (street only)". *(Claude's choice. Change before authorizing if wanted.)* Several answers still means "Several places match".
-- [ ] **Clearer "not found":** nothing found says "Address not found — adjust it"; a failed lookup keeps its own note.
-- [ ] **Test data:** an invented address of the same shape (street with a unit, city, state, zip) goes in the tests. Jon's real address stays out of the repo.
-- Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.68.
-- **Cannot be checked here:** what OpenStreetMap really returns for Jon's address.
+_Empty — nothing queued right now._
 
 ## Build Planner
 
