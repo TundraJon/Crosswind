@@ -38,7 +38,20 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #29 | Airport Weather card: latest METAR and TAF for the trip's airports | v1.73 |
+
+### #29 Airport Weather card: latest METAR and TAF for the trip's airports
+Not yet authorized to build. From Planner #3 ("Aviation weather / delay risk"). Jon chose option 1: METAR (the latest reported weather) and TAF (the forecast) for the airports on a trip.
+- **Source (checked live on 2026-12-09):** the US National Weather Service API, `api.weather.gov`. It is free, needs no key, and allows web pages to call it (CORS). The METAR comes from `/stations/K<code>/observations/latest` (it includes the raw METAR text). The TAF comes from `/products/types/TAF/locations/<code>` (a list; the newest product's `productText`). The better-known `aviationweather.gov` was tried first: it does NOT allow web pages, so it cannot be used without a server.
+- [ ] **Card.** A new "Airport Weather" card on the Dashboard. One row per airport of the active trip (each flight's From and To, no repeats). Tap a row to open it. *(Claude's choice: the Dashboard, built from the trip's airports.)*
+- [ ] **Each airport shows:** a coloured flight-category tag from the METAR (VFR green, MVFR blue, IFR red, LIFR purple; worked out in the app from visibility and the lowest broken or overcast layer), wind, visibility, ceiling, temperature in Setup's Temperature unit (this finally uses that setting) and pressure; the raw METAR text; the raw TAF text in a small fixed-width box. **Age:** "Observed 12 min ago" and "TAF issued 3 h ago"; a METAR older than 90 minutes is shown in amber as "old". *(Claude's choices.)*
+- [ ] **Fetching.** One fetch when the card is opened and on a "Refresh" button, never in the background (no polling). Answers are kept for 5 minutes so reopening does not fetch again. The last answer is saved on the phone (in a try/catch) so it still shows offline, with its age and "offline copy". No answer: "No report for this airport." *(Claude's choices.)*
+- [ ] **Limits.** The lower 48 only at first: the station is "K" plus the 3-letter code. Alaska and Hawaii stations start with P, so they show "No report". Not a flight-safety tool: the card says "For information only. Not for flight planning."
+- [ ] Not included: the Airplane Mode link (the other half of Planner #3), radar, winds aloft, or delay risk scores.
+- Files: `script.js`, `index.html`, `styles.css`. Cache-bust +1 each edited. `APP_VERSION` v1.73. `sw.js` needs no change (live data is never cached by it; the app's own saved copy is used).
+- **Can be checked here:** the live service, while its host stays open for this session (the test browser enforces the same web-page rules as a phone).
 
 ## Build Planner
 
