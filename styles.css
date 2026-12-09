@@ -386,3 +386,4 @@
   .wx-sent { font-size: 0.78rem; line-height: 1.35; }
   .wx-more { font-size: 0.7rem; color: var(--cyan); margin-top: 6px; }
   .lw-line { font-size: 0.8rem; line-height: 1.4; margin-top: 6px; }
+  .dw-time { font-size: 0.72rem; color: var(--text-dim); min-width: 68px; padding-top: 2px; }

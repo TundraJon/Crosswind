@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.75';
+  const APP_VERSION = '1.76';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -1608,7 +1608,7 @@
       dashTrack.innerHTML = '';
       dashCard.innerHTML = '<div class="qc-line">No active trip — create one in Trip Wizard</div>';
       dashCard.style.display = 'block'; cardAir.style.display = 'none';
-      dashAddr = ''; dashDock.style.display = 'none'; stopAir(); stopDrive(); cardGround.style.display = 'none'; wxUpdate(true); lwUpdate(true);
+      dashAddr = ''; dashDock.style.display = 'none'; stopAir(); stopDrive(); cardGround.style.display = 'none'; wxUpdate(true); lwUpdate(true); dwUpdate(true);
       return;
     }
     const nodes = buildNodes();
@@ -1638,7 +1638,7 @@
     dashCard.style.display = (showAir || showGround) ? 'none' : 'block';
     cardAir.style.display = showAir ? 'block' : 'none';
     cardGround.style.display = showGround ? 'block' : 'none';
-    wxUpdate(showAir || showGround, node); lwUpdate(showAir || showGround, node);
+    wxUpdate(showAir || showGround, node); lwUpdate(showAir || showGround, node); dwUpdate(showAir || showGround, node);
     if (showAir) { airNode = node; airJourney = journeyInfo(node); startAir(); } else { airNode = null; airJourney = null; stopAir(); }
     if (showGround) startDrive(dashCompass); else stopDrive();
     const copyShown = COPY_ADDR_TYPES.indexOf(node.type) >= 0;
@@ -2181,19 +2181,20 @@
     const a = f(w0), b = f(w1);
     return a.ap === b.ap ? a.t + ' to ' + b.t + ' ' + b.ap : a.t + ' ' + a.ap + ' to ' + b.t + ' ' + b.ap;
   }
+  /* From / To airport and the departure and arrival moments (ms) of one flight key ('f:stop:flight' or 'rf:flight:0'); null when there is no such flight */
+  function wxLegTimes(key) {
+    const ap = effAirports(), eff = effDates(), q = key.split(':'), n = +q[1], f = q[0] === 'rf' ? wizardState.returnFlights[n] : (wizardState.stops[n] && wizardState.stops[+q[1]].flights[+q[2]]); if (!f) return null;
+    const e = ap[key] || {}, d = eff[key], depT = parseSmartTime(f.dep, new Date()), arrT = parseSmartTime(f.arr, new Date()), zf = airportZone(e.from), zt = airportZone(e.to);
+    return { from: e.from, to: e.to,
+      depAt: d && depT ? wallToMs(d.getFullYear(), d.getMonth(), d.getDate(), depT.getHours(), depT.getMinutes(), zf || zt) : null,
+      arrAt: d && arrT ? wallToMs(d.getFullYear(), d.getMonth(), d.getDate() + (f.arrDay ? 1 : 0), arrT.getHours(), arrT.getMinutes(), zt || zf) : null };
+  }
   /* the airports (with the flight moments there) that matter for the step shown: a flight step its From and To, a layover its airport, Uber to the airport and Rental Return the airport of the flight that follows (that departure only); every other step none */
   let wxNode = null;
   function wxAirports() {
     const node = wxNode, trip = activeTrip(); if (!trip || !node) return [];
-    const ap = effAirports(), eff = effDates(), rows = [];
-    const legOf = key => { const q = key.split(':'), n = +q[1]; return q[0] === 'rf' ? wizardState.returnFlights[n] : (wizardState.stops[n] && wizardState.stops[n].flights[+q[2]]); };
-    const times = key => {
-      const f = legOf(key); if (!f) return null;
-      const e = ap[key] || {}, d = eff[key], depT = parseSmartTime(f.dep, new Date()), arrT = parseSmartTime(f.arr, new Date()), zf = airportZone(e.from), zt = airportZone(e.to);
-      return { from: e.from, to: e.to,
-        depAt: d && depT ? wallToMs(d.getFullYear(), d.getMonth(), d.getDate(), depT.getHours(), depT.getMinutes(), zf || zt) : null,
-        arrAt: d && arrT ? wallToMs(d.getFullYear(), d.getMonth(), d.getDate() + (f.arrDay ? 1 : 0), arrT.getHours(), arrT.getMinutes(), zt || zf) : null };
-    };
+    const rows = [];
+    const times = wxLegTimes;
     const add = (code, kind, at) => { if (!code || !airportByCode(code)) return; let r = rows.find(x => x.code === code); if (!r) { r = { code, city: airportByCode(code).city, events: [] }; rows.push(r); } r.events.push({ kind, at }); };
     const dep = key => { const t = times(key); if (t) add(t.from, 'dep', t.depAt); }, arr = key => { const t = times(key); if (t) add(t.to, 'arr', t.arrAt); };
     if (node.type === 'flight') { const k = 'f:' + node.stopIndex + ':' + node.flightIndex; dep(k); arr(k); }
@@ -2453,6 +2454,112 @@
     if (document.getElementById('screenDash').classList.contains('active')) lwLoad(false);
   }
   document.getElementById('lwRefresh').addEventListener('click', () => lwLoad(true));
+
+  /* ============ DRIVE WEATHER (Rental and Rental Return steps) ============ */
+  /* The real road route and its time come from the free OpenStreetMap routing demo server (OSRM): no key, no live traffic. When it is down, offline, or has no route, the app estimates from the straight line (x 1.25 at 50 mph).
+     A drive under 1 hour gets two weather points (start and end); a longer one gets a point at the start, one every hour of drive time, and the end (6 at most). Each point reads the National Weather Service hour that holds the time you should be there. */
+  const DW_KEY = 'crosswindRoute', DW_REFRESH_MS = 30 * 60000, DW_SLOW = 1.1, DW_FALL_MPH = 50, DW_FALL_X = 1.25, DW_PICK_MS = 45 * 60000, DW_EARLY_MS = 2 * 3600000;
+  let dwRoutes = {}, dwNode = null, dwSeq = 0, dwTimer = null, dwAuto = false, dwDrawn = '';
+  try { dwRoutes = JSON.parse(localStorage.getItem(DW_KEY) || '{}') || {}; } catch (e) { dwRoutes = {}; }
+  function dwSave() { try { const ks = Object.keys(dwRoutes); if (ks.length > 8) ks.sort((a, b) => dwRoutes[a].saved - dwRoutes[b].saved).slice(0, ks.length - 8).forEach(k => delete dwRoutes[k]); localStorage.setItem(DW_KEY, JSON.stringify(dwRoutes)); } catch (e) {} }
+  /* { m: road metres, s: seconds, pts: [[lat, lon], ...], est: true when estimated from the straight line } */
+  async function dwRoute(a, b, force) {
+    const key = nwsKey(a.lat, a.lon) + '>' + nwsKey(b.lat, b.lon), c = dwRoutes[key];
+    if (c && !force && Date.now() - c.saved < DW_REFRESH_MS) return c;
+    if (navigator.onLine) {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 9000);
+      try {
+        const r = await fetch('https://router.project-osrm.org/route/v1/driving/' + (+a.lon).toFixed(5) + ',' + (+a.lat).toFixed(5) + ';' + (+b.lon).toFixed(5) + ',' + (+b.lat).toFixed(5) + '?overview=simplified&geometries=geojson', { signal: ac.signal });
+        const j = r.ok ? await r.json() : null, rt = j && j.code === 'Ok' && j.routes && j.routes[0];
+        if (rt && rt.geometry && rt.geometry.coordinates && rt.geometry.coordinates.length > 1) { const out = { saved: Date.now(), m: rt.distance, s: rt.duration, pts: rt.geometry.coordinates.map(q => [q[1], q[0]]) }; dwRoutes[key] = out; dwSave(); return out; }
+      } catch (e) {} finally { clearTimeout(tm); }
+    }
+    if (c) return c;
+    const m = distanceM(a.lat, a.lon, b.lat, b.lon) * DW_FALL_X;
+    return { saved: Date.now(), m, s: m / (DW_FALL_MPH * 0.44704), pts: [[a.lat, a.lon], [b.lat, b.lon]], est: true };
+  }
+  /* the point a fraction f (0 to 1) of the way along the route line, by distance */
+  function dwAt(pts, f) {
+    const seg = []; let tot = 0;
+    for (let i = 1; i < pts.length; i++) { const d = distanceM(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]); seg.push(d); tot += d; }
+    let want = Math.max(0, Math.min(1, f)) * tot;
+    for (let i = 0; i < seg.length; i++) { if (want <= seg[i] || i === seg.length - 1) { const u = seg[i] ? Math.min(1, want / seg[i]) : 0; return { lat: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, lon: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u }; } want -= seg[i]; }
+    return { lat: pts[0][0], lon: pts[0][1] };
+  }
+  /* the minutes into the drive of each weather point: under 1 hour just the start and the end; else the start, every full hour, the end; 6 points at most */
+  function dwOffsets(D) {
+    if (D < 60) return [0, D];
+    let k = []; for (let m = 60; m < D - 5; m += 60) k.push(m);
+    if (k.length > 4) k = [1, 2, 3, 4].map(i => D * i / 5);
+    return [0].concat(k, [D]);
+  }
+  /* what the drive is: where from and to (saved positions), the labels, the planned start (ms) or the time to arrive by, the clock zone; or { why } when something is missing */
+  function dwPlan(node) {
+    const si = node.stopIndex, st = wizardState.stops[si], code = rentalAirportCode(si), ap = code ? airportByCode(code) : null, eff = effDates();
+    if (!ap) return { why: 'Add the arrival airport to see the weather on this drive.' };
+    const place = h => h.lat != null && h.lon != null;
+    const stay = place(st.hotel) ? { lat: st.hotel.lat, lon: st.hotel.lon, label: 'Hotel' } : (place(st.destination) ? { lat: st.destination.lat, lon: st.destination.lon, label: 'Objective' } : null);
+    if (!stay) return { why: 'Validate the hotel address to see the weather on this drive.' };
+    const air = { lat: ap.lat, lon: ap.lon, label: 'Airport' }, zone = airportZone(code), at = (raw, d) => { const t = parseSmartTime(raw, new Date()); return t && d ? wallToMs(d.getFullYear(), d.getMonth(), d.getDate(), t.getHours(), t.getMinutes(), zone) : null; };
+    if (node.type === 'rental') {
+      let t0 = at(st.rental.pickupTime, eff['rPick:' + si + ':0']);
+      if (t0 == null) { const lt = wxLegTimes('f:' + si + ':' + (st.flights.length - 1)); if (lt && lt.arrAt != null) t0 = lt.arrAt + DW_PICK_MS; }
+      return { a: air, b: stay, start: t0, zone };
+    }
+    let by = at(st.rental.retTime, eff['rRet:' + si + ':0']);
+    if (by == null) { const nk = si < wizardState.stops.length - 1 ? 'f:' + (si + 1) + ':0' : (activeTrip().endsAtHome && wizardState.returnFlights.length ? 'rf:0:0' : ''), lt = nk && wxLegTimes(nk); if (lt && lt.depAt != null) by = lt.depAt - DW_EARLY_MS; }
+    return { a: stay, b: air, by, zone };
+  }
+  function dwDur(min) { const m = Math.round(min), h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; }
+  function dwDist(m) { return currentUnits().dist === 'km' ? Math.round(m / 1000) + ' km' : Math.round(m / 1609.344) + ' mi'; }
+  async function dwRun(force) {
+    const node = dwNode, body = document.getElementById('dwBody'); if (!node || !body) return;
+    const seq = ++dwSeq, show = html => { if (seq === dwSeq && dwNode === node) { body.innerHTML = html; dwDrawn = node.key; } };
+    const plan = dwPlan(node); dwAuto = false;
+    if (plan.why) { show('<div class="wx-none">' + esc(plan.why) + '</div>'); return; }
+    if (dwDrawn !== node.key) body.innerHTML = '<div class="wx-none">Loading…</div>';
+    let a = plan.a, b = plan.b, usedGps = false;
+    const fix = driveLastFix && Date.now() - driveLastFix.t < 10 * 60000 ? driveLastFix : null;
+    if (fix && (plan.start == null || plan.start - Date.now() < 12 * 3600000 || plan.by != null)) {
+      const line = distanceM(a.lat, a.lon, b.lat, b.lon);
+      if (distanceM(fix.lat, fix.lon, b.lat, b.lon) <= line * 1.3 + 8000) { a = { lat: fix.lat, lon: fix.lon, label: 'You are here' }; usedGps = true; }
+    }
+    let route; try { route = await dwRoute(a, b, force); } catch (e) { route = null; }
+    if (!route || seq !== dwSeq) return;
+    const D = (route.est ? route.s : route.s * DW_SLOW) / 60, now = Date.now();
+    let t0 = usedGps ? now : (plan.by != null ? plan.by - D * 60000 : (plan.start != null ? plan.start : now));
+    const noTime = !usedGps && plan.by == null && plan.start == null, t1 = t0 + D * 60000;
+    if (t1 < now - 3600000) { show('<div class="wx-none">This drive time has passed.</div>'); return; }
+    dwAuto = t0 <= now + 12 * 3600000;
+    const offs = dwOffsets(D), pts = offs.map(m => Object.assign(dwAt(route.pts, m / D), { m, ms: t0 + m * 60000 }));
+    const res = await Promise.all(pts.map(q => nwsGet(q.lat, q.lon, force)));
+    if (seq !== dwSeq) return;
+    const rows = pts.map((q, i) => { const d = res[i].data, sl = d && d.periods ? nwsSlotAt(d.periods, q.ms) : null; return { q, d, sl, name: i === 0 ? a.label : i === pts.length - 1 ? b.label : (d && d.city ? 'near ' + d.city + (d.st ? ', ' + d.st : '') : 'on the way') }; });
+    const slots = rows.filter(r => r.sl).map(r => r.sl);
+    const failed = res.some(r => r.failed), saved = res.filter(r => r.data && r.data.saved).map(r => r.data.saved), age = saved.length ? wxAge(Math.min.apply(null, saved)) : null;
+    let h = '<div class="lw-line"><b>' + esc(a.label + ' to ' + b.label) + '</b></div>' +
+      '<div class="lw-line">Drive about <b>' + dwDur(D) + '</b> (' + dwDist(route.m) + ') <span class="wx-risk risk-mod">ESTIMATE ONLY</span></div>';
+    if (route.est) h += '<div class="fld-note">The route service did not answer: this uses the straight line.</div>';
+    if (noTime) h += '<div class="fld-note">No time saved for this drive: counted from now.</div>';
+    if (!slots.length) h += '<div class="wx-none">' + (res.every(r => !r.data) ? (navigator.onLine ? 'Could not load the forecast. Try Refresh.' : 'Offline. No saved forecast yet.') : 'Forecast is not available that far ahead yet.') + '</div>';
+    else {
+      const dr = nwsDriving(slots);
+      h += '<div class="lw-line"><span class="wx-risk risk-' + NWS_LEVEL[dr.level].k + '">Driving: ' + NWS_LEVEL[dr.level].t + '</span> ' + esc(dr.lines.join('. ')) + '.</div>';
+      h += rows.map(r => '<div class="wx-ev"><span class="dw-time">' + esc(wxClockDay(r.q.ms, plan.zone)) + '</span><span class="wx-sent"><b>' + esc(r.name) + '</b>: ' + esc(r.sl ? nwsSlotTxt(r.sl) : 'no forecast for this time') + '</span></div>').join('');
+    }
+    if (age) h += '<div class="fld-note">Forecast ' + age.text + (failed || !navigator.onLine ? ' · offline copy' : '') + (usedGps ? ' · counted from where you are now' : '') + '</div>';
+    show(h);
+  }
+  function dwUpdate(hide, node) {
+    const card = document.getElementById('cardDw'); if (!card) return;
+    const ok = !hide && node && (node.type === 'rental' || node.type === 'rentalReturn');
+    dwNode = ok ? node : null; card.style.display = ok ? 'block' : 'none';
+    clearInterval(dwTimer); dwTimer = null;
+    if (!ok) { dwSeq++; return; }
+    if (document.getElementById('screenDash').classList.contains('active')) dwRun(false);
+    dwTimer = setInterval(() => { if (!document.hidden && dwNode && dwAuto && document.getElementById('screenDash').classList.contains('active')) dwRun(true); }, DW_REFRESH_MS);
+  }
+  document.getElementById('dwRefresh').addEventListener('click', () => { const m = document.getElementById('dwMsg'); if (!navigator.onLine) { if (m) m.textContent = 'Offline. Showing the last saved forecast.'; } else if (m) m.textContent = ''; dwRun(true); });
 
   /* ============ PLACE LOOKUP + DRIVING COMPASS (works offline once an address is located) ============ */
   /* An address is turned into coordinates once, while online (OpenStreetMap Nominatim, address text only, one request at a time), and saved with the address. */

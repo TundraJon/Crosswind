@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#10161f">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=54">
+<link rel="stylesheet" href="styles.css?v=55">
 </head>
 <body>
 
@@ -321,6 +321,12 @@
       </div>
       <div class="drive-msg" id="driveMsg" style="display:none;"></div>
     </div>
+    <div class="quick-card wx-card" id="cardDw" style="display:none;">
+      <div class="wx-headrow"><span class="wx-title">🚗 Drive Weather</span><button class="suggest-btn" id="dwRefresh" type="button" style="margin-top:0;">⟳ Refresh</button></div>
+      <div id="dwBody"></div>
+      <div class="fld-note" id="dwMsg"></div>
+      <div class="fld-note">From the weather forecast and a route without live traffic, not road reports.</div>
+    </div>
     <div class="quick-card wx-card" id="cardLw" style="display:none;">
       <div class="wx-headrow"><span class="wx-title">🌦 Local Weather</span><button class="suggest-btn" id="lwRefresh" type="button" style="margin-top:0;">⟳ Refresh</button></div>
       <div id="lwBody"></div>
@@ -475,7 +481,7 @@
 <script src="airports.js?v=1"></script>
 <script src="hotel-brands.js?v=2"></script>
 <script src="booking-parser.js?v=5"></script>
-<script src="script.js?v=81"></script>
+<script src="script.js?v=82"></script>
 
 </body>
 </html>
