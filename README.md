@@ -40,7 +40,17 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #25 | Fix: a street-only map answer should still locate (Jon's Home address says not found) | v1.68 |
+
+### #25 Fix: a street-only map answer should still locate
+Not yet authorized to build. Bug from Build 127. Jon's Home address (a street with a unit, in Orlando, FL; not written here because the repo is public) shows "Address not found — adjust it". Before Build 127 the same address found a position. The most likely cause (this machine cannot reach OpenStreetMap, so it is not proven): the map knows the street but not the house number, and Build 127's "complete match" rule (street number and street) throws that answer away.
+- [ ] **One answer, street only:** counts as a match. The position is saved, the field is rewritten with the clean street line (the typed number and unit are kept in front, e.g. "100 Sample Ln unit 4, Orlando, FL 32801"), and the note says "📍 Located (street only)". *(Claude's choice. Change before authorizing if wanted.)* Several answers still means "Several places match".
+- [ ] **Clearer "not found":** nothing found says "Address not found — adjust it"; a failed lookup keeps its own note.
+- [ ] **Test data:** an invented address of the same shape (street with a unit, city, state, zip) goes in the tests. Jon's real address stays out of the repo.
+- Files: `script.js`. Cache-bust +1. `APP_VERSION` v1.68.
+- **Cannot be checked here:** what OpenStreetMap really returns for Jon's address.
 
 ## Build Planner
 
