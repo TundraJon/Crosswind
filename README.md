@@ -41,7 +41,18 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #24 | Auto-lookup after 3 seconds, "Validated" badge, button off once Located (all addresses) | v1.67 |
+
+### #24 Auto-lookup after 3 seconds, "Validated" badge, button off once Located
+Not yet authorized to build. Jon: the Setup "CASS Validated" badge should switch on after a good lookup, or just say "Validated" once the address has a map position. An address should look itself up 3 seconds after typing stops. One complete match is marked "Located". Anything else keeps the lookup button on. A Located address turns the button off.
+- [ ] **Badge.** Setup's "CASS Validated" becomes "Validated" (CASS is a USPS test; OpenStreetMap is not one, so the old name was not true). It shows green when the Home address has a map position, grey when it has none. The "Needs online lookup — coming soon" line under it goes away.
+- [ ] **Auto-lookup.** 3 seconds after the last key in an Address field, `locatePlace()` runs (the same check that runs today when you leave the field). Applies to all four addresses (Home, Hotel, Objective, rental Return Address), since they share one function. Leaving the field still runs it at once. *(Claude's choice: all four, not only Home.)*
+- [ ] **"Complete" match.** One answer (or answers within 1 km) that has a street number and a street name. A street-only answer is not complete: no position is saved, the note says "Address not found — adjust it" or "Several places match", and the button stays on. *(Claude's rule. Change before authorizing if wanted.)*
+- [ ] **Button.** "📍 Suggest Address" is renamed "📍 Lookup Address" on all four. It is on when the field has text and the address is not Located. It turns off when the address is Located (after an auto-lookup or a pick), and on again when the text is edited.
+- Files: `script.js`, `index.html`, `styles.css` only if the badge colour needs it. Cache-bust +1 each edited. `APP_VERSION` +0.01 (v1.67).
+- **Cannot be checked here:** the live OpenStreetMap answers (stand-in answers in the test).
 
 ## Build Planner
 
