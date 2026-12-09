@@ -846,3 +846,7 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 - [x] `script.js`: `locatePlace()` accepts one street-only answer (no house number in the map): position saved, note "📍 Located (street only)", field rewritten with the typed number in front and the typed unit kept (`cleanAddr()`, also used by the Lookup Address list pick); several far-apart answers still say "Several places match". Fixes the Build 127 "complete match" rule that rejected them. `APP_VERSION` 1.67→1.68, `script.js?v=71`→`72`.
 - Worked? Yes. Tests: 39 (10 new with an invented address and stand-in answers: street-only locates, number and unit kept, unit cut from the search, position and badge and button, two far answers, list pick of a street-only answer, nothing found; plus the 29 Build 127 checks re-run, one expectation changed to the new rule). JS errors: 0 (page and console).
 - **Not checked:** the live map's answer for Jon's real address (this machine cannot reach OpenStreetMap; his real address is not in the repo).
+
+### Build 129: Privacy fix: real street removed from a code comment (completed)
+- [x] `script.js`: one comment used a real street as its example; now an invented one (`100 Sample Ln`). No behaviour change. `APP_VERSION` 1.68→1.69, `script.js?v=72`→`73`. The old text is still in git history (Build 127 commit).
+- Worked? Yes. Tests: 1 (syntax check; version label by the same code path). JS errors: not measured (a comment changed).

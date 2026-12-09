@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 129: Privacy fix: real street removed from a code comment (completed)
-- [x] `script.js`: one comment used a real street as its example; now an invented one (`100 Sample Ln`). No behaviour change. `APP_VERSION` 1.68→1.69, `script.js?v=72`→`73`. The old text is still in git history (Build 127 commit).
-- Worked? Yes. Tests: 1 (syntax check; version label by the same code path). JS errors: not measured (a comment changed).
-
 ### Build 130: Located address: the button becomes a green "Validated" button (completed)
 - [x] `script.js`: `setLookupBtn()`/`lookupBtnHTML()` set the button on all four addresses: "📍 Lookup Address", or once Located a green, untappable "📍 Validated" (exact) / "🛣️ Validated" (street only); a saved yes/no `street` value (Home profile `addrStreet`, Hotel and Objective `street`, rental `retStreet`; old positions count as exact); the separate Setup badge and its code removed. `styles.css`: `.suggest-btn.validated`. `index.html`: badge removed. `APP_VERSION` 1.69→1.70, `script.js?v=73`→`74`, `styles.css?v=50`→`51`.
 - Worked? Yes. Tests: 53 (14 new: all four addresses exact and street-only, green text and outline, kept after a reload, edit goes back to Lookup Address; plus the 29 and 10 earlier address checks re-run with badge checks changed to button checks). JS errors: 0 (page and console). Screenshot of the Home card looked at: green outlined "📍 Validated".
@@ -36,25 +32,17 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 31 (22 with stand-in answers: both airports, tags, colours, age and "old", windows around the flight, details, Setup temperature unit, 5-minute cache, Refresh, failed fetch and offline copy, reload with no network, no arrival time, built-from-numbers; 2 against the live service, which found real weather for MCO and CVG; plus 7 earlier address checks and a Dashboard step check). JS errors: 0 in the live run and the other suites; 4 "Failed to load resource" console lines in the stand-in run, from its deliberately blocked network (the app showed the saved copy as planned). Screenshot looked at.
 - **Not checked:** Alaska and Hawaii airports (shown as "No report" by design); a TAF with unusual groups; how the card reads on a real phone.
 
+### Build 134: Airport Weather card in plain English with a delay-risk rating (completed)
+- [x] `script.js`: `wxAirports()` now picks the airports by the step shown (Flight and Return Flight: From and To; Layover: its airport; Uber to the airport and Rental Return: the next flight's departure only; hidden on all other steps). New `wxPoints()`, `wxAssess()`, `wxSentence()`: points per condition (thunderstorms 3, freezing 3, snow 2, IFR 2 / LIFR 3, strong wind 1 or 2, shear 1; TEMPO/PROB one less, min 1), Low / Moderate / High / Very high, one fixed-template sentence per flight moment, a top line with the worst rating, "no flight time saved, next 12 hours", "This flight is past." The old tags, numbers and raw METAR/TAF moved under "Details". `wxTaf()` marks TEMPO/PROB parts as possible; `wxLocal()` also gives the weekday. `index.html` (summary line, honesty line), `styles.css` (risk chips). `APP_VERSION` 1.73→1.74, `script.js?v=79`→`80`, `styles.css?v=52`→`53`.
+- Worked? Yes. Tests: 20 (stand-in weather: ratings and colours, sentences with no codes, TEMPO makes "possible" and Moderate, top line, Details hidden then shown with raw text, honesty line, card shown on Flight / Uber out / Rental Return / Return Flight and hidden on Home, Rental, Hotel, Objective, Uber Home, no-time sentence). JS errors: 0. Screenshot looked at.
+- **Not checked:** the Layover step (the test trip has one flight); a live-service run; the old Build 133 test suite no longer applies (its card layout changed).
+
 ## Build Queue
 
 | # | Item | Target version |
 |---|---|---|
-| #30 | Airport Weather card in plain English, with a weather delay-risk rating | v1.74 |
 | #31 | Local weather on the Hotel and Objective steps | v1.75 |
 | #32 | Drive weather: the forecast along the drive, hour by hour (Rental and Rental Return steps) | v1.76 |
-
-### #30 Airport Weather card in plain English, with a weather delay-risk rating
-Not yet authorized to build. Jon (after Build 133): the card is not helpful as it is; make it English, with an interpretation rating for delay. This replaces the tags and codes as what the card leads with. The data source and fetching stay as built.
-- [ ] **A rating per flight, in words and colour.** "Weather delay risk: Low (green), Moderate (amber), High (red), Very high (purple)". One per airport and flight there (a departure from it, an arrival at it), for the step shown, for the hour either side of the flight time, using the forecast (TAF) and, for a flight within 3 hours, the weather now (METAR). *(Claude's scale and rules below. Change before authorizing if wanted.)*
-- [ ] **A sentence a person can read.** For example: "BNA, landing about 7:50 PM: thunderstorms and low clouds are forecast. Expect holding or a late landing. Allow extra time." / "CVG, leaving 6:40 PM: clear skies and light wind. Weather should not delay this flight." Built from fixed sentence templates, one part per condition, with advice for a departure ("delays or cancellations possible") or an arrival ("holding, diversion or a late arrival possible"). No codes in the sentence.
-- [ ] **Only on the steps where the airport matters (Jon, 2026-12-09: no airport weather at the Rental, Hotel or Objective steps).** The card shows on these steps only, each for its own airport: **Flight and Return Flight:** the flight's From and To. **Layover:** the layover airport. **Uber (to the airport) and Rental Return, because they lead straight to a flight (Jon's addition):** the airport the next flight leaves from, shown for that departure only (the rating, sentence and heads-up use that flight's departure time). For the Uber step that is the first flight of the trip; for a Rental Return it is the first flight after that stop (the next stop's first flight, or the first return flight). If there is no next flight, the card is hidden. On every other step (Home, Rental, Hotel, Objective, Uber Home) it is hidden. *(Today, Build 133, it shows on every step.)*
-- [ ] **One line at the top of the card:** "Weather delay risk for this flight: Moderate", the worst of the departure and the arrival shown, with the airport that causes it. A flight already past: "This flight is past."
-- [ ] **Points rule (Claude's):** thunderstorms 3; freezing rain, ice or pellets 3; snow 2; low-clouds-or-fog category IFR 2, LIFR 3; strong wind 1 (30 knots or more, or gusts 35 or more: 2); wind shear 1. A condition that appears only in a TEMPO or PROB part ("possible") counts one point less, but at least 1. Total 0 to 1 Low, 2 to 3 Moderate, 4 to 5 High, 6 or more Very high.
-- [ ] **No flight time saved:** the rating uses the next 12 hours of the forecast, and the sentence says "no flight time saved, next 12 hours". *(Claude's choice: the whole 30-hour forecast would overstate the risk.)*
-- [ ] **Raw details stay, hidden:** the old tags, the numbers (wind, visibility, ceiling, temperature, pressure) and the raw METAR and TAF move under a "Details" tap on each airport, for anyone who wants them. The colour tag (VFR / IFR) moves there too.
-- [ ] **Honesty line on the card:** "A rule-of-thumb rating from the weather only. It cannot see airline, crew or air-traffic-control delays. Check your airline app. Not for flight planning." The rating is never shown as a prediction of minutes.
-- Files: `script.js` (`wxRate()`, `wxSentence()`, the card drawing), `styles.css`. Cache-bust +1 each edited. `APP_VERSION` v1.74. Tests use stand-in weather text for each rule and one live check.
 
 ### #31 Local weather on the Hotel and Objective steps
 Not yet authorized to build. Jon (2026-12-09): the airport weather is no use at the Rental, Hotel and Objective steps, but basic weather there would show whether he will be driving in rain. (The drive itself became #32.) A separate card from #30, shown on those steps only.
