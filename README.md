@@ -38,6 +38,10 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 - Worked? Yes. Tests: 39 (10 new with an invented address and stand-in answers: street-only locates, number and unit kept, unit cut from the search, position and badge and button, two far answers, list pick of a street-only answer, nothing found; plus the 29 Build 127 checks re-run, one expectation changed to the new rule). JS errors: 0 (page and console).
 - **Not checked:** the live map's answer for Jon's real address (this machine cannot reach OpenStreetMap; his real address is not in the repo).
 
+### Build 129: Privacy fix: real street removed from a code comment (completed)
+- [x] `script.js`: one comment used a real street as its example; now an invented one (`100 Sample Ln`). No behaviour change. `APP_VERSION` 1.68→1.69, `script.js?v=72`→`73`. The old text is still in git history (Build 127 commit).
+- Worked? Yes. Tests: 1 (syntax check; version label by the same code path). JS errors: not measured (a comment changed).
+
 ## Build Queue
 
 _Empty — nothing queued right now._

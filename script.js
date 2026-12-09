@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.68';
+  const APP_VERSION = '1.69';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2103,7 +2103,7 @@
     const m = splitUnit(typed).q.match(/^\s*(\d+[A-Za-z]?)\b/);
     return withUnit(r.complete || !m ? r.address : m[1] + ' ' + r.address, splitUnit(typed).unit);
   }
-  /* Ready to look up: a street number, a street, and a city after it. The unit part is cut first, so "100 Sample Ln, unit 104" has no city yet. */
+  /* Ready to look up: a street number, a street, and a city after it. The unit part is cut first, so "100 Sample Ln, unit 4" has no city yet. */
   function addrReady(text) {
     const q = splitUnit(text).q;
     if (!/^\d+[A-Za-z]?\b/.test(q)) return false;
