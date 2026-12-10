@@ -43,7 +43,7 @@ Not yet authorized to build. Jon (2026-12-10): the six number buttons after the 
 - [ ] **It highlights when a name is entered,** and an **arrow pointing up (↑) appears after the name.** Then Jon taps the speed button he wants it saved to. That tap saves the current layout there under that name, instead of loading it.
 - [ ] After a save the highlight and arrow go away and the name box is cleared. With no name entered, the speed buttons load layouts as now.
 - [ ] Tapping "Save to:" with no name arms it too (highlight and arrow), and the layout is saved as "Layout N" like today. Tapping it again turns it off. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] Saving over a slot that already has a layout replaces it, as today, and the message says so: "Saved to 2 as Wife (replaced Old one)". *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] **Saving over a slot that already has a layout asks first** (Jon, 2026-12-10): a pop-up says "Replace 2 Old one with Wife?" with Replace and Cancel. Cancel leaves everything as it was, and the Save to: highlight stays on so another button can be tapped. Saving to an empty slot does not ask. *(The wording and the two buttons are Claude's pick. Change before authorizing if wanted.)*
 
 ## Build Planner
 
