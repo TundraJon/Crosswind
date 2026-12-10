@@ -40,7 +40,7 @@ Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather
 
 ### #43 WhatsApp Report: the Objective icon box sits on the Objective row, without the note text
 Not yet authorized to build. Jon (2026-12-10): put the objective icon on the same row as the Objective tick, and drop only the note "paste any emoji, or clear it for none" (the "Icon" label stays).
-- [ ] The icon box (`#waIcon`) moves into the Objective block's own row, between the label and the ▲ ▼ buttons, and keeps its "Icon" label. Only the note text "paste any emoji, or clear it for none" is removed. The box gets narrower: about 1.5 icons wide instead of about 3 (Jon, 2026-12-10), enough to select and replace one icon. Same saved value, same output. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] The icon box (`#waIcon`) moves into the Objective block's own row, between the label and the ▲ ▼ buttons, and keeps its "Icon" label. Only the note text "paste any emoji, or clear it for none" is removed. The box gets narrower: 1.5 times the width of the widest emoji (Jon, 2026-12-10), enough to select and replace one icon. Measured in the test browser: every single emoji I tried (flags, doctor, weather, hospital, even skin-tone doctor) is 1.25 em wide; two emoji together are 2.5 em. So the box is 1.9 em of text space (1.5 × 1.25 em) plus its own padding, set in em so it scales with the font. Now it is 64 px. *(Added by Claude. Change before authorizing if wanted.)* Same saved value, same output. *(Added by Claude. Change before authorizing if wanted.)*
 
 ## Build Planner
 
