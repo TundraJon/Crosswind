@@ -38,6 +38,7 @@ Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather
 |---|---|---|
 | #43 | WhatsApp Report: Objective icon box on its row, connecting flights with layovers, time zone wording | v1.87 |
 | #44 | WhatsApp Report: Flight Home only shows when the last stop is ticked | v1.88 |
+| #45 | WhatsApp Report: a "Next stop" tick box that adds a Next line | v1.89 |
 
 ### #43 WhatsApp Report: Objective icon box on its row, connecting flights with layovers, time zone wording
 Not yet authorized to build. Jon (2026-12-10): put the objective icon on the same row as the Objective tick, and drop only the note "paste any emoji, or clear it for none" (the "Icon" label stays).
@@ -62,6 +63,13 @@ Not yet authorized to build. Jon (2026-12-10): with several stops, a report for 
 - [ ] **Flight Home shows only when the last stop is ticked** in the stop picker (and the trip ends at home, as now). One-stop trips are unchanged, since the first stop is also the last.
 - [ ] A ticked Flight Home block that is hidden for this reason is listed in the grey note under the preview: "Flight Home (the last stop is not ticked)".
 - [ ] End Date is not changed. *(Left alone on purpose: Jon did not ask. It shows on every report today.)*
+
+### #45 WhatsApp Report: a "Next stop" tick box that adds a Next line
+Not yet authorized to build. Jon (2026-12-10): wants a tick box to include the Next line on a single-stop report.
+- [ ] **A new block, "Next stop,"** in the Blocks list with the other tick boxes, so it can be moved up and down and saved in the three speed buttons. Default off. Sits just before End Date in the default order. *(Default off and default place are Claude's picks. Change before authorizing if wanted.)*
+- [ ] **The line:** `➡️ Next: Phoenix, AZ, Jan 18`. The next stop's hotel city and state, then the day it starts (its hotel check-in day, same style as Hotel Dates). If there is no hotel city, the next stop's Objective name is used. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] **Only on stops that have a stop after them.** The line follows the last ticked stop. The last stop writes no line, and the grey note says why: "Next stop (this is the last stop)". Several stops ticked: one line, after the last ticked stop, only if that stop is not the final one. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] Old saved layouts get the new block added at its place, unticked.
 
 ## Build Planner
 
