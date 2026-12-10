@@ -36,9 +36,9 @@ Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather
 
 | # | Item | Target version |
 |---|---|---|
-| #43 | WhatsApp Report: one update (icon box, connecting flights, time zone wording, Flight Home fix, Next stop) | v1.87 |
+| #43 | WhatsApp Report: one update (icon box, connecting flights, time zone wording, Flight Home fix, Next stop, temperature scale) | v1.87 |
 
-### #43 WhatsApp Report: one update (icon box, connecting flights, time zone wording, Flight Home fix, Next stop)
+### #43 WhatsApp Report: one update (icon box, connecting flights, time zone wording, Flight Home fix, Next stop, temperature scale)
 Not yet authorized to build. Jon (2026-12-10): put the objective icon on the same row as the Objective tick, and drop only the note "paste any emoji, or clear it for none" (the "Icon" label stays).
 - [ ] The icon box (`#waIcon`) moves into the Objective block's own row, between the label and the ▲ ▼ buttons, and keeps its "Icon" label. Only the note text "paste any emoji, or clear it for none" is removed. The box gets narrower: 2 em of text space (two times the font size) plus its own padding, instead of the 64 px it is now (Jon, 2026-12-10). Enough for one emoji (1.25 em) and it takes less room on a small phone. Same saved value, same output. *(Added by Claude. Change before authorizing if wanted.)*
 Jon (2026-12-10): #43 and #44 are one update, both for the WhatsApp Report; built as one build (v1.87).
@@ -66,6 +66,11 @@ Jon (2026-12-10): #43 and #44 are one update, both for the WhatsApp Report; buil
 - [ ] **The line:** `➡️ Next: Phoenix, AZ, Jan 18`. The next stop's hotel city and state, then the day it starts (its hotel check-in day, same style as Hotel Dates). If there is no hotel city, the next stop's Objective name is used. *(Added by Claude. Change before authorizing if wanted.)*
 - [ ] **Only on stops that have a stop after them.** The line follows the last ticked stop. The last stop writes no line, and the grey note says why: "Next stop (this is the last stop)". Several stops ticked: one line, after the last ticked stop, only if that stop is not the final one. *(Added by Claude. Change before authorizing if wanted.)*
 - [ ] Old saved layouts get the new block added at its place, unticked.
+
+**Part 6: temperature scale on the Weather row.** Jon (2026-12-10): a tick box on the same row as Weather to choose Fahrenheit or Celsius for the report.
+- [ ] **A "°C" tick box on the Weather block's own row** (same place as the Objective icon box). Ticked = Celsius, unticked = Fahrenheit. It changes the report only, not the Setup temperature unit or the weather cards. *(One box with a °C label is Claude's reading of "a tick box to choose". Change before authorizing if wanted.)*
+- [ ] Remembered, one setting for the whole report, not stored in the three speed buttons. Until it is first changed it follows the Setup temperature unit. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] The line changes only in the number and unit: `🌧️ 18°C, rain likely 1–4 PM` or `🌧️ 64°F, rain likely 1–4 PM`.
 
 Jon (2026-12-10): #43, #44 and #45 are one update, built as one build (v1.87).
 
