@@ -38,7 +38,17 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #39 | WhatsApp Report: the Weather block finds a place, and the preview says what is missing | v1.83 |
+
+### #39 WhatsApp Report: the Weather block finds a place, and the preview says what is missing
+Not yet authorized to build. Jon (2026-12-10): selecting Weather does nothing in the report. Cause: the Weather block (Build 141/142) uses only the hotel's saved map position, so with no green "Validated" hotel the line is silently left out. Jon chose option 1.
+- [ ] **Where the weather comes from, in order:** (1) the stop's **Hotel**, if its address is Validated; (2) else the stop's **Objective**, if Validated; (3) else **where the phone is now** (one position reading when the preview is built; the same location permission as the Home steps). The first one that works is used. No position at all (none Validated, location off or denied): no line.
+- [ ] **The preview says what is missing.** Under the preview (not part of the copied text) a small grey note lists every ticked block that wrote no line, with the reason when known, for example "Not in the report: Weather (no Validated hotel or Objective, location is off)". When a fallback is used the note says where the weather is from: "Weather is from the Objective." / "Weather is from your phone's location." *(Claude's choice for the wording and for putting it in the preview only.)*
+- [ ] **The copied line does not change:** `☁ 18°C, rain likely 1–4 PM`, Setup's temperature unit. A stop whose check-in day is a later day still shows that day's 8 AM to 8 PM forecast (not "current"); a stop today shows now and the next 6 hours. *(Unchanged rule; the note says "forecast for Dec 12" when it is not today.)*
+- [ ] **Other blocks:** the same missing-line note covers every ticked block (for example "Hotel Name (no hotel name entered)").
+- Files: `script.js` (`waWeatherLine()`, `waStopLines()`, `waBuild()`, `waPreview()`), `index.html`, `styles.css`. Cache-bust +1 each edited. `APP_VERSION` v1.83.
 
 ## Build Planner
 
