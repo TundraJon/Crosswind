@@ -34,7 +34,13 @@ Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #43 | WhatsApp Report: the Objective icon box sits on the Objective row, no explanation text | v1.87 |
+
+### #43 WhatsApp Report: the Objective icon box sits on the Objective row, no explanation text
+Not yet authorized to build. Jon (2026-12-10): put the objective icon on the same row as the Objective tick, and drop the text "paste any emoji, or clear it for none".
+- [ ] The icon box (`#waIcon`) moves into the Objective block's own row, between the label and the ▲ ▼ buttons. The "Icon" label and the note text are removed. Same box, same saved value, same output. *(Added by Claude. Change before authorizing if wanted.)*
 
 ## Build Planner
 
