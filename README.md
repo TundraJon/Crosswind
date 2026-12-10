@@ -36,15 +36,13 @@ Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather
 
 | # | Item | Target version |
 |---|---|---|
-| #43 | WhatsApp Report: the Objective icon box sits on the Objective row, without the note text | v1.87 |
-| #44 | WhatsApp Report: connecting flights on one line, with a tick box to switch | v1.88 |
+| #43 | WhatsApp Report: Objective icon box on its row, and connecting flights on one line (with a tick box) | v1.87 |
 
-### #43 WhatsApp Report: the Objective icon box sits on the Objective row, without the note text
+### #43 WhatsApp Report: Objective icon box on its row, and connecting flights on one line (with a tick box)
 Not yet authorized to build. Jon (2026-12-10): put the objective icon on the same row as the Objective tick, and drop only the note "paste any emoji, or clear it for none" (the "Icon" label stays).
 - [ ] The icon box (`#waIcon`) moves into the Objective block's own row, between the label and the ▲ ▼ buttons, and keeps its "Icon" label. Only the note text "paste any emoji, or clear it for none" is removed. The box gets narrower: 2 em of text space (two times the font size) plus its own padding, instead of the 64 px it is now (Jon, 2026-12-10). Enough for one emoji (1.25 em) and it takes less room on a small phone. Same saved value, same output. *(Added by Claude. Change before authorizing if wanted.)*
-
-### #44 WhatsApp Report: connecting flights on one line, with a tick box to switch
-Not yet authorized to build. Jon (2026-12-10): when he changes planes, the report should not need one line per flight. Option 2 chosen, with a tick box to switch between the two versions.
+Jon (2026-12-10): #43 and #44 are one update, both for the WhatsApp Report; built as one build (v1.87).
+**Part 2: connecting flights.** Jon: when he changes planes, the report should not need one line per flight. Option 2 chosen, with a tick box to switch between the two versions.
 - [ ] **A "Combine connecting flights" tick box** in the report panel (next to the WhatsApp formatting tick). Default on. Remembered, one setting for the whole report, not stored in the three speed buttons. Off: one line per flight, exactly as today. *(Default on is Claude's pick. Change before authorizing if wanted.)*
 - [ ] **On: one line per trip leg.** `*Delta, United* 🛫 6:00 AM _Cincinnati, OH_ → _Atlanta, GA_ → _Denver, CO_ → _Orlando, FL_ 6:50 PM 🛬 (2 stops)`. First departure time, last arrival time, every city in order, "(1 stop)" or "(2 stops)". A single flight with no change looks exactly as now, with no stop count. Applies to Flight out and Flight Home.
 - [ ] **Airlines:** each airline once, in order, comma separated, inside one bold span; a flight with no airline saved adds no name. The formatting tick still controls the stars and underscores. *(Added by Claude. Change before authorizing if wanted.)*
