@@ -33,7 +33,17 @@ Worked? Yes. Tests: 11 (t46: six buttons, old slots 1 and 3 kept, two rows, no s
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #47 | WhatsApp Report: "Save to:" button, then tap a speed button (no number buttons) | v1.89 |
+
+### #47 WhatsApp Report: "Save to:" button, then tap a speed button (no number buttons)
+Not yet authorized to build. Jon (2026-12-10): the six number buttons after the name wrap across the screen. Replace them.
+- [ ] **"Save to:" becomes a button** (was the words "Save as:"), followed by the Name box. The six number buttons are removed.
+- [ ] **It highlights when a name is entered,** and an **arrow pointing up (↑) appears after the name.** Then Jon taps the speed button he wants it saved to. That tap saves the current layout there under that name, instead of loading it.
+- [ ] After a save the highlight and arrow go away and the name box is cleared. With no name entered, the speed buttons load layouts as now.
+- [ ] Tapping "Save to:" with no name arms it too (highlight and arrow), and the layout is saved as "Layout N" like today. Tapping it again turns it off. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] Saving over a slot that already has a layout replaces it, as today, and the message says so: "Saved to 2 as Wife (replaced Old one)". *(Added by Claude. Change before authorizing if wanted.)*
 
 ## Build Planner
 
