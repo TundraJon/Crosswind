@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 144 — v1.84 — WhatsApp Report: bold and italic, and the airline name (#40)
-`script.js`: `waWrap/waB/waI`, `waBuild()` flight line, `waStopLines()` (hotel and Objective name), `waZoneLine()`, `waPreview()` (renders bold and italic), copy uses the raw text, `waDraw()` + `waSave()` (new "WhatsApp formatting" tick, default on, remembered). Version 1.83 → 1.84, `script.js?v=90`. No CSS change.
-Worked? Yes. Tests: 14 new (t40) + 28 old (t38). JS errors: 0. The two old t38 checks that failed expected the old flight line and plain copy; the new behavior is correct. Names have `*`, `_`, `~` and backtick removed, formatting on or off. Not checked: pasting into WhatsApp itself.
-
 ### Build 145 — v1.85 — Drive Weather starts now (#42)
 `script.js`: `dwRun()` (the drive start is now; each point keeps now + drive time to it; the "No time saved" note is gone; the phone position is used whenever it is on the route). Version 1.84 → 1.85, `script.js?v=91`.
 Worked? Yes. Tests: 22 (t32) + 16 (t33): the drive rows start at the current time and run +1 h, +2 h, end. JS errors: 0. Known old-test misses: t32 expected the scheduled landing time as start (now by design), and its home-hidden and version checks were already out of date. The night-time clock fails the same 4 Local Weather checks before and after.
@@ -31,19 +27,14 @@ Worked? Yes. Tests: 18 (t43) + 7 (t43b) + 28 (t38, 7 expected misses: 12 blocks,
 `script.js`: `waSlots` (six), the load of saved slots (up to six), `waDraw()` (Save row: "Save as:" and six number buttons). `styles.css`: `.wa-slots` wraps, `.wa-slot` one third wide (two rows of three). Version 1.87 → 1.88, `script.js?v=94`, `styles.css?v=60`.
 Worked? Yes. Tests: 11 (t46: six buttons, old slots 1 and 3 kept, two rows, no sideways scroll, save to 6, load, empty tap, reload) + 28 (t38, 2 more expected misses that assume three buttons). JS errors: 0. Screenshot checked at 390 px: the six number buttons wrap to a second line.
 
+### Build 149 — v1.89 — WhatsApp Report: "Save to:" button, tap a speed button (#47)
+`script.js`: `waSaveOn()`, `waSaveUI()`, `waDraw()` (Save row), the click handler (a speed button saves when Save to: is on, else loads; the numbered save buttons are gone), the name `input` handler. `styles.css`: `.wa-arrow`. Version 1.88 → 1.89, `script.js?v=95`, `styles.css?v=61`.
+The replace question reuses the phone's own `confirm()` pop-up (the same pattern as the offline refresh), so it can not hide behind the panel.
+Worked? Yes. Tests: 16 (t47: button and arrow, save to empty without a question, load when off, Replace, Cancel keeps the name and highlight, no name = "Layout N", tap on/off, reload). JS errors: 0. Screenshot checked at 390 px. Not run again: the older t38 checks that assume numbered save buttons.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #47 | WhatsApp Report: "Save to:" button, then tap a speed button (no number buttons) | v1.89 |
-
-### #47 WhatsApp Report: "Save to:" button, then tap a speed button (no number buttons)
-Not yet authorized to build. Jon (2026-12-10): the six number buttons after the name wrap across the screen. Replace them.
-- [ ] **"Save to:" becomes a button** (was the words "Save as:"), followed by the Name box. The six number buttons are removed.
-- [ ] **It highlights when a name is entered,** and an **arrow pointing up (↑) appears after the name.** Then Jon taps the speed button he wants it saved to. That tap saves the current layout there under that name, instead of loading it.
-- [ ] After a save the highlight and arrow go away and the name box is cleared. With no name entered, the speed buttons load layouts as now.
-- [ ] Tapping "Save to:" with no name arms it too (highlight and arrow), and the layout is saved as "Layout N" like today. Tapping it again turns it off. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] **Saving over a slot that already has a layout asks first** (Jon, 2026-12-10): a pop-up says "Replace 2 Old one with Wife?" with Replace and Cancel. Cancel leaves everything as it was, and the Save to: highlight stays on so another button can be tapped. Saving to an empty slot does not ask. *(The wording and the two buttons are Claude's pick. Change before authorizing if wanted.)*
+_Empty — nothing queued right now._
 
 ## Build Planner
 

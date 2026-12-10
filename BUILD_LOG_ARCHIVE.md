@@ -920,3 +920,7 @@ Queue 1 and Queue 2, built together (they touch the same code). Jon asked what t
 ### Build 143 — v1.83 — WhatsApp Report: Weather finds a place, and the preview says what is missing (#39)
 `script.js`: `waWeatherLine()` (now always current weather: hotel, else Objective, else phone via `dwHere()`), `waStopLines()`, `waBuild()`, `waPreview()`; `index.html`: `#waNotes`. Version 1.82 → 1.83, `script.js?v=89`, `styles.css?v=58`.
 Worked? Yes. Tests: 41 (t39 8, t39b 5, t38 28). JS errors: 0. Not checked: Objective as the weather source (needs a Validated Objective); the "outside the US" and "offline" notes.
+
+### Build 144 — v1.84 — WhatsApp Report: bold and italic, and the airline name (#40)
+`script.js`: `waWrap/waB/waI`, `waBuild()` flight line, `waStopLines()` (hotel and Objective name), `waZoneLine()`, `waPreview()` (renders bold and italic), copy uses the raw text, `waDraw()` + `waSave()` (new "WhatsApp formatting" tick, default on, remembered). Version 1.83 → 1.84, `script.js?v=90`. No CSS change.
+Worked? Yes. Tests: 14 new (t40) + 28 old (t38). JS errors: 0. The two old t38 checks that failed expected the old flight line and plain copy; the new behavior is correct. Names have `*`, `_`, `~` and backtick removed, formatting on or off. Not checked: pasting into WhatsApp itself.

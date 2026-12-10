@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.88';
+  const APP_VERSION = '1.89';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2646,7 +2646,7 @@
     if (typeof x.icon === 'string') f.icon = x.icon.slice(0, 8);
     return f;
   }
-  let wa = waFresh(), waSlots = [null, null, null, null, null, null], waSeq = 0, waStops = [], waNameVal = '', waFmt = true, waComb = true, waC = null, waRaw = ''; /* waC: null = the report follows the Setup temperature unit until the tick is first changed */
+  let wa = waFresh(), waSlots = [null, null, null, null, null, null], waSeq = 0, waStops = [], waNameVal = '', waArmed = false, waFmt = true, waComb = true, waC = null, waRaw = ''; /* waC: null = the report follows the Setup temperature unit until the tick is first changed */
   /* WhatsApp formatting: *bold* and _italic_. The marker characters are removed from the names (on or off), so a name can not break the formatting. Off = plain text. */
   const waWrap = (c, x) => { x = String(x || '').replace(/[*_~`]/g, '').trim(); return x && waFmt ? c + x + c : x; };
   const waB = x => waWrap('*', x), waI = x => waWrap('_', x);
@@ -2780,10 +2780,13 @@
   }
   /* the stop the Dashboard is on (else the first) is the one ticked when the panel opens */
   function waCurStop() { const n = buildNodes().find(x => x.key === dashSelected); return n && n.stopIndex != null && n.stopIndex < wizardState.stops.length ? n.stopIndex : 0; }
+  /* Save to: is on when it was tapped or a name is typed; the next speed button tap then saves there instead of loading */
+  const waSaveOn = () => waArmed || !!waNameVal.trim();
+  function waSaveUI() { const on = waSaveOn(), b = document.getElementById('waSaveBtn'), a = document.getElementById('waArrow'); if (b) b.classList.toggle('primary', on); if (a) a.style.display = on ? '' : 'none'; }
   function waDraw() {
     const box = document.getElementById('waTicks'), cur = waCurStop();
     let h = '<div class="wa-slots">' + waSlots.map((x, i) => '<button type="button" class="btn small wa-slot' + (x ? '' : ' empty') + '" data-slot="' + i + '">' + (i + 1) + ' ' + esc(x ? x.name : 'Empty') + '</button>').join('') + '</div>' +
-      '<div class="fld-note wa-save">Save as: <input type="text" id="waName" maxlength="12" placeholder="Name" value="' + esc(waNameVal) + '"> ' + [0, 1, 2, 3, 4, 5].map(i => '<button type="button" class="btn small" data-save="' + i + '">' + (i + 1) + '</button>').join('') + '</div>';
+      '<div class="fld-note wa-save"><button type="button" class="btn small' + (waSaveOn() ? ' primary' : '') + '" id="waSaveBtn">Save to:</button> <input type="text" id="waName" maxlength="12" placeholder="Name" value="' + esc(waNameVal) + '"><span id="waArrow" class="wa-arrow"' + (waSaveOn() ? '' : ' style="display:none"') + '>↑</span></div>';
     if (wizardState.stops.length > 1) h += '<div class="wa-head">Stops to report on</div>' + wizardState.stops.map((st, i) => '<label class="chk-line wa-sub"><input type="checkbox" data-stop="' + i + '"' + (waStops[i] ? ' checked' : '') + '> ' + esc(st.destination.name.trim() || ('Stop ' + (i + 1))) + (i === cur ? ' <small>(now)</small>' : '') + '</label>').join('');
     h += '<label class="chk-line"><input type="checkbox" id="waFmt"' + (waFmt ? ' checked' : '') + '> WhatsApp formatting (bold and italic)</label><label class="chk-line"><input type="checkbox" id="waComb"' + (waComb ? ' checked' : '') + '> Combine connecting flights</label>';
     h += '<div class="wa-head">Blocks <button type="button" class="btn small" id="waReset">Reset order</button></div>' + wa.order.map((k, i) => '<div class="wa-blk"><label class="chk-line"><input type="checkbox" data-wa="' + k + '"' + (wa.on[k] ? ' checked' : '') + '> ' + WA_LABEL[k] + '</label>' + (k === 'obj' ? '<span class="wa-x">Icon <input type="text" id="waIcon" maxlength="8" value="' + esc(wa.icon) + '"></span>' : k === 'wx' ? '<label class="chk-line wa-x"><input type="checkbox" id="waC"' + (waCelsius() ? ' checked' : '') + '> °C</label>' : '') + '<span><button type="button" class="btn small wa-mv" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">▲</button><button type="button" class="btn small wa-mv" data-down="' + i + '"' + (i === wa.order.length - 1 ? ' disabled' : '') + ' aria-label="Move down">▼</button></span></div>').join('');
@@ -2806,13 +2809,17 @@
     const k = e.target.dataset && e.target.dataset.wa, sp = e.target.dataset && e.target.dataset.stop;
     if (e.target.id === 'waFmt') { waFmt = e.target.checked; waSave(); waPreview(); } else if (e.target.id === 'waComb') { waComb = e.target.checked; waSave(); waPreview(); } else if (e.target.id === 'waC') { waC = e.target.checked; waSave(); waPreview(); } else if (k) { wa.on[k] = e.target.checked; waSave(); waPreview(); } else if (sp != null) { waStops[+sp] = e.target.checked; waPreview(); }
   });
-  waTicks.addEventListener('input', e => { if (e.target.id === 'waIcon') { wa.icon = e.target.value.trim(); waSave(); waPreview(); } else if (e.target.id === 'waName') waNameVal = e.target.value; });
+  waTicks.addEventListener('input', e => { if (e.target.id === 'waIcon') { wa.icon = e.target.value.trim(); waSave(); waPreview(); } else if (e.target.id === 'waName') { waNameVal = e.target.value; waSaveUI(); } });
   waTicks.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.up != null || d.down != null) { const i = +(d.up != null ? d.up : d.down), j = d.up != null ? i - 1 : i + 1; if (j < 0 || j >= wa.order.length) return; const t = wa.order[i]; wa.order[i] = wa.order[j]; wa.order[j] = t; waSave(); waDraw(); waPreview(); }
     else if (b.id === 'waReset') { wa.order = WA_IDS.slice(); waSave(); waDraw(); waPreview(); }
-    else if (d.slot != null) { const x = waSlots[+d.slot]; if (!x) { waMsg('Slot ' + (+d.slot + 1) + ' is empty. Set up a layout, then tap Save to ' + (+d.slot + 1) + '.'); return; } wa = waClean(x); waSave(); waDraw(); waMsg('Loaded ' + x.name + '.'); waPreview(); }
-    else if (d.save != null) { const i = +d.save, name = (waNameVal.trim() || ('Layout ' + (i + 1))).slice(0, 12); waSlots[i] = Object.assign(waClean(wa), { name }); waNameVal = ''; waSave(); waDraw(); waMsg('Saved to ' + (i + 1) + ' as ' + name + '.'); }
+    else if (b.id === 'waSaveBtn') { if (waSaveOn()) { waArmed = false; waNameVal = ''; document.getElementById('waName').value = ''; } else waArmed = true; waSaveUI(); }
+    else if (d.slot != null && waSaveOn()) { /* save here (ask first when the button already holds a layout) */
+      const i = +d.slot, name = (waNameVal.trim() || ('Layout ' + (i + 1))).slice(0, 12);
+      if (waSlots[i] && !confirm('Replace ' + (i + 1) + ' ' + waSlots[i].name + ' with ' + name + '?')) return;
+      waSlots[i] = Object.assign(waClean(wa), { name }); waNameVal = ''; waArmed = false; waSave(); waDraw(); waMsg('Saved to ' + (i + 1) + ' as ' + name + '.'); }
+    else if (d.slot != null) { const x = waSlots[+d.slot]; if (!x) { waMsg('Slot ' + (+d.slot + 1) + ' is empty. Set up a layout, tap Save to:, then tap this button.'); return; } wa = waClean(x); waSave(); waDraw(); waMsg('Loaded ' + x.name + '.'); waPreview(); }
   });
   document.getElementById('waCopy').addEventListener('click', async () => {
     const box = document.getElementById('waPreview'); if (box.dataset.empty === '1' || !box.textContent) { waMsg('Nothing to copy yet.'); return; }
