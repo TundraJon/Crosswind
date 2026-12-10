@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 139: Home steps: faster distance-to-home checks (completed)
-- [x] `script.js`: new `dwCheck()` / `dwCheckSoon()`: while the Uber Home or a Home step is open and the screen is on, one light position reading every 60 seconds when more than 1 mile from home, every 10 seconds inside 1 mile. It only works out the straight-line distance and decides which card shows; the route and forecasts still refresh every 30 minutes (no fetch at each check). Switch to "You are home" (Local Weather) under 0.3 mi (483 m), back to the drive only past 0.4 mi (644 m); crossing the line runs one full recalculation using the reading the check just made. The drive card shows "· 1.4 mi from home" (Setup's distance unit), updated at each check. No checks on other steps, in the background, or when location is off. `APP_VERSION` 1.78→1.79, `script.js?v=84`→`85`.
-- Worked? Yes. Tests: 12 new, using a fast-forwarded clock (distance shown; no change after 30 s far; updated after a minute; checks do not fetch the route; 10-second checks inside 1 mile; switch to home under 0.3 mi; stays at 0.38 mi; back to the drive past 0.4 mi with one route call; no checks on other steps) plus re-runs of Build 137 (16) and 135 (25) and 136 (20 of 22, its 2 old Home checks are out of date by design). JS errors: 0 from the app. Found and fixed in testing: the crossing check asked for the position twice in a row and the second reading failed, so the card showed the "turn on location" message; the check now hands its reading to the recalculation.
-- **Not checked:** a real moving phone (the reading speed and accuracy); battery use over a long trip.
-
 ### Build 140: Home steps: position check once a minute everywhere (completed)
 - [x] `script.js`: the position check on the Uber Home and Home steps now runs every 60 seconds at any distance; the 10-second step inside 1 mile and its `DW_MILE_M` constant are removed. Unchanged: the 0.3 mi switch to "You are home", the 0.4 mi switch back, the distance on the drive card (now once a minute), the 30-minute route and forecast refresh. `APP_VERSION` 1.79→1.80, `script.js?v=85`→`86`.
 - Worked? Yes. Tests: 12 (the Build 139 suite, changed to the minute timing: no change after 11 s inside 1 mile, updated at the next minute, switches at the minute checks, one route call on the way back; 1 failed check was the test's own stale version number, 1.79, not the app). JS errors: 0.
@@ -35,20 +30,13 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 `script.js`: `waWeatherLine()` (now always current weather: hotel, else Objective, else phone via `dwHere()`), `waStopLines()`, `waBuild()`, `waPreview()`; `index.html`: `#waNotes`. Version 1.82 → 1.83, `script.js?v=89`, `styles.css?v=58`.
 Worked? Yes. Tests: 41 (t39 8, t39b 5, t38 28). JS errors: 0. Not checked: Objective as the weather source (needs a Validated Objective); the "outside the US" and "offline" notes.
 
+### Build 144 — v1.84 — WhatsApp Report: bold and italic, and the airline name (#40)
+`script.js`: `waWrap/waB/waI`, `waBuild()` flight line, `waStopLines()` (hotel and Objective name), `waZoneLine()`, `waPreview()` (renders bold and italic), copy uses the raw text, `waDraw()` + `waSave()` (new "WhatsApp formatting" tick, default on, remembered). Version 1.83 → 1.84, `script.js?v=90`. No CSS change.
+Worked? Yes. Tests: 14 new (t40) + 28 old (t38). JS errors: 0. The two old t38 checks that failed expected the old flight line and plain copy; the new behavior is correct. Names have `*`, `_`, `~` and backtick removed, formatting on or off. Not checked: pasting into WhatsApp itself.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #40 | WhatsApp Report: bold and italic formatting, and the airline name on flights | v1.84 |
-
-### #40 WhatsApp Report: bold and italic formatting, and the airline name on flights
-Not yet authorized to build. Jon (2026-12-10): the report has no special formatting; he suggested bold for the airline, hotel and objective names and italic for the flight's cities. He wants the airline name added to the flights, but not the flight number ("I can't imagine she would want the flight number"). Best built after #39.
-- [ ] **WhatsApp formatting** (applies only once the text is pasted into WhatsApp): `*bold*` for the **airline name**, the **hotel name**, the **objective name** (the name only, not its address) and the **time zone name** ("Central Time"); `_italic_` for the flight's **From and To city and state**. Street, dates, times and weather stay plain. *(The time zone bold is Claude's addition. Change before authorizing if wanted.)*
-- [ ] **The airline on the flight line:** `*Southwest* 🛫 10:15 AM _Cincinnati, OH_ → _Orlando, FL_ 12:40 PM 🛬`, from the flight's Airline field, the name only, no flight number. A flight with no airline saved shows no name (the line starts at 🛫).
-- [ ] **A "WhatsApp formatting" tick box** (default on, remembered, one setting for the whole report, not stored in the three speed buttons). Off: the same lines with no stars or underscores (for pasting somewhere that would show them). The airline name stays.
-- [ ] **The preview shows the formatting** as it will look in WhatsApp (bold and italic text, no stars); the copied text carries the stars and underscores.
-- [ ] **Safety:** the characters `*`, `_`, `~` and the backtick are removed from names when formatting is on, so a hotel called "Joe's_Inn" cannot break the bold. An empty name writes no stars.
-- Files: `script.js` (`waBuild()`, `waStopLines()`, `waPreview()`, the tick), `index.html`, `styles.css`. Cache-bust +1 each edited. `APP_VERSION` v1.84.
+_Empty — nothing queued right now._
 
 ## Build Planner
 

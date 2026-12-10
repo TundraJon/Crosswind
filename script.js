@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.83';
+  const APP_VERSION = '1.84';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2616,18 +2616,21 @@
     if (typeof x.icon === 'string') f.icon = x.icon.slice(0, 8);
     return f;
   }
-  let wa = waFresh(), waSlots = [null, null, null], waSeq = 0, waStops = [], waNameVal = '';
+  let wa = waFresh(), waSlots = [null, null, null], waSeq = 0, waStops = [], waNameVal = '', waFmt = true, waRaw = '';
+  /* WhatsApp formatting: *bold* and _italic_. The marker characters are removed from the names (on or off), so a name can not break the formatting. Off = plain text. */
+  const waWrap = (c, x) => { x = String(x || '').replace(/[*_~`]/g, '').trim(); return x && waFmt ? c + x + c : x; };
+  const waB = x => waWrap('*', x), waI = x => waWrap('_', x);
   try {
     const r = JSON.parse(localStorage.getItem(WA_KEY) || 'null');
     if (r && typeof r === 'object') {
-      if (r.v === 2) { wa = waClean(r.cur); (Array.isArray(r.slots) ? r.slots : []).slice(0, 3).forEach((x, i) => { if (x && typeof x === 'object') waSlots[i] = Object.assign(waClean(x), { name: String(x.name || ('Layout ' + (i + 1))).slice(0, 12) }); }); }
+      if (r.v === 2) { if (r.fmt === false) waFmt = false; wa = waClean(r.cur); (Array.isArray(r.slots) ? r.slots : []).slice(0, 3).forEach((x, i) => { if (x && typeof x === 'object') waSlots[i] = Object.assign(waClean(x), { name: String(x.name || ('Layout ' + (i + 1))).slice(0, 12) }); }); }
       else if ('flights' in r) { /* the Build 141 ticks carry over */
         const m = { flightOut: r.flights, flightHome: r.flights, hName: r.hName, hStreet: r.hAddr, hCity: r.hCity, hDates: r.hDates, obj: r.obj, tz: r.tz, wx: r.wx };
         Object.keys(m).forEach(k => { if (typeof m[k] === 'boolean') wa.on[k] = m[k]; }); if (typeof r.icon === 'string') wa.icon = r.icon.slice(0, 8);
       }
     }
   } catch (e) {}
-  function waSave() { try { localStorage.setItem(WA_KEY, JSON.stringify({ v: 2, cur: wa, slots: waSlots })); } catch (e) {} }
+  function waSave() { try { localStorage.setItem(WA_KEY, JSON.stringify({ v: 2, cur: wa, slots: waSlots, fmt: waFmt })); } catch (e) {} }
     /* the offset (hours) of an airport zone [standard offset, uses DST] at a moment */
   function zoneOffAt(zone, ms) {
     let off = zone[0];
@@ -2664,7 +2667,7 @@
     if (!name || off == null) { const z = airportZone(ap && ap.code); if (!z) return ''; off = zoneOffAt(z, ms); name = (WA_ZONE_NAMES[String(z[0])] || 'Local') + ' Time'; }
     const homeOff = homeZone ? zoneOffAt(homeZone, ms) : -new Date(ms).getTimezoneOffset() / 60, diff = off - homeOff, n = Math.abs(diff), hrs = (n % 1 ? n.toFixed(1) : String(n)) + ' hr';
     const clock = diff === 0 ? '🕛' : ['🕐', '🕑', '🕒', '🕓', '🕔', '🕕'][Math.min(6, Math.max(1, Math.round(n))) - 1]; /* one clock per hour of difference, 6 or more shows 🕕 */
-    return clock + ' ' + name + ', ' + (diff === 0 ? 'same time as home' : hrs + (diff < 0 ? ' behind home' : ' ahead of home'));
+    return clock + ' ' + waB(name) + ', ' + (diff === 0 ? 'same time as home' : hrs + (diff < 0 ? ' behind home' : ' ahead of home'));
   }
   /* "☁ 18°C, rain likely 1–4 PM": always the current weather (now and the next 6 hours), whatever the trip dates. The place: the hotel if Validated, else the Objective if Validated, else where the phone is. Returns { line, info } or { line: '', why } */
   async function waWeatherLine(st) {
@@ -2696,11 +2699,11 @@
     for (const id of L.order) {
       if (!L.on[id] || WA_STOPLEVEL.indexOf(id) < 0) continue;
       const before = lines.length; let why = WA_WHY[id];
-      if (id === 'hName' && h.name.trim()) lines.push('🏨 ' + h.name.trim());
+      if (id === 'hName' && h.name.trim()) lines.push('🏨 ' + waB(h.name));
       else if (id === 'hStreet') { const t = waStreet(h.address); if (t) lines.push('📍 ' + t); }
       else if (id === 'hCity') { const cs = waCityState(h.address); if (cs) lines.push('🗺️ ' + cs); }
       else if (id === 'hDates' && hasHotel) { const d1 = eff['hIn:' + si + ':0'], d2 = eff['hOut:' + si + ':0']; if (d1 && d2) lines.push('🗓️ ' + (d1.getTime() === d2.getTime() ? waDay(d1) : waDay(d1) + ' - ' + waDay(d2))); }
-      else if (id === 'obj') { const t = [o.name.trim(), o.address.trim()].filter(Boolean).join(', '); if (t) lines.push((L.icon ? L.icon + ' ' : '') + t); }
+      else if (id === 'obj') { const t = [waB(o.name), o.address.trim()].filter(Boolean).join(', '); if (t) lines.push((L.icon ? L.icon + ' ' : '') + t); }
       else if (id === 'tz') { const l = await waZoneLine(st, si, eff['hIn:' + si + ':0'], homeZone); if (l) lines.push(l); }
       else if (id === 'wx') { const w = await waWeatherLine(st); if (w.line) { lines.push(w.line); if (w.info && notes.info.indexOf(label + w.info) < 0) notes.info.push(label + w.info); } else why = w.why; }
       if (lines.length === before) notes.missing.push(label + WA_LABEL[id] + ' (' + why + ')');
@@ -2716,7 +2719,8 @@
     const flight = (key, f) => {
       const e = ap[key] || {}, a = airportByCode(e.from), b = airportByCode(e.to); if (!a || !b) return '';
       const d1 = parseSmartTime(f.dep, new Date()), d2 = parseSmartTime(f.arr, new Date());
-      return '🛫 ' + (d1 ? waClock(d1) + ' ' : '') + a.city + ', ' + a.state + ' → ' + b.city + ', ' + b.state + (d2 ? ' ' + waClock(d2) : '') + ' 🛬';
+      const air = waB(f.airline); /* airline name only, no flight number */
+      return (air ? air + ' ' : '') + '🛫 ' + (d1 ? waClock(d1) + ' ' : '') + waI(a.city + ', ' + a.state) + ' → ' + waI(b.city + ', ' + b.state) + (d2 ? ' ' + waClock(d2) : '') + ' 🛬';
     };
     const picked = wizardState.stops.map((_, i) => i).filter(i => wizardState.stops.length < 2 || stopsOn[i]); let stopDone = false;
     for (const id of L.order) {
@@ -2735,6 +2739,7 @@
     let h = '<div class="wa-slots">' + waSlots.map((x, i) => '<button type="button" class="btn small wa-slot' + (x ? '' : ' empty') + '" data-slot="' + i + '">' + (i + 1) + ' ' + esc(x ? x.name : 'Empty') + '</button>').join('') + '</div>' +
       '<div class="fld-note wa-save">Save this layout to <input type="text" id="waName" maxlength="12" placeholder="Name" value="' + esc(waNameVal) + '"> ' + [0, 1, 2].map(i => '<button type="button" class="btn small" data-save="' + i + '">' + (i + 1) + '</button>').join('') + '</div>';
     if (wizardState.stops.length > 1) h += '<div class="wa-head">Stops to report on</div>' + wizardState.stops.map((st, i) => '<label class="chk-line wa-sub"><input type="checkbox" data-stop="' + i + '"' + (waStops[i] ? ' checked' : '') + '> ' + esc(st.destination.name.trim() || ('Stop ' + (i + 1))) + (i === cur ? ' <small>(now)</small>' : '') + '</label>').join('');
+    h += '<label class="chk-line"><input type="checkbox" id="waFmt"' + (waFmt ? ' checked' : '') + '> WhatsApp formatting (bold and italic)</label>';
     h += '<div class="wa-head">Blocks <button type="button" class="btn small" id="waReset">Reset order</button></div>' + wa.order.map((k, i) => '<div class="wa-blk"><label class="chk-line"><input type="checkbox" data-wa="' + k + '"' + (wa.on[k] ? ' checked' : '') + '> ' + WA_LABEL[k] + '</label><span><button type="button" class="btn small wa-mv" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">▲</button><button type="button" class="btn small wa-mv" data-down="' + i + '"' + (i === wa.order.length - 1 ? ' disabled' : '') + ' aria-label="Move down">▼</button></span></div>' +
       (k === 'obj' ? '<div class="wa-sub fld-note">Icon <input type="text" id="waIcon" maxlength="8" value="' + esc(wa.icon) + '"> paste any emoji, or clear it for none</div>' : '')).join('');
     box.innerHTML = h;
@@ -2742,7 +2747,10 @@
   async function waPreview() {
     const seq = ++waSeq, box = document.getElementById('waPreview'), notes = { missing: [], info: [] }, t = await waBuild(wa, waStops, notes); if (seq !== waSeq) return;
     document.getElementById('waNotes').textContent = t === null ? '' : [notes.missing.length ? 'Not in the report: ' + notes.missing.join('; ') + '.' : '', notes.info.join(' ')].filter(Boolean).join(' ');
-    box.textContent = t === null ? 'Open a trip first.' : (t || 'Nothing to send: tick something, or fill in the trip.'); box.dataset.empty = t ? '' : '1';
+    waRaw = t || '';
+    if (t && waFmt) box.innerHTML = esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/_([^_\n]+)_/g, '<i>$1</i>'); /* the preview shows the formatting; the copied text keeps the stars and underscores */
+    else box.textContent = t === null ? 'Open a trip first.' : (t || 'Nothing to send: tick something, or fill in the trip.');
+    box.dataset.empty = t ? '' : '1';
   }
   const waModal = document.getElementById('waModal'), waMsg = txt => { document.getElementById('waMsg').textContent = txt; };
   document.getElementById('whatsappReportBtn').addEventListener('click', () => { const cur = activeTrip() ? waCurStop() : 0; waStops = wizardState.stops.map((_, i) => i === cur); waDraw(); waMsg(''); waModal.classList.add('open'); waPreview(); });
@@ -2751,7 +2759,7 @@
   const waTicks = document.getElementById('waTicks');
   waTicks.addEventListener('change', e => {
     const k = e.target.dataset && e.target.dataset.wa, sp = e.target.dataset && e.target.dataset.stop;
-    if (k) { wa.on[k] = e.target.checked; waSave(); waPreview(); } else if (sp != null) { waStops[+sp] = e.target.checked; waPreview(); }
+    if (e.target.id === 'waFmt') { waFmt = e.target.checked; waSave(); waPreview(); } else if (k) { wa.on[k] = e.target.checked; waSave(); waPreview(); } else if (sp != null) { waStops[+sp] = e.target.checked; waPreview(); }
   });
   waTicks.addEventListener('input', e => { if (e.target.id === 'waIcon') { wa.icon = e.target.value.trim(); waSave(); waPreview(); } else if (e.target.id === 'waName') waNameVal = e.target.value; });
   waTicks.addEventListener('click', e => {
@@ -2763,7 +2771,7 @@
   });
   document.getElementById('waCopy').addEventListener('click', async () => {
     const box = document.getElementById('waPreview'); if (box.dataset.empty === '1' || !box.textContent) { waMsg('Nothing to copy yet.'); return; }
-    const txt = box.textContent;
+    const txt = waRaw;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(txt);
       else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
