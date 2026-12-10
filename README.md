@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 142: WhatsApp Report: modular blocks, stop picker and 3 speed buttons (completed)
-- [x] `script.js`: the report is now 11 blocks (Start Date, Flight out, Hotel Name, Hotel Street, Hotel City/State, Hotel Dates, Objective, Timezone, Weather, End Date, Flight Home), each with a tick box and ▲ ▼ buttons, plus "Reset order" (`waFresh()`, `waClean()`, `waBuild()` rebuilt; new `waStopLines()`, `waStreet()`, `waCurStop()`, `waDraw()`). Output follows the order; the stop blocks of each ticked stop are written together at the first stop block's place, a blank line between stops. With 2 or more stops a "Stops to report on" row; only the stop the Dashboard is on is ticked when the panel opens; Flight out lists only the ticked stops' flights. Timezone shows one clock per hour of difference (🕐 to 🕕, 🕛 same time as home; "ahead of home" for zones east of home). Three speed buttons: tap loads a saved layout (blocks, order and icon, not the stops), "Save this layout to 1/2/3" with a name of up to 12 characters; everything kept on the phone (`crosswindWaReport`, version 2; the Build 141 ticks carry over). Start and End Date start unticked (my choice, to keep the report light). Flight Home shows only when the trip ends at home. `index.html` (no markup change in the panel shell; version numbers), `styles.css`. `APP_VERSION` 1.81→1.82, `script.js?v=87`→`88`, `styles.css?v=56`→`57`.
-- Worked? Yes. Tests: 28 (3 empty speed buttons; 11 blocks in order; default ticks; no Stops row with one stop; every line; moving a block changes the output; Reset order; end buttons disabled; Start/End Date; clocks 🕑 / 🕛 for a Pacific and a Central home; two stops: only the current stop ticked, both in trip order with a blank line, only stop 1; Save to 1 with a name, a default name for slot 2; tap a slot restores order and ticks and leaves the stops alone; empty slot message; everything after a reload; icon; Copy; the old Build 141 ticks carry over) plus the Build 135 (25) and Build 137 (16) suites, the 16 parser tests. JS errors: 0. Screenshot looked at. The Build 141 test file no longer applies (panel changed).
-- **Not checked:** the speed buttons and ▲ ▼ on a real phone (touch size looked fine in the screenshot); a trip with three or more stops; the real WhatsApp. **Test-clock note:** when the test machine's clock is past midnight UTC, the Local Weather suites report "This day has passed" because the test trip's day is the Eastern calendar day; with an Eastern clock all pass.
-
 ### Build 143 — v1.83 — WhatsApp Report: Weather finds a place, and the preview says what is missing (#39)
 `script.js`: `waWeatherLine()` (now always current weather: hotel, else Objective, else phone via `dwHere()`), `waStopLines()`, `waBuild()`, `waPreview()`; `index.html`: `#waNotes`. Version 1.82 → 1.83, `script.js?v=89`, `styles.css?v=58`.
 Worked? Yes. Tests: 41 (t39 8, t39b 5, t38 28). JS errors: 0. Not checked: Objective as the weather source (needs a Validated Objective); the "outside the US" and "offline" notes.
@@ -32,47 +27,13 @@ Worked? Yes. Tests: 22 (t32) + 16 (t33): the drive rows start at the current tim
 `script.js`: `moonIcon()`, `wxIconFor()`, `nwsKind()`, `nwsIcon()`, `nwsIconFor()`, `wxMetarIcon()`; used in `nwsSlotTxt()` (Local Weather and Drive Weather), `waWeatherLine()` (report: storms, snow, then rain in the next 6 hours win over the first hour) and the Airport Weather row head (from the METAR). Version 1.85 → 1.86, `script.js?v=92`. Icons: ☀️ clear, 🌤️ mostly clear or sunny, ⛅ partly, ☁️ cloudy, 🌧️ rain, ⛈️ storms, 🌨️ snow, 🌫️ fog, 💨 windy; clear night 🌑–🌘; a partly cloudy night shows ☁️ (Claude's choice).
 Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather, copy) + clear-night run (🌑 on Dec 10) + 20 (t30) + 8 (t41 extra). JS errors: 0. Not checked: a daytime sun icon in a live run (the test clock was at night); the "windy" and fog icons; the moon phase against a real calendar.
 
+### Build 147 — v1.87 — WhatsApp Report: one update (#43)
+`script.js`: `WA_IDS`/`waFresh()`/`waClean()` (new "Next stop" block, unticked, just before End Date; old layouts get it there), `waBuild()` (`leg`, `one`, `flightLines` combine connecting flights; Flight Home only with the last stop ticked; Next line), `waZoneLine()` wording (`- 1 hr`, `+ 2 hr`, `same time`), `waTemp()`/`waCelsius()`, `waDraw()` (Objective Icon box on its row, no note; °C tick on the Weather row; "Combine connecting flights" tick), `waSave()` (`comb`, `c`). `styles.css`: `#waIcon` 2 em + padding, `.wa-x`. Version 1.86 → 1.87, `script.js?v=93`, `styles.css?v=59`.
+Worked? Yes. Tests: 18 (t43) + 7 (t43b) + 28 (t38, 7 expected misses: 12 blocks, new zone wording, old copy check) + 16 parser. JS errors: 0. Screenshot checked on a 390 px phone width. Not checked: Flight Home showing on a multi-stop trip when the last stop is ticked (the test trip had no return flight airports; the one-stop trip shows it); a 3-flight chain; a trip with no Setup unit change on a Celsius Setup.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #43 | WhatsApp Report: one update (icon box, connecting flights, time zone wording, Flight Home fix, Next stop, temperature scale) | v1.87 |
-
-### #43 WhatsApp Report: one update (icon box, connecting flights, time zone wording, Flight Home fix, Next stop, temperature scale)
-Not yet authorized to build. Jon (2026-12-10): put the objective icon on the same row as the Objective tick, and drop only the note "paste any emoji, or clear it for none" (the "Icon" label stays).
-- [ ] The icon box (`#waIcon`) moves into the Objective block's own row, between the label and the ▲ ▼ buttons, and keeps its "Icon" label. Only the note text "paste any emoji, or clear it for none" is removed. The box gets narrower: 2 em of text space (two times the font size) plus its own padding, instead of the 64 px it is now (Jon, 2026-12-10). Enough for one emoji (1.25 em) and it takes less room on a small phone. Same saved value, same output. *(Added by Claude. Change before authorizing if wanted.)*
-Jon (2026-12-10): #43 and #44 are one update, both for the WhatsApp Report; built as one build (v1.87).
-**Part 2: connecting flights.** Jon: when he changes planes, the report should not need one line per flight. Option 2 chosen, with a tick box to switch between the two versions.
-- [ ] **A "Combine connecting flights" tick box** in the report panel (next to the WhatsApp formatting tick). Default on. Remembered, one setting for the whole report, not stored in the three speed buttons. Off: one line per flight, exactly as today. *(Default on is Claude's pick. Change before authorizing if wanted.)*
-- [ ] **On: two lines per trip leg** (Jon chose, 2026-12-10):
-  `*Delta* 🛫 6:00 AM _Cincinnati, OH_ 🧳🧳 _Orlando, FL_ 6:50 PM 🛬`
-  `🧳 Layovers: (Atlanta, GA)+(Denver, CO)`
-  Line 1: first departure time, first city, one 🧳 for each layover in place of the arrow, last city, last arrival time. Line 2: each layover city and state in brackets, joined with a plus sign and no spaces (Jon, 2026-12-10). No \"(2 stops)\" text: the bags and line 2 say it. One change of plane = one 🧳 and `🧳 Layovers: (Atlanta, GA)`. A single flight with no change looks exactly as now: arrow, one line, no 🧳. Applies to Flight out and Flight Home. The layover city is italic only on line 1's ends as now; line 2 is plain. *(Plain line 2 is Claude's choice. Change before authorizing if wanted.)*
-- [ ] **Airlines:** each airline once, in order, comma separated (`*Delta, United*`), inside one bold span; a flight with no airline saved adds no name. The formatting tick still controls the stars and underscores. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] **Flights only join when they connect:** a flight joins the one before it only if it leaves from the city the last one arrived in. Otherwise it stays on its own line. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] Layover times are not shown on the combined line (the tick box off shows every time).
-**Part 3: time zone wording.** Jon (2026-12-10): change the Timezone line from `🕐 Central Time, 1 hr behind home` to `🕐 Central Time, - 1 hr`.
-- [ ] Behind home: `🕐 Central Time, - 1 hr`. Ahead of home: `🕑 Eastern Time, + 2 hr`. *(Plus sign for ahead is Added by Claude. Change before authorizing if wanted.)*
-- [ ] Same time as home: `🕛 Central Time, same time` (the \"as home\" dropped). *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] The clock emoji, the bold zone name and the half-hour zones (e.g. `- 9.5 hr`) work as now.
-
-**Part 4: Flight Home only with the last stop (was #44).** Jon: with several stops, a report for one stop also ended with the flight home, which is wrong for that week.
-- [ ] **Flight Home shows only when the last stop is ticked** in the stop picker (and the trip ends at home, as now). One-stop trips are unchanged, since the first stop is also the last.
-- [ ] A ticked Flight Home block that is hidden for this reason is listed in the grey note under the preview: "Flight Home (the last stop is not ticked)".
-- [ ] End Date is not changed. *(Left alone on purpose: Jon did not ask. It shows on every report today.)*
-
-**Part 5: Next stop tick box (was #45).** Jon: a tick box to include the Next line.
-- [ ] **A new block, "Next stop,"** in the Blocks list with the other tick boxes, so it can be moved up and down and saved in the three speed buttons. Default off. Sits just before End Date in the default order. *(Default off and default place are Claude's picks. Change before authorizing if wanted.)*
-- [ ] **The line:** `➡️ Next: Phoenix, AZ, Jan 18`. The next stop's hotel city and state, then the day it starts (its hotel check-in day, same style as Hotel Dates). If there is no hotel city, the next stop's Objective name is used. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] **Only on stops that have a stop after them.** The line follows the last ticked stop. The last stop writes no line, and the grey note says why: "Next stop (this is the last stop)". Several stops ticked: one line, after the last ticked stop, only if that stop is not the final one. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] Old saved layouts get the new block added at its place, unticked.
-
-**Part 6: temperature scale on the Weather row.** Jon (2026-12-10): a tick box on the same row as Weather to choose Fahrenheit or Celsius for the report.
-- [ ] **A "°C" tick box on the Weather block's own row** (same place as the Objective icon box). Ticked = Celsius, unticked = Fahrenheit. It changes the report only, not the Setup temperature unit or the weather cards. *(One box with a °C label is Claude's reading of "a tick box to choose". Change before authorizing if wanted.)*
-- [ ] Remembered, one setting for the whole report, not stored in the three speed buttons. Until it is first changed it follows the Setup temperature unit. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] The line changes only in the number and unit: `🌧️ 18°C, rain likely 1–4 PM` or `🌧️ 64°F, rain likely 1–4 PM`.
-
-Jon (2026-12-10): #43, #44 and #45 are one update, built as one build (v1.87).
+_Empty — nothing queued right now._
 
 ## Build Planner
 

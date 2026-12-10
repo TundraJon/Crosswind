@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.86';
+  const APP_VERSION = '1.87';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2632,33 +2632,35 @@
 
   /* ============ WHATSAPP REPORT (Trip Wizard footer): a tick-box trip report to copy and paste into WhatsApp ============ */
   /* Everything ticked is copied as plain text with WhatsApp-friendly icons; what is ticked is remembered on the phone. Confirmation numbers and seats are never included. */
-  const WA_KEY = 'crosswindWaReport', WA_IDS = ['start', 'flightOut', 'hName', 'hStreet', 'hCity', 'hDates', 'obj', 'tz', 'wx', 'end', 'flightHome'];
-  const WA_LABEL = { start: 'Start Date', flightOut: 'Flight out', hName: 'Hotel Name', hStreet: 'Hotel Street', hCity: 'Hotel City, State', hDates: 'Hotel Dates', obj: 'Objective', tz: 'Timezone', wx: 'Weather', end: 'End Date', flightHome: 'Flight Home' };
+  const WA_KEY = 'crosswindWaReport', WA_IDS = ['start', 'flightOut', 'hName', 'hStreet', 'hCity', 'hDates', 'obj', 'tz', 'wx', 'next', 'end', 'flightHome'];
+  const WA_LABEL = { start: 'Start Date', flightOut: 'Flight out', hName: 'Hotel Name', hStreet: 'Hotel Street', hCity: 'Hotel City, State', hDates: 'Hotel Dates', obj: 'Objective', tz: 'Timezone', wx: 'Weather', next: 'Next stop', end: 'End Date', flightHome: 'Flight Home' };
   const WA_STOPLEVEL = ['hName', 'hStreet', 'hCity', 'hDates', 'obj', 'tz', 'wx'];
   /* a layout is { order: [block ids], on: { id: ticked }, icon }; the working layout and the 3 speed buttons are kept on the phone */
-  function waFresh() { const on = {}; WA_IDS.forEach(k => { on[k] = k !== 'start' && k !== 'end'; }); return { order: WA_IDS.slice(), on, icon: '🏥' }; }
+  function waFresh() { const on = {}; WA_IDS.forEach(k => { on[k] = k !== 'start' && k !== 'end' && k !== 'next'; }); return { order: WA_IDS.slice(), on, icon: '🏥' }; }
   function waClean(x) {
     const f = waFresh(); if (!x || typeof x !== 'object') return f;
-    if (Array.isArray(x.order)) { const seen = x.order.filter((k, i) => WA_IDS.indexOf(k) >= 0 && x.order.indexOf(k) === i); f.order = seen.concat(WA_IDS.filter(k => seen.indexOf(k) < 0)); }
+    if (Array.isArray(x.order)) { const seen = x.order.filter((k, i) => WA_IDS.indexOf(k) >= 0 && x.order.indexOf(k) === i); f.order = seen.concat(WA_IDS.filter(k => seen.indexOf(k) < 0));
+      if (seen.indexOf('next') < 0) { f.order = f.order.filter(k => k !== 'next'); const e = f.order.indexOf('end'); f.order.splice(e < 0 ? f.order.length : e, 0, 'next'); } /* an older saved layout gets Next stop just before End Date, unticked */
+    }
     if (x.on && typeof x.on === 'object') WA_IDS.forEach(k => { if (typeof x.on[k] === 'boolean') f.on[k] = x.on[k]; });
     if (typeof x.icon === 'string') f.icon = x.icon.slice(0, 8);
     return f;
   }
-  let wa = waFresh(), waSlots = [null, null, null], waSeq = 0, waStops = [], waNameVal = '', waFmt = true, waRaw = '';
+  let wa = waFresh(), waSlots = [null, null, null], waSeq = 0, waStops = [], waNameVal = '', waFmt = true, waComb = true, waC = null, waRaw = ''; /* waC: null = the report follows the Setup temperature unit until the tick is first changed */
   /* WhatsApp formatting: *bold* and _italic_. The marker characters are removed from the names (on or off), so a name can not break the formatting. Off = plain text. */
   const waWrap = (c, x) => { x = String(x || '').replace(/[*_~`]/g, '').trim(); return x && waFmt ? c + x + c : x; };
   const waB = x => waWrap('*', x), waI = x => waWrap('_', x);
   try {
     const r = JSON.parse(localStorage.getItem(WA_KEY) || 'null');
     if (r && typeof r === 'object') {
-      if (r.v === 2) { if (r.fmt === false) waFmt = false; wa = waClean(r.cur); (Array.isArray(r.slots) ? r.slots : []).slice(0, 3).forEach((x, i) => { if (x && typeof x === 'object') waSlots[i] = Object.assign(waClean(x), { name: String(x.name || ('Layout ' + (i + 1))).slice(0, 12) }); }); }
+      if (r.v === 2) { if (r.fmt === false) waFmt = false; if (r.comb === false) waComb = false; if (typeof r.c === 'boolean') waC = r.c; wa = waClean(r.cur); (Array.isArray(r.slots) ? r.slots : []).slice(0, 3).forEach((x, i) => { if (x && typeof x === 'object') waSlots[i] = Object.assign(waClean(x), { name: String(x.name || ('Layout ' + (i + 1))).slice(0, 12) }); }); }
       else if ('flights' in r) { /* the Build 141 ticks carry over */
         const m = { flightOut: r.flights, flightHome: r.flights, hName: r.hName, hStreet: r.hAddr, hCity: r.hCity, hDates: r.hDates, obj: r.obj, tz: r.tz, wx: r.wx };
         Object.keys(m).forEach(k => { if (typeof m[k] === 'boolean') wa.on[k] = m[k]; }); if (typeof r.icon === 'string') wa.icon = r.icon.slice(0, 8);
       }
     }
   } catch (e) {}
-  function waSave() { try { localStorage.setItem(WA_KEY, JSON.stringify({ v: 2, cur: wa, slots: waSlots, fmt: waFmt })); } catch (e) {} }
+  function waSave() { try { localStorage.setItem(WA_KEY, JSON.stringify({ v: 2, cur: wa, slots: waSlots, fmt: waFmt, comb: waComb, c: waC })); } catch (e) {} }
     /* the offset (hours) of an airport zone [standard offset, uses DST] at a moment */
   function zoneOffAt(zone, ms) {
     let off = zone[0];
@@ -2695,8 +2697,10 @@
     if (!name || off == null) { const z = airportZone(ap && ap.code); if (!z) return ''; off = zoneOffAt(z, ms); name = (WA_ZONE_NAMES[String(z[0])] || 'Local') + ' Time'; }
     const homeOff = homeZone ? zoneOffAt(homeZone, ms) : -new Date(ms).getTimezoneOffset() / 60, diff = off - homeOff, n = Math.abs(diff), hrs = (n % 1 ? n.toFixed(1) : String(n)) + ' hr';
     const clock = diff === 0 ? '🕛' : ['🕐', '🕑', '🕒', '🕓', '🕔', '🕕'][Math.min(6, Math.max(1, Math.round(n))) - 1]; /* one clock per hour of difference, 6 or more shows 🕕 */
-    return clock + ' ' + waB(name) + ', ' + (diff === 0 ? 'same time as home' : hrs + (diff < 0 ? ' behind home' : ' ahead of home'));
+    return clock + ' ' + waB(name) + ', ' + (diff === 0 ? 'same time' : (diff < 0 ? '- ' : '+ ') + hrs);
   }
+  /* the report's own temperature scale: the tick on the Weather row, else the Setup unit (Fahrenheit in, so the forecast number is F) */
+  const waCelsius = () => waC == null ? currentUnits().temp === 'c' : waC, waTemp = f => waCelsius() ? Math.round((f - 32) * 5 / 9) + '°C' : f + '°F';
   /* "☁ 18°C, rain likely 1–4 PM": always the current weather (now and the next 6 hours), whatever the trip dates. The place: the hotel if Validated, else the Objective if Validated, else where the phone is. Returns { line, info } or { line: '', why } */
   async function waWeatherLine(st) {
     const h = st.hotel, o = st.destination, has = x => x.lat != null && x.lon != null; let lat, lon, src = '';
@@ -2713,7 +2717,7 @@
     if (slots.some(x => /thunder/i.test(x.sf))) what = 'thunderstorms possible';
     else if (slots.some(x => /snow|sleet|ice|freezing|flurr|wintry|blizzard/i.test(x.sf))) what = 'snow or ice possible';
     else if (wet.length) { const last = wet[wet.length - 1], e = (+String(last.h).slice(11, 13) + 1) % 24, a = hr(wet[0].h) + (ap(wet[0].h) !== (e < 12 ? 'AM' : 'PM') ? ' ' + ap(wet[0].h) : ''), b = (e % 12 || 12) + ' ' + (e < 12 ? 'AM' : 'PM'); what = 'rain likely ' + (a === b ? b : a + '–' + b); }
-    return { line: nwsIconFor(slots) + ' ' + nwsTemp(slots[0].temp).replace(' °', '°') + ', ' + what, info: src ? 'Weather is from ' + src + '.' : '' };
+    return { line: nwsIconFor(slots) + ' ' + waTemp(slots[0].temp) + ', ' + what, info: src ? 'Weather is from ' + src + '.' : '' };
   }
   /* the street line of an address: "5 Elm St", with a unit kept ("5 Elm St, Unit 4"); the city, state and zip belong to the City, State block */
   function waStreet(addr) {
@@ -2744,18 +2748,32 @@
     const trip = activeTrip(); if (!trip) return null;
     const eff = effDates(), ap = effAirports(), home = airportCode(homeAirportInput.value), homeZone = home ? airportZone(home) : null, segs = [];
     const day = d => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    const flight = (key, f) => {
-      const e = ap[key] || {}, a = airportByCode(e.from), b = airportByCode(e.to); if (!a || !b) return '';
-      const d1 = parseSmartTime(f.dep, new Date()), d2 = parseSmartTime(f.arr, new Date());
-      const air = waB(f.airline); /* airline name only, no flight number */
-      return (air ? air + ' ' : '') + '🛫 ' + (d1 ? waClock(d1) + ' ' : '') + waI(a.city + ', ' + a.state) + ' → ' + waI(b.city + ', ' + b.state) + (d2 ? ' ' + waClock(d2) : '') + ' 🛬';
+    const leg = (key, f) => { /* one flight as its parts, or null when an airport is missing */
+      const e = ap[key] || {}, a = airportByCode(e.from), b = airportByCode(e.to); if (!a || !b) return null;
+      return { f, a, b, d1: parseSmartTime(f.dep, new Date()), d2: parseSmartTime(f.arr, new Date()) };
+    };
+    const one = g => (waB(g.f.airline) ? waB(g.f.airline) + ' ' : '') + '🛫 ' + (g.d1 ? waClock(g.d1) + ' ' : '') + waI(g.a.city + ', ' + g.a.state) + ' → ' + waI(g.b.city + ', ' + g.b.state) + (g.d2 ? ' ' + waClock(g.d2) : '') + ' 🛬'; /* airline name only, no flight number */
+    /* a list of flights as lines: with "combine" on, flights that connect (each leaves the city the one before landed in) become one line with a 🧳 per layover, and a Layovers line */
+    const flightLines = legs => {
+      const out = []; legs = legs.filter(Boolean);
+      for (let i = 0; i < legs.length;) {
+        let j = i; while (waComb && j + 1 < legs.length && legs[j + 1].a.code === legs[j].b.code) j++;
+        if (j === i) { out.push(one(legs[i])); i++; continue; }
+        const g = legs.slice(i, j + 1), names = []; g.forEach(x => { const n = waB(x.f.airline); if (n && names.indexOf(n) < 0) names.push(n); });
+        const air = waFmt ? (names.length ? '*' + names.map(n => n.replace(/\*/g, '')).join(', ') + '*' : '') : names.join(', ');
+        out.push((air ? air + ' ' : '') + '🛫 ' + (g[0].d1 ? waClock(g[0].d1) + ' ' : '') + waI(g[0].a.city + ', ' + g[0].a.state) + ' ' + '🧳'.repeat(g.length - 1) + ' ' + waI(g[g.length - 1].b.city + ', ' + g[g.length - 1].b.state) + (g[g.length - 1].d2 ? ' ' + waClock(g[g.length - 1].d2) : '') + ' 🛬');
+        out.push('🧳 Layovers: ' + g.slice(0, -1).map(x => '(' + x.b.city + ', ' + x.b.state + ')').join('+'));
+        i = j + 1;
+      }
+      return out;
     };
     const picked = wizardState.stops.map((_, i) => i).filter(i => wizardState.stops.length < 2 || stopsOn[i]); let stopDone = false;
     for (const id of L.order) {
       if (!L.on[id]) continue;
       if (id === 'start' || id === 'end') { const d = fromISODate(id === 'start' ? trip.start : trip.end); if (d) segs.push('📅 Trip ' + (id === 'start' ? 'start' : 'end') + ': ' + day(d)); else notes.missing.push(WA_LABEL[id] + ' (no trip date)'); }
-      else if (id === 'flightOut') { const ls = []; picked.forEach(si => wizardState.stops[si].flights.forEach((f, fi) => { const l = flight('f:' + si + ':' + fi, f); if (l) ls.push(l); })); if (ls.length) segs.push(ls.join('\n')); else notes.missing.push('Flight out (no flight with both airports)'); }
-      else if (id === 'flightHome') { const ls = []; if (trip.endsAtHome) wizardState.returnFlights.forEach((f, fi) => { const l = flight('rf:' + fi + ':0', f); if (l) ls.push(l); }); if (ls.length) segs.push(ls.join('\n')); else notes.missing.push('Flight Home (the trip does not end at home, or no return flight)'); }
+      else if (id === 'flightOut') { const ls = []; picked.forEach(si => flightLines(wizardState.stops[si].flights.map((f, fi) => leg('f:' + si + ':' + fi, f))).forEach(l => ls.push(l))); if (ls.length) segs.push(ls.join('\n')); else notes.missing.push('Flight out (no flight with both airports)'); }
+      else if (id === 'flightHome') { const lastOn = picked.indexOf(wizardState.stops.length - 1) >= 0, ls = trip.endsAtHome && lastOn ? flightLines(wizardState.returnFlights.map((f, fi) => leg('rf:' + fi + ':0', f))) : []; if (ls.length) segs.push(ls.join('\n')); else notes.missing.push('Flight Home (' + (trip.endsAtHome && !lastOn ? 'the last stop is not ticked' : 'the trip does not end at home, or no return flight') + ')'); } /* Flight Home belongs to the last stop */
+      else if (id === 'next') { const lp = picked.length ? picked[picked.length - 1] : -1, ns = lp >= 0 && lp < wizardState.stops.length - 1 ? wizardState.stops[lp + 1] : null; if (!ns) notes.missing.push('Next stop (' + (lp < 0 ? 'no stop is ticked' : 'this is the last stop') + ')'); else { const place = waCityState(ns.hotel.address) || ns.destination.name.trim(), d = eff['hIn:' + (lp + 1) + ':0']; if (place) segs.push('➡️ Next: ' + place + (d ? ', ' + waDay(d) : '')); else notes.missing.push('Next stop (the next stop has no hotel city or Objective name)'); } }
       else if (!stopDone) { stopDone = true; const bl = []; for (const si of picked) { const ls = await waStopLines(si, L, eff, homeZone, notes, picked.length > 1 ? (wizardState.stops[si].destination.name.trim() || ('Stop ' + (si + 1))) + ': ' : ''); if (ls.length) bl.push(ls.join('\n')); } if (bl.length) segs.push(bl.join('\n\n')); }
     }
     return segs.join('\n');
@@ -2767,9 +2785,8 @@
     let h = '<div class="wa-slots">' + waSlots.map((x, i) => '<button type="button" class="btn small wa-slot' + (x ? '' : ' empty') + '" data-slot="' + i + '">' + (i + 1) + ' ' + esc(x ? x.name : 'Empty') + '</button>').join('') + '</div>' +
       '<div class="fld-note wa-save">Save this layout to <input type="text" id="waName" maxlength="12" placeholder="Name" value="' + esc(waNameVal) + '"> ' + [0, 1, 2].map(i => '<button type="button" class="btn small" data-save="' + i + '">' + (i + 1) + '</button>').join('') + '</div>';
     if (wizardState.stops.length > 1) h += '<div class="wa-head">Stops to report on</div>' + wizardState.stops.map((st, i) => '<label class="chk-line wa-sub"><input type="checkbox" data-stop="' + i + '"' + (waStops[i] ? ' checked' : '') + '> ' + esc(st.destination.name.trim() || ('Stop ' + (i + 1))) + (i === cur ? ' <small>(now)</small>' : '') + '</label>').join('');
-    h += '<label class="chk-line"><input type="checkbox" id="waFmt"' + (waFmt ? ' checked' : '') + '> WhatsApp formatting (bold and italic)</label>';
-    h += '<div class="wa-head">Blocks <button type="button" class="btn small" id="waReset">Reset order</button></div>' + wa.order.map((k, i) => '<div class="wa-blk"><label class="chk-line"><input type="checkbox" data-wa="' + k + '"' + (wa.on[k] ? ' checked' : '') + '> ' + WA_LABEL[k] + '</label><span><button type="button" class="btn small wa-mv" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">▲</button><button type="button" class="btn small wa-mv" data-down="' + i + '"' + (i === wa.order.length - 1 ? ' disabled' : '') + ' aria-label="Move down">▼</button></span></div>' +
-      (k === 'obj' ? '<div class="wa-sub fld-note">Icon <input type="text" id="waIcon" maxlength="8" value="' + esc(wa.icon) + '"> paste any emoji, or clear it for none</div>' : '')).join('');
+    h += '<label class="chk-line"><input type="checkbox" id="waFmt"' + (waFmt ? ' checked' : '') + '> WhatsApp formatting (bold and italic)</label><label class="chk-line"><input type="checkbox" id="waComb"' + (waComb ? ' checked' : '') + '> Combine connecting flights</label>';
+    h += '<div class="wa-head">Blocks <button type="button" class="btn small" id="waReset">Reset order</button></div>' + wa.order.map((k, i) => '<div class="wa-blk"><label class="chk-line"><input type="checkbox" data-wa="' + k + '"' + (wa.on[k] ? ' checked' : '') + '> ' + WA_LABEL[k] + '</label>' + (k === 'obj' ? '<span class="wa-x">Icon <input type="text" id="waIcon" maxlength="8" value="' + esc(wa.icon) + '"></span>' : k === 'wx' ? '<label class="chk-line wa-x"><input type="checkbox" id="waC"' + (waCelsius() ? ' checked' : '') + '> °C</label>' : '') + '<span><button type="button" class="btn small wa-mv" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">▲</button><button type="button" class="btn small wa-mv" data-down="' + i + '"' + (i === wa.order.length - 1 ? ' disabled' : '') + ' aria-label="Move down">▼</button></span></div>').join('');
     box.innerHTML = h;
   }
   async function waPreview() {
@@ -2787,7 +2804,7 @@
   const waTicks = document.getElementById('waTicks');
   waTicks.addEventListener('change', e => {
     const k = e.target.dataset && e.target.dataset.wa, sp = e.target.dataset && e.target.dataset.stop;
-    if (e.target.id === 'waFmt') { waFmt = e.target.checked; waSave(); waPreview(); } else if (k) { wa.on[k] = e.target.checked; waSave(); waPreview(); } else if (sp != null) { waStops[+sp] = e.target.checked; waPreview(); }
+    if (e.target.id === 'waFmt') { waFmt = e.target.checked; waSave(); waPreview(); } else if (e.target.id === 'waComb') { waComb = e.target.checked; waSave(); waPreview(); } else if (e.target.id === 'waC') { waC = e.target.checked; waSave(); waPreview(); } else if (k) { wa.on[k] = e.target.checked; waSave(); waPreview(); } else if (sp != null) { waStops[+sp] = e.target.checked; waPreview(); }
   });
   waTicks.addEventListener('input', e => { if (e.target.id === 'waIcon') { wa.icon = e.target.value.trim(); waSave(); waPreview(); } else if (e.target.id === 'waName') waNameVal = e.target.value; });
   waTicks.addEventListener('click', e => {

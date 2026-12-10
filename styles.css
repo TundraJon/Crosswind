@@ -388,7 +388,8 @@
   .lw-line { font-size: 0.8rem; line-height: 1.4; margin-top: 6px; }
   .dw-time { font-size: 0.72rem; color: var(--text-dim); min-width: 68px; padding-top: 2px; }
   .wa-sub { margin-left: 22px; }
-  #waIcon { width: 64px; text-align: center; display: inline-block; margin: 0 6px; padding: 4px; }
+  #waIcon { width: calc(2em + 10px); text-align: center; display: inline-block; margin: 0 6px; padding: 4px; }
+  .wa-x { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--text-dim); }
   #waName { width: 110px; display: inline-block; margin: 0 6px; padding: 4px; }
   .wa-slots { display: flex; gap: 6px; margin-bottom: 6px; }
   .wa-slot { flex: 1; font-size: 0.72rem; }
