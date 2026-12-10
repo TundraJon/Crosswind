@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.82';
+  const APP_VERSION = '1.83';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2666,23 +2666,23 @@
     const clock = diff === 0 ? '🕛' : ['🕐', '🕑', '🕒', '🕓', '🕔', '🕕'][Math.min(6, Math.max(1, Math.round(n))) - 1]; /* one clock per hour of difference, 6 or more shows 🕕 */
     return clock + ' ' + name + ', ' + (diff === 0 ? 'same time as home' : hrs + (diff < 0 ? ' behind home' : ' ahead of home'));
   }
-  /* "☁ 18°C, rain likely 1–4 PM": the hotel's local weather (today: now to 6 hours on; a later day: 8 AM to 8 PM); '' when no forecast */
-  async function waWeatherLine(st, d0) {
-    const h = st.hotel; if (h.lat == null || h.lon == null) return '';
-    const r = await nwsGet(h.lat, h.lon, false), per = r.data && r.data.periods; if (!per) return '';
-    const now = Date.now(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
-    const today = !d0 || d0.getTime() <= t0.getTime() || (d0.getFullYear() === t0.getFullYear() && d0.getMonth() === t0.getMonth() && d0.getDate() === t0.getDate());
-    let slots;
-    if (today) slots = per.filter(x => x.e > now && x.t < now + 6 * 3600000);
-    else { const iso = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0'); slots = per.filter(x => String(x.h).slice(0, 10) === iso && +String(x.h).slice(11, 13) >= 8 && +String(x.h).slice(11, 13) < 20); }
-    if (!slots.length) return '';
+  /* "☁ 18°C, rain likely 1–4 PM": always the current weather (now and the next 6 hours), whatever the trip dates. The place: the hotel if Validated, else the Objective if Validated, else where the phone is. Returns { line, info } or { line: '', why } */
+  async function waWeatherLine(st) {
+    const h = st.hotel, o = st.destination, has = x => x.lat != null && x.lon != null; let lat, lon, src = '';
+    if (has(h)) { lat = h.lat; lon = h.lon; }
+    else if (has(o)) { lat = o.lat; lon = o.lon; src = 'the Objective'; }
+    else { const pos = await dwHere(false); if (!pos) return { line: '', why: 'no Validated hotel or Objective, and location is off' }; lat = pos.lat; lon = pos.lon; src = "your phone's location"; }
+    const r = await nwsGet(lat, lon, false), per = r.data && r.data.periods;
+    if (!per) return { line: '', why: r.data && r.data.none ? 'the weather service covers the United States only' : (navigator.onLine ? 'the forecast could not be loaded' : 'offline, and no saved forecast') };
+    const now = Date.now(), slots = per.filter(x => x.e > now && x.t < now + 6 * 3600000);
+    if (!slots.length) return { line: '', why: 'no forecast for the next hours' };
     const hr = x => { const v = +String(x).slice(11, 13); return v % 12 || 12; }, ap = x => +String(x).slice(11, 13) < 12 ? 'AM' : 'PM';
     const wet = slots.filter(x => x.pop >= 50 || /rain|shower|thunder|drizzle/i.test(x.sf));
     let what = slots[0].sf.toLowerCase();
     if (slots.some(x => /thunder/i.test(x.sf))) what = 'thunderstorms possible';
     else if (slots.some(x => /snow|sleet|ice|freezing|flurr|wintry|blizzard/i.test(x.sf))) what = 'snow or ice possible';
     else if (wet.length) { const last = wet[wet.length - 1], e = (+String(last.h).slice(11, 13) + 1) % 24, a = hr(wet[0].h) + (ap(wet[0].h) !== (e < 12 ? 'AM' : 'PM') ? ' ' + ap(wet[0].h) : ''), b = (e % 12 || 12) + ' ' + (e < 12 ? 'AM' : 'PM'); what = 'rain likely ' + (a === b ? b : a + '–' + b); }
-    return '☁ ' + nwsTemp(slots[0].temp).replace(' °', '°') + ', ' + what;
+    return { line: '☁ ' + nwsTemp(slots[0].temp).replace(' °', '°') + ', ' + what, info: src ? 'Weather is from ' + src + '.' : '' };
   }
   /* the street line of an address: "5 Elm St", with a unit kept ("5 Elm St, Unit 4"); the city, state and zip belong to the City, State block */
   function waStreet(addr) {
@@ -2690,22 +2690,26 @@
     return parts[0] + (parts.length > 2 && /^(?:ste|suite|apt|apartment|unit|bldg|building|floor|fl|rm|room|lot|space|#)\b/i.test(parts[1]) ? ', ' + parts[1] : '');
   }
   /* one stop's lines (Hotel, Objective, Timezone, Weather blocks), in the layout's order */
-  async function waStopLines(si, L, eff, homeZone) {
+  const WA_WHY = { hName: 'no hotel name entered', hStreet: 'no hotel address', hCity: 'no city found in the hotel address', hDates: 'no hotel or no dates', obj: 'nothing entered', tz: 'no saved position or airport' };
+  async function waStopLines(si, L, eff, homeZone, notes, label) {
     const st = wizardState.stops[si], h = st.hotel, o = st.destination, hasHotel = !!(h.name.trim() || h.address.trim()), lines = [];
     for (const id of L.order) {
       if (!L.on[id] || WA_STOPLEVEL.indexOf(id) < 0) continue;
+      const before = lines.length; let why = WA_WHY[id];
       if (id === 'hName' && h.name.trim()) lines.push('🏨 ' + h.name.trim());
       else if (id === 'hStreet') { const t = waStreet(h.address); if (t) lines.push('📍 ' + t); }
       else if (id === 'hCity') { const cs = waCityState(h.address); if (cs) lines.push('🗺️ ' + cs); }
       else if (id === 'hDates' && hasHotel) { const d1 = eff['hIn:' + si + ':0'], d2 = eff['hOut:' + si + ':0']; if (d1 && d2) lines.push('🗓️ ' + (d1.getTime() === d2.getTime() ? waDay(d1) : waDay(d1) + ' - ' + waDay(d2))); }
       else if (id === 'obj') { const t = [o.name.trim(), o.address.trim()].filter(Boolean).join(', '); if (t) lines.push((L.icon ? L.icon + ' ' : '') + t); }
       else if (id === 'tz') { const l = await waZoneLine(st, si, eff['hIn:' + si + ':0'], homeZone); if (l) lines.push(l); }
-      else if (id === 'wx') { const l = await waWeatherLine(st, eff['hIn:' + si + ':0']); if (l) lines.push(l); }
+      else if (id === 'wx') { const w = await waWeatherLine(st); if (w.line) { lines.push(w.line); if (w.info && notes.info.indexOf(label + w.info) < 0) notes.info.push(label + w.info); } else why = w.why; }
+      if (lines.length === before) notes.missing.push(label + WA_LABEL[id] + ' (' + why + ')');
     }
     return lines;
   }
   /* the report text for a layout L and the ticked stops ('' when there is nothing to send, null when no trip is open): blocks in the layout's order; the stop blocks of each ticked stop are written together at the first stop block's place */
-  async function waBuild(L, stopsOn) {
+  async function waBuild(L, stopsOn, notes) {
+    notes = notes || { missing: [], info: [] };
     const trip = activeTrip(); if (!trip) return null;
     const eff = effDates(), ap = effAirports(), home = airportCode(homeAirportInput.value), homeZone = home ? airportZone(home) : null, segs = [];
     const day = d => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -2717,10 +2721,10 @@
     const picked = wizardState.stops.map((_, i) => i).filter(i => wizardState.stops.length < 2 || stopsOn[i]); let stopDone = false;
     for (const id of L.order) {
       if (!L.on[id]) continue;
-      if (id === 'start' || id === 'end') { const d = fromISODate(id === 'start' ? trip.start : trip.end); if (d) segs.push('📅 Trip ' + (id === 'start' ? 'start' : 'end') + ': ' + day(d)); }
-      else if (id === 'flightOut') { const ls = []; picked.forEach(si => wizardState.stops[si].flights.forEach((f, fi) => { const l = flight('f:' + si + ':' + fi, f); if (l) ls.push(l); })); if (ls.length) segs.push(ls.join('\n')); }
-      else if (id === 'flightHome') { const ls = []; if (trip.endsAtHome) wizardState.returnFlights.forEach((f, fi) => { const l = flight('rf:' + fi + ':0', f); if (l) ls.push(l); }); if (ls.length) segs.push(ls.join('\n')); }
-      else if (!stopDone) { stopDone = true; const bl = []; for (const si of picked) { const ls = await waStopLines(si, L, eff, homeZone); if (ls.length) bl.push(ls.join('\n')); } if (bl.length) segs.push(bl.join('\n\n')); }
+      if (id === 'start' || id === 'end') { const d = fromISODate(id === 'start' ? trip.start : trip.end); if (d) segs.push('📅 Trip ' + (id === 'start' ? 'start' : 'end') + ': ' + day(d)); else notes.missing.push(WA_LABEL[id] + ' (no trip date)'); }
+      else if (id === 'flightOut') { const ls = []; picked.forEach(si => wizardState.stops[si].flights.forEach((f, fi) => { const l = flight('f:' + si + ':' + fi, f); if (l) ls.push(l); })); if (ls.length) segs.push(ls.join('\n')); else notes.missing.push('Flight out (no flight with both airports)'); }
+      else if (id === 'flightHome') { const ls = []; if (trip.endsAtHome) wizardState.returnFlights.forEach((f, fi) => { const l = flight('rf:' + fi + ':0', f); if (l) ls.push(l); }); if (ls.length) segs.push(ls.join('\n')); else notes.missing.push('Flight Home (the trip does not end at home, or no return flight)'); }
+      else if (!stopDone) { stopDone = true; const bl = []; for (const si of picked) { const ls = await waStopLines(si, L, eff, homeZone, notes, picked.length > 1 ? (wizardState.stops[si].destination.name.trim() || ('Stop ' + (si + 1))) + ': ' : ''); if (ls.length) bl.push(ls.join('\n')); } if (bl.length) segs.push(bl.join('\n\n')); }
     }
     return segs.join('\n');
   }
@@ -2736,7 +2740,8 @@
     box.innerHTML = h;
   }
   async function waPreview() {
-    const seq = ++waSeq, box = document.getElementById('waPreview'), t = await waBuild(wa, waStops); if (seq !== waSeq) return;
+    const seq = ++waSeq, box = document.getElementById('waPreview'), notes = { missing: [], info: [] }, t = await waBuild(wa, waStops, notes); if (seq !== waSeq) return;
+    document.getElementById('waNotes').textContent = t === null ? '' : [notes.missing.length ? 'Not in the report: ' + notes.missing.join('; ') + '.' : '', notes.info.join(' ')].filter(Boolean).join(' ');
     box.textContent = t === null ? 'Open a trip first.' : (t || 'Nothing to send: tick something, or fill in the trip.'); box.dataset.empty = t ? '' : '1';
   }
   const waModal = document.getElementById('waModal'), waMsg = txt => { document.getElementById('waMsg').textContent = txt; };
