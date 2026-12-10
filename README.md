@@ -39,7 +39,7 @@ Worked? Yes. Tests: 14 new (t40) + 28 old (t38). JS errors: 0. The two old t38 c
 | # | Item | Target version |
 |---|---|---|
 | #41 | Weather icon matches the current condition, with the moon phase on clear nights (WhatsApp Report and the weather cards) | v1.85 |
-| #42 | Drive Weather always starts now, not at a scheduled day and time | v1.86 |
+| #42 | Drive Weather starts now, not at a scheduled day and time | v1.86 |
 
 ### #41 Weather icon matches the current condition, with the moon phase on clear nights (WhatsApp Report and the weather cards)
 Not yet authorized to build. Jon (2026-12-10): the report's weather icon should match the current condition, and a clear night should show the moon phase.
@@ -48,9 +48,9 @@ Not yet authorized to build. Jon (2026-12-10): the report's weather icon should 
 - [ ] Cloudy nights keep the cloud icons (Jon chose this, 2026-12-10). Copied text only changes the one icon; the temperature and words stay as now.
 - [ ] **Same icons on the weather cards:** Jon wants the forecast on the weather cards to use the same icon rules. Jon chose (2026-12-10): **all three cards**, Local Weather, Drive Weather and Airport Weather. For the Airport Weather card the icon goes with each hour's forecast text and the existing rating stays.
 
-### #42 Drive Weather always starts now, not at a scheduled day and time
+### #42 Drive Weather starts now, not at a scheduled day and time
 Not yet authorized to build. Jon (2026-12-10): on the Drive Weather card he always wants to know the weather for driving starting now. Today the card plans from a scheduled start time (the plan's `start`) when there is one.
-- [ ] **Drive start = now, always,** on Rental, Rental Return, Uber Home and Home. Arrival is still estimated from the route time as now (drive time × 1.1). The scheduled day and time no longer set the start. A trip far in the future still shows the route weather for now.
+- [ ] **Only the start is now.** The drive starts at the current time, on Rental, Rental Return, Uber Home and Home. Every point after that keeps its own time: the weather at each stop on the way and at the end is the forecast for when you would get there (now + drive time to that point, drive time × 1.1). Jon (2026-12-10): "now" is the basis, not the time for every step; he still needs the forecast where he will end up. The scheduled day and time no longer set the start.
 - [ ] The estimate label and the 30-minute refresh stay as they are.
 
 ## Build Planner
