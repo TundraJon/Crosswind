@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.85';
+  const APP_VERSION = '1.86';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2278,7 +2278,7 @@
       const data = wxCache[row.code], busy = !!wxBusy[row.code];
       const stale = data && (!navigator.onLine || (wxTried[row.code] && wxTried[row.code] > data.saved));
       const m = data && data.metar, age = m && m.ts ? wxAge(m.ts) : null;
-      let head = '<b class="wx-code">' + esc(row.code) + '</b><span class="wx-city">' + esc(row.city) + '</span>';
+      let head = (m ? '<span class="wx-ico">' + wxMetarIcon(m.raw, m.ts || Date.now(), row.code) + '</span> ' : '') + '<b class="wx-code">' + esc(row.code) + '</b><span class="wx-city">' + esc(row.city) + '</span>';
       if (age) head += '<span class="wx-age' + (age.m >= WX_OLD_MIN ? ' old' : '') + '">Observed ' + age.text + (age.m >= WX_OLD_MIN ? ' (old)' : '') + (stale ? ' · offline copy' : '') + '</span>';
       else if (data && stale) head += '<span class="wx-age">Offline copy</span>';
       let evs = '';
@@ -2382,7 +2382,36 @@
   /* the forecast hour that holds a moment (null when the forecast does not reach it) */
   function nwsSlotAt(periods, ms) { return periods.find(x => ms >= x.t && ms < x.e) || null; }
   /* a plain sentence for one forecast hour: "67 °F, patchy fog, light wind" (+ the chance of rain when 20% or more) */
-  function nwsSlotTxt(x) { return nwsTemp(x.temp) + ', ' + x.sf.toLowerCase() + (x.pop >= 20 && !/rain|shower|thunder|drizzle|snow/i.test(x.sf) ? ' (' + x.pop + '% chance of rain)' : '') + ', ' + nwsWindTxt(x.wind); }
+  /* the weather icon: by the condition, and a clear night shows the moon phase (worked out on the phone from the date: no service needed). The rule for all three weather cards and the WhatsApp Report. */
+  const MOONS = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+  function moonIcon(ms) { const age = (((ms - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) % 29.530588853 + 29.530588853) % 29.530588853; return MOONS[Math.floor(age / 29.530588853 * 8 + 0.5) % 8]; }
+  /* sky: 'clear', 'mostly clear', 'partly', 'cloudy' (sun and mostly cloudy), 'overcast'; weather words win over sky; night = no sun */
+  function wxIconFor(kind, day, ms) {
+    if (kind === 'ts') return '⛈️'; if (kind === 'snow') return '🌨️'; if (kind === 'rain') return '🌧️'; if (kind === 'fog') return '🌫️'; if (kind === 'wind') return '💨';
+    if (kind === 'cloudy') return '☁️';
+    if (!day) return kind === 'partly' ? '☁️' : moonIcon(ms); /* a clear night is the moon; a partly cloudy night keeps the cloud */
+    return kind === 'clear' ? '☀️' : kind === 'mostly clear' ? '🌤️' : '⛅';
+  }
+  function nwsKind(sf) {
+    const t = String(sf).toLowerCase();
+    if (/thunder/.test(t)) return 'ts'; if (/snow|sleet|ice|freezing|flurr|wintry|blizzard/.test(t)) return 'snow'; if (/rain|shower|drizzle/.test(t)) return 'rain'; if (/fog|haze|mist|smoke/.test(t)) return 'fog';
+    if (/windy|breezy/.test(t)) return 'wind'; if (/partly|slight chance|few clouds/.test(t)) return 'partly'; if (/mostly clear|mostly sunny/.test(t)) return 'mostly clear';
+    if (/cloudy|overcast/.test(t)) return 'cloudy'; return 'clear';
+  }
+  function nwsIcon(x) { const hr = +String(x.h).slice(11, 13); return wxIconFor(nwsKind(x.sf), hr >= 6 && hr < 20, x.t); }
+  /* one icon for a run of forecast hours (the report line): storms, snow, then rain win; else the first hour */
+  function nwsIconFor(slots) {
+    const k = ['ts', 'snow', 'rain'].find(w => slots.some(x => nwsKind(x.sf) === w)); const hit = k && slots.find(x => nwsKind(x.sf) === k);
+    return hit ? wxIconFor(k, true, hit.t) : nwsIcon(slots[0]);
+  }
+  /* the airport's icon from its METAR words: weather, then the most cloud; day or night by the airport's own clock */
+  function wxMetarIcon(raw, ms, code) {
+    const tk = wxBeforeRmk(raw), ph = []; let cov = 0; tk.forEach(w => { const q = wxPhen(w); if (q) ph.push.apply(ph, q); const m = /^(FEW|SCT|BKN|OVC|VV)\d{3}/.exec(w); if (m) cov = Math.max(cov, { FEW: 1, SCT: 2, BKN: 3, OVC: 4, VV: 4 }[m[1]]); });
+    const z = airportZone(code), hr = z ? new Date(ms + zoneOffAt(z, ms) * 3600000).getUTCHours() : 12, day = hr >= 6 && hr < 20, has = c => ph.indexOf(c) >= 0;
+    const kind = has('TS') ? 'ts' : (has('SN') || has('PL') || has('FZ') || has('SG') || has('GS')) ? 'snow' : (has('RA') || has('DZ') || has('SH')) ? 'rain' : (has('FG') || has('BR') || has('HZ') || has('FU')) ? 'fog' : cov >= 3 ? 'cloudy' : cov === 2 ? 'partly' : cov === 1 ? 'mostly clear' : 'clear';
+    return wxIconFor(kind, day, ms);
+  }
+  function nwsSlotTxt(x) { return nwsIcon(x) + ' ' + nwsTemp(x.temp) + ', ' + x.sf.toLowerCase() + (x.pop >= 20 && !/rain|shower|thunder|drizzle|snow/i.test(x.sf) ? ' (' + x.pop + '% chance of rain)' : '') + ', ' + nwsWindTxt(x.wind); }
   /* the driving read of a list of forecast hours: level 0 Good, 1 Caution, 2 Poor, and the plain lines behind it */
   function nwsDriving(slots) {
     const wet = slots.filter(x => x.pop >= 50 || /rain|shower|thunder|drizzle/i.test(x.sf)), lines = []; let level = 0;
@@ -2684,7 +2713,7 @@
     if (slots.some(x => /thunder/i.test(x.sf))) what = 'thunderstorms possible';
     else if (slots.some(x => /snow|sleet|ice|freezing|flurr|wintry|blizzard/i.test(x.sf))) what = 'snow or ice possible';
     else if (wet.length) { const last = wet[wet.length - 1], e = (+String(last.h).slice(11, 13) + 1) % 24, a = hr(wet[0].h) + (ap(wet[0].h) !== (e < 12 ? 'AM' : 'PM') ? ' ' + ap(wet[0].h) : ''), b = (e % 12 || 12) + ' ' + (e < 12 ? 'AM' : 'PM'); what = 'rain likely ' + (a === b ? b : a + '–' + b); }
-    return { line: '☁ ' + nwsTemp(slots[0].temp).replace(' °', '°') + ', ' + what, info: src ? 'Weather is from ' + src + '.' : '' };
+    return { line: nwsIconFor(slots) + ' ' + nwsTemp(slots[0].temp).replace(' °', '°') + ', ' + what, info: src ? 'Weather is from ' + src + '.' : '' };
   }
   /* the street line of an address: "5 Elm St", with a unit kept ("5 Elm St, Unit 4"); the city, state and zip belong to the City, State block */
   function waStreet(addr) {
