@@ -41,6 +41,7 @@ The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only wh
 | # | Item | Target version |
 |---|---|---|
 | #39 | WhatsApp Report: the Weather block finds a place, and the preview says what is missing | v1.83 |
+| #40 | WhatsApp Report: bold and italic formatting, and the airline name on flights | v1.84 |
 
 ### #39 WhatsApp Report: the Weather block finds a place, and the preview says what is missing
 Not yet authorized to build. Jon (2026-12-10): selecting Weather does nothing in the report. Cause: the Weather block (Build 141/142) uses only the hotel's saved map position, so with no green "Validated" hotel the line is silently left out. Jon chose option 1.
@@ -50,6 +51,15 @@ Not yet authorized to build. Jon (2026-12-10): selecting Weather does nothing in
 - [ ] **The copied line does not change:** `☁ 18°C, rain likely 1–4 PM`, Setup's temperature unit. The phone-location fallback now applies on any day.
 - [ ] **Other blocks:** the same missing-line note covers every ticked block (for example "Hotel Name (no hotel name entered)").
 - Files: `script.js` (`waWeatherLine()`, `waStopLines()`, `waBuild()`, `waPreview()`), `index.html`, `styles.css`. Cache-bust +1 each edited. `APP_VERSION` v1.83.
+
+### #40 WhatsApp Report: bold and italic formatting, and the airline name on flights
+Not yet authorized to build. Jon (2026-12-10): the report has no special formatting; he suggested bold for the airline, hotel and objective names and italic for the flight's cities. He wants the airline name added to the flights, but not the flight number ("I can't imagine she would want the flight number"). Best built after #39.
+- [ ] **WhatsApp formatting** (applies only once the text is pasted into WhatsApp): `*bold*` for the **airline name**, the **hotel name**, the **objective name** (the name only, not its address) and the **time zone name** ("Central Time"); `_italic_` for the flight's **From and To city and state**. Street, dates, times and weather stay plain. *(The time zone bold is Claude's addition. Change before authorizing if wanted.)*
+- [ ] **The airline on the flight line:** `*Southwest* 🛫 10:15 AM _Cincinnati, OH_ → _Orlando, FL_ 12:40 PM 🛬`, from the flight's Airline field, the name only, no flight number. A flight with no airline saved shows no name (the line starts at 🛫).
+- [ ] **A "WhatsApp formatting" tick box** (default on, remembered, one setting for the whole report, not stored in the three speed buttons). Off: the same lines with no stars or underscores (for pasting somewhere that would show them). The airline name stays.
+- [ ] **The preview shows the formatting** as it will look in WhatsApp (bold and italic text, no stars); the copied text carries the stars and underscores.
+- [ ] **Safety:** the characters `*`, `_`, `~` and the backtick are removed from names when formatting is on, so a hotel called "Joe's_Inn" cannot break the bold. An empty name writes no stars.
+- Files: `script.js` (`waBuild()`, `waStopLines()`, `waPreview()`, the tick), `index.html`, `styles.css`. Cache-bust +1 each edited. `APP_VERSION` v1.84.
 
 ## Build Planner
 
