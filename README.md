@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 143 — v1.83 — WhatsApp Report: Weather finds a place, and the preview says what is missing (#39)
-`script.js`: `waWeatherLine()` (now always current weather: hotel, else Objective, else phone via `dwHere()`), `waStopLines()`, `waBuild()`, `waPreview()`; `index.html`: `#waNotes`. Version 1.82 → 1.83, `script.js?v=89`, `styles.css?v=58`.
-Worked? Yes. Tests: 41 (t39 8, t39b 5, t38 28). JS errors: 0. Not checked: Objective as the weather source (needs a Validated Objective); the "outside the US" and "offline" notes.
-
 ### Build 144 — v1.84 — WhatsApp Report: bold and italic, and the airline name (#40)
 `script.js`: `waWrap/waB/waI`, `waBuild()` flight line, `waStopLines()` (hotel and Objective name), `waZoneLine()`, `waPreview()` (renders bold and italic), copy uses the raw text, `waDraw()` + `waSave()` (new "WhatsApp formatting" tick, default on, remembered). Version 1.83 → 1.84, `script.js?v=90`. No CSS change.
 Worked? Yes. Tests: 14 new (t40) + 28 old (t38). JS errors: 0. The two old t38 checks that failed expected the old flight line and plain copy; the new behavior is correct. Names have `*`, `_`, `~` and backtick removed, formatting on or off. Not checked: pasting into WhatsApp itself.
@@ -31,16 +27,13 @@ Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather
 `script.js`: `WA_IDS`/`waFresh()`/`waClean()` (new "Next stop" block, unticked, just before End Date; old layouts get it there), `waBuild()` (`leg`, `one`, `flightLines` combine connecting flights; Flight Home only with the last stop ticked; Next line), `waZoneLine()` wording (`- 1 hr`, `+ 2 hr`, `same time`), `waTemp()`/`waCelsius()`, `waDraw()` (Objective Icon box on its row, no note; °C tick on the Weather row; "Combine connecting flights" tick), `waSave()` (`comb`, `c`). `styles.css`: `#waIcon` 2 em + padding, `.wa-x`. Version 1.86 → 1.87, `script.js?v=93`, `styles.css?v=59`.
 Worked? Yes. Tests: 18 (t43) + 7 (t43b) + 28 (t38, 7 expected misses: 12 blocks, new zone wording, old copy check) + 16 parser. JS errors: 0. Screenshot checked on a 390 px phone width. Not checked: Flight Home showing on a multi-stop trip when the last stop is ticked (the test trip had no return flight airports; the one-stop trip shows it); a 3-flight chain; a trip with no Setup unit change on a Celsius Setup.
 
+### Build 148 — v1.88 — WhatsApp Report: six speed buttons and "Save as:" (#46)
+`script.js`: `waSlots` (six), the load of saved slots (up to six), `waDraw()` (Save row: "Save as:" and six number buttons). `styles.css`: `.wa-slots` wraps, `.wa-slot` one third wide (two rows of three). Version 1.87 → 1.88, `script.js?v=94`, `styles.css?v=60`.
+Worked? Yes. Tests: 11 (t46: six buttons, old slots 1 and 3 kept, two rows, no sideways scroll, save to 6, load, empty tap, reload) + 28 (t38, 2 more expected misses that assume three buttons). JS errors: 0. Screenshot checked at 390 px: the six number buttons wrap to a second line.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #46 | WhatsApp Report: six speed buttons, and "Save as:" | v1.88 |
-
-### #46 WhatsApp Report: six speed buttons, and "Save as:"
-Not yet authorized to build. Jon (2026-12-10): six speed buttons for the report layouts instead of three, and shorter text before the name box.
-- [ ] **Six speed buttons** (was three). Same behavior: tap to load, empty ones say so, names up to 12 characters. The three layouts already saved stay in slots 1 to 3; slots 4 to 6 start empty. The six buttons sit in two rows of three so they fit a small phone. *(Two rows of three is Claude's layout pick. Change before authorizing if wanted.)*
-- [ ] **The Save row:** `Save as: [Name] 1 2 3 4 5 6`. The words \"Save this layout to\" become \"Save as:\". The six number buttons may wrap to a second line on a small phone. *(Added by Claude. Change before authorizing if wanted.)*
+_Empty — nothing queued right now._
 
 ## Build Planner
 

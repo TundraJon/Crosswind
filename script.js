@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.87';
+  const APP_VERSION = '1.88';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2646,14 +2646,14 @@
     if (typeof x.icon === 'string') f.icon = x.icon.slice(0, 8);
     return f;
   }
-  let wa = waFresh(), waSlots = [null, null, null], waSeq = 0, waStops = [], waNameVal = '', waFmt = true, waComb = true, waC = null, waRaw = ''; /* waC: null = the report follows the Setup temperature unit until the tick is first changed */
+  let wa = waFresh(), waSlots = [null, null, null, null, null, null], waSeq = 0, waStops = [], waNameVal = '', waFmt = true, waComb = true, waC = null, waRaw = ''; /* waC: null = the report follows the Setup temperature unit until the tick is first changed */
   /* WhatsApp formatting: *bold* and _italic_. The marker characters are removed from the names (on or off), so a name can not break the formatting. Off = plain text. */
   const waWrap = (c, x) => { x = String(x || '').replace(/[*_~`]/g, '').trim(); return x && waFmt ? c + x + c : x; };
   const waB = x => waWrap('*', x), waI = x => waWrap('_', x);
   try {
     const r = JSON.parse(localStorage.getItem(WA_KEY) || 'null');
     if (r && typeof r === 'object') {
-      if (r.v === 2) { if (r.fmt === false) waFmt = false; if (r.comb === false) waComb = false; if (typeof r.c === 'boolean') waC = r.c; wa = waClean(r.cur); (Array.isArray(r.slots) ? r.slots : []).slice(0, 3).forEach((x, i) => { if (x && typeof x === 'object') waSlots[i] = Object.assign(waClean(x), { name: String(x.name || ('Layout ' + (i + 1))).slice(0, 12) }); }); }
+      if (r.v === 2) { if (r.fmt === false) waFmt = false; if (r.comb === false) waComb = false; if (typeof r.c === 'boolean') waC = r.c; wa = waClean(r.cur); (Array.isArray(r.slots) ? r.slots : []).slice(0, 6).forEach((x, i) => { if (x && typeof x === 'object') waSlots[i] = Object.assign(waClean(x), { name: String(x.name || ('Layout ' + (i + 1))).slice(0, 12) }); }); }
       else if ('flights' in r) { /* the Build 141 ticks carry over */
         const m = { flightOut: r.flights, flightHome: r.flights, hName: r.hName, hStreet: r.hAddr, hCity: r.hCity, hDates: r.hDates, obj: r.obj, tz: r.tz, wx: r.wx };
         Object.keys(m).forEach(k => { if (typeof m[k] === 'boolean') wa.on[k] = m[k]; }); if (typeof r.icon === 'string') wa.icon = r.icon.slice(0, 8);
@@ -2783,7 +2783,7 @@
   function waDraw() {
     const box = document.getElementById('waTicks'), cur = waCurStop();
     let h = '<div class="wa-slots">' + waSlots.map((x, i) => '<button type="button" class="btn small wa-slot' + (x ? '' : ' empty') + '" data-slot="' + i + '">' + (i + 1) + ' ' + esc(x ? x.name : 'Empty') + '</button>').join('') + '</div>' +
-      '<div class="fld-note wa-save">Save this layout to <input type="text" id="waName" maxlength="12" placeholder="Name" value="' + esc(waNameVal) + '"> ' + [0, 1, 2].map(i => '<button type="button" class="btn small" data-save="' + i + '">' + (i + 1) + '</button>').join('') + '</div>';
+      '<div class="fld-note wa-save">Save as: <input type="text" id="waName" maxlength="12" placeholder="Name" value="' + esc(waNameVal) + '"> ' + [0, 1, 2, 3, 4, 5].map(i => '<button type="button" class="btn small" data-save="' + i + '">' + (i + 1) + '</button>').join('') + '</div>';
     if (wizardState.stops.length > 1) h += '<div class="wa-head">Stops to report on</div>' + wizardState.stops.map((st, i) => '<label class="chk-line wa-sub"><input type="checkbox" data-stop="' + i + '"' + (waStops[i] ? ' checked' : '') + '> ' + esc(st.destination.name.trim() || ('Stop ' + (i + 1))) + (i === cur ? ' <small>(now)</small>' : '') + '</label>').join('');
     h += '<label class="chk-line"><input type="checkbox" id="waFmt"' + (waFmt ? ' checked' : '') + '> WhatsApp formatting (bold and italic)</label><label class="chk-line"><input type="checkbox" id="waComb"' + (waComb ? ' checked' : '') + '> Combine connecting flights</label>';
     h += '<div class="wa-head">Blocks <button type="button" class="btn small" id="waReset">Reset order</button></div>' + wa.order.map((k, i) => '<div class="wa-blk"><label class="chk-line"><input type="checkbox" data-wa="' + k + '"' + (wa.on[k] ? ' checked' : '') + '> ' + WA_LABEL[k] + '</label>' + (k === 'obj' ? '<span class="wa-x">Icon <input type="text" id="waIcon" maxlength="8" value="' + esc(wa.icon) + '"></span>' : k === 'wx' ? '<label class="chk-line wa-x"><input type="checkbox" id="waC"' + (waCelsius() ? ' checked' : '') + '> °C</label>' : '') + '<span><button type="button" class="btn small wa-mv" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">▲</button><button type="button" class="btn small wa-mv" data-down="' + i + '"' + (i === wa.order.length - 1 ? ' disabled' : '') + ' aria-label="Move down">▼</button></span></div>').join('');
