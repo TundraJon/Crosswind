@@ -33,7 +33,14 @@ Worked? Yes. Tests: 18 (t43) + 7 (t43b) + 28 (t38, 7 expected misses: 12 blocks,
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #46 | WhatsApp Report: six speed buttons, and "Save as:" | v1.88 |
+
+### #46 WhatsApp Report: six speed buttons, and "Save as:"
+Not yet authorized to build. Jon (2026-12-10): six speed buttons for the report layouts instead of three, and shorter text before the name box.
+- [ ] **Six speed buttons** (was three). Same behavior: tap to load, empty ones say so, names up to 12 characters. The three layouts already saved stay in slots 1 to 3; slots 4 to 6 start empty. The six buttons sit in two rows of three so they fit a small phone. *(Two rows of three is Claude's layout pick. Change before authorizing if wanted.)*
+- [ ] **The Save row:** `Save as: [Name] 1 2 3 4 5 6`. The words \"Save this layout to\" become \"Save as:\". The six number buttons may wrap to a second line on a small phone. *(Added by Claude. Change before authorizing if wanted.)*
 
 ## Build Planner
 
