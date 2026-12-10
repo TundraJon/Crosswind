@@ -38,13 +38,14 @@ Worked? Yes. Tests: 14 new (t40) + 28 old (t38). JS errors: 0. The two old t38 c
 
 | # | Item | Target version |
 |---|---|---|
-| #41 | WhatsApp Report: the weather icon matches the current condition, with the moon phase on clear nights | v1.85 |
+| #41 | Weather icon matches the current condition, with the moon phase on clear nights (WhatsApp Report and the weather cards) | v1.85 |
 
-### #41 WhatsApp Report: the weather icon matches the current condition, with the moon phase on clear nights
+### #41 Weather icon matches the current condition, with the moon phase on clear nights (WhatsApp Report and the weather cards)
 Not yet authorized to build. Jon (2026-12-10): the report's weather icon should match the current condition, and a clear night should show the moon phase.
 - [ ] **Icon by condition** from the forecast text of the first hour: ☀️ clear (day), 🌤️ mostly sunny, ⛅ partly cloudy, ☁️ cloudy or overcast, 🌧️ rain or showers, ⛈️ thunderstorms, 🌨️ snow or sleet, 🌫️ fog, 💨 windy. Rain wins over cloud when both show in the next 6 hours, as the line text already does. *(Added by Claude. Change before authorizing if wanted.)*
 - [ ] **Clear night = moon phase:** 🌑🌒🌓🌔🌕🌖🌗🌘, worked out on the phone from the date (no service needed). Day or night comes from the forecast's own day/night flag for that hour. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] Cloudy nights keep the cloud icons. Copied text only changes the one icon; the temperature and words stay as now.
+- [ ] Cloudy nights keep the cloud icons (Jon chose this, 2026-12-10). Copied text only changes the one icon; the temperature and words stay as now.
+- [ ] **Same icons on the weather cards:** Jon wants the forecast on the weather cards to use the same icon rules. Which cards is not settled: Local Weather and Drive Weather are assumed; the Airport Weather card (a rating from METAR/TAF) is left as is unless Jon says otherwise. *(Added by Claude. Change before authorizing if wanted.)*
 
 ## Build Planner
 
