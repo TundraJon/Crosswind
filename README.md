@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 140: Home steps: position check once a minute everywhere (completed)
-- [x] `script.js`: the position check on the Uber Home and Home steps now runs every 60 seconds at any distance; the 10-second step inside 1 mile and its `DW_MILE_M` constant are removed. Unchanged: the 0.3 mi switch to "You are home", the 0.4 mi switch back, the distance on the drive card (now once a minute), the 30-minute route and forecast refresh. `APP_VERSION` 1.79→1.80, `script.js?v=85`→`86`.
-- Worked? Yes. Tests: 12 (the Build 139 suite, changed to the minute timing: no change after 11 s inside 1 mile, updated at the next minute, switches at the minute checks, one route call on the way back; 1 failed check was the test's own stale version number, 1.79, not the app). JS errors: 0.
-- **Not checked:** a real moving phone.
-
 ### Build 141: WhatsApp Report: a tick-box trip report to copy (completed)
 - [x] `script.js`: new WhatsApp Report section: `waBuild()` builds the text from the ticks (`waZoneLine()`, `waWeatherLine()`, `waCityState()`, `zoneOffAt()`, `nwsZone()`); panel with a tick box per line (Flights; Hotel name, address, City/State, dates; Objective with a changeable icon, default 🏥; Time zone; Weather), a live preview and a Copy button; ticks and icon kept on the phone (`crosswindWaReport`). Layout as chosen by Jon: `🛫 10:15 AM City, ST → City, ST 12:40 PM 🛬` (no date), hotel pieces on their own lines, `🕞 Central Time, 1 hr behind home` (hotel's zone from its saved position via the weather service, else the arrival airport's, against the Home Airport), `☁ 18°C, rain likely 1–4 PM` (hotel's forecast, Setup's temperature unit, left out with no forecast). Lines with nothing to show are left out; confirmation numbers and seats are never included. Several stops are listed in trip order, return flights last. `nwsFetch()` now also keeps the time zone with the forecast address. `index.html` (panel; the disabled button and its "coming soon" note replaced), `styles.css`. `APP_VERSION` 1.80→1.81, `script.js?v=86`→`87`, `styles.css?v=55`→`56`.
 - Worked? Yes. Tests: 20 (button enabled; the exact lines; each tick removes only its line; icon change and blank icon; empty state and Copy with nothing; ticks and icon remembered after a reload; Copy puts exactly the preview on the clipboard; Setup temperature unit; hotel not validated: zone from the airport, no weather) plus re-runs of the Build 135 (25), 136 (20 of 22; its 2 old "hidden on Home" checks are out of date since Build 137) and Build 137 (16) suites and the 16 parser tests. JS errors: 0. Screenshot looked at.
@@ -34,12 +29,15 @@ Worked? Yes. Tests: 41 (t39 8, t39b 5, t38 28). JS errors: 0. Not checked: Objec
 `script.js`: `waWrap/waB/waI`, `waBuild()` flight line, `waStopLines()` (hotel and Objective name), `waZoneLine()`, `waPreview()` (renders bold and italic), copy uses the raw text, `waDraw()` + `waSave()` (new "WhatsApp formatting" tick, default on, remembered). Version 1.83 → 1.84, `script.js?v=90`. No CSS change.
 Worked? Yes. Tests: 14 new (t40) + 28 old (t38). JS errors: 0. The two old t38 checks that failed expected the old flight line and plain copy; the new behavior is correct. Names have `*`, `_`, `~` and backtick removed, formatting on or off. Not checked: pasting into WhatsApp itself.
 
+### Build 145 — v1.85 — Drive Weather starts now (#42)
+`script.js`: `dwRun()` (the drive start is now; each point keeps now + drive time to it; the "No time saved" note is gone; the phone position is used whenever it is on the route). Version 1.84 → 1.85, `script.js?v=91`.
+Worked? Yes. Tests: 22 (t32) + 16 (t33): the drive rows start at the current time and run +1 h, +2 h, end. JS errors: 0. Known old-test misses: t32 expected the scheduled landing time as start (now by design), and its home-hidden and version checks were already out of date. The night-time clock fails the same 4 Local Weather checks before and after.
+
 ## Build Queue
 
 | # | Item | Target version |
 |---|---|---|
 | #41 | Weather icon matches the current condition, with the moon phase on clear nights (WhatsApp Report and the weather cards) | v1.85 |
-| #42 | Drive Weather starts now, not at a scheduled day and time | v1.86 |
 
 ### #41 Weather icon matches the current condition, with the moon phase on clear nights (WhatsApp Report and the weather cards)
 Not yet authorized to build. Jon (2026-12-10): the report's weather icon should match the current condition, and a clear night should show the moon phase.
@@ -47,11 +45,6 @@ Not yet authorized to build. Jon (2026-12-10): the report's weather icon should 
 - [ ] **Clear night = moon phase:** 🌑🌒🌓🌔🌕🌖🌗🌘, worked out on the phone from the date (no service needed). Day or night comes from the forecast's own day/night flag for that hour. *(Added by Claude. Change before authorizing if wanted.)*
 - [ ] Cloudy nights keep the cloud icons (Jon chose this, 2026-12-10). Copied text only changes the one icon; the temperature and words stay as now.
 - [ ] **Same icons on the weather cards:** Jon wants the forecast on the weather cards to use the same icon rules. Jon chose (2026-12-10): **all three cards**, Local Weather, Drive Weather and Airport Weather. For the Airport Weather card the icon goes with each hour's forecast text and the existing rating stays.
-
-### #42 Drive Weather starts now, not at a scheduled day and time
-Not yet authorized to build. Jon (2026-12-10): on the Drive Weather card he always wants to know the weather for driving starting now. Today the card plans from a scheduled start time (the plan's `start`) when there is one.
-- [ ] **Only the start is now.** The drive starts at the current time, on Rental, Rental Return, Uber Home and Home. Every point after that keeps its own time: the weather at each stop on the way and at the end is the forecast for when you would get there (now + drive time to that point, drive time × 1.1). Jon (2026-12-10): "now" is the basis, not the time for every step; he still needs the forecast where he will end up. The scheduled day and time no longer set the start.
-- [ ] The estimate label and the 30-minute refresh stay as they are.
 
 ## Build Planner
 

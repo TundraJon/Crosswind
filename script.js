@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.84';
+  const APP_VERSION = '1.85';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2548,15 +2548,15 @@
       }
       if (lwNode === node) lwNode = null; cl.style.display = 'none'; cd.style.display = 'block';
       a = { lat: pos.lat, lon: pos.lon, label: 'You are here' }; usedGps = true;
-    } else if (fix && (plan.start == null || plan.start - Date.now() < 12 * 3600000 || plan.by != null)) {
+    } else if (fix) {
       const line = distanceM(a.lat, a.lon, b.lat, b.lon);
       if (distanceM(fix.lat, fix.lon, b.lat, b.lon) <= line * 1.3 + 8000) { a = { lat: fix.lat, lon: fix.lon, label: 'You are here' }; usedGps = true; }
     }
     let route; try { route = await dwRoute(a, b, force); } catch (e) { route = null; }
     if (!route || seq !== dwSeq) return;
     const D = (route.est ? route.s : route.s * DW_SLOW) / 60, now = Date.now();
-    let t0 = usedGps ? now : (plan.by != null ? plan.by - D * 60000 : (plan.start != null ? plan.start : now));
-    const noTime = !usedGps && plan.by == null && plan.start == null, t1 = t0 + D * 60000;
+    const t0 = now; /* the drive always starts now; each point after it keeps its own arrival time (now + drive time to it) */
+    const t1 = t0 + D * 60000;
     if (t1 < now - 3600000) { show('<div class="wx-none">This drive time has passed.</div>'); return; }
     dwAuto = t0 <= now + 12 * 3600000;
     const offs = dwOffsets(D), pts = offs.map(m => Object.assign(dwAt(route.pts, m / D), { m, ms: t0 + m * 60000 }));
@@ -2568,7 +2568,6 @@
     let h = '<div class="lw-line"><b>' + esc(a.label + ' to ' + b.label) + '</b>' + (homeDist != null ? ' <span class="wx-age" id="dwAway">· ' + dwFine(homeDist) + ' from home</span>' : '') + '</div>' +
       '<div class="lw-line">Drive about <b>' + dwDur(D) + '</b> (' + dwDist(route.m) + ') <span class="wx-risk risk-mod">ESTIMATE ONLY</span></div>';
     if (route.est) h += '<div class="fld-note">The route service did not answer: this uses the straight line.</div>';
-    if (noTime) h += '<div class="fld-note">No time saved for this drive: counted from now.</div>';
     if (!slots.length) h += '<div class="wx-none">' + (res.every(r => !r.data) ? (navigator.onLine ? 'Could not load the forecast. Try Refresh.' : 'Offline. No saved forecast yet.') : 'Forecast is not available that far ahead yet.') + '</div>';
     else {
       const dr = nwsDriving(slots);
