@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 145 — v1.85 — Drive Weather starts now (#42)
-`script.js`: `dwRun()` (the drive start is now; each point keeps now + drive time to it; the "No time saved" note is gone; the phone position is used whenever it is on the route). Version 1.84 → 1.85, `script.js?v=91`.
-Worked? Yes. Tests: 22 (t32) + 16 (t33): the drive rows start at the current time and run +1 h, +2 h, end. JS errors: 0. Known old-test misses: t32 expected the scheduled landing time as start (now by design), and its home-hidden and version checks were already out of date. The night-time clock fails the same 4 Local Weather checks before and after.
-
 ### Build 146 — v1.86 — Weather icons that match the condition, moon phase on clear nights (#41)
 `script.js`: `moonIcon()`, `wxIconFor()`, `nwsKind()`, `nwsIcon()`, `nwsIconFor()`, `wxMetarIcon()`; used in `nwsSlotTxt()` (Local Weather and Drive Weather), `waWeatherLine()` (report: storms, snow, then rain in the next 6 hours win over the first hour) and the Airport Weather row head (from the METAR). Version 1.85 → 1.86, `script.js?v=92`. Icons: ☀️ clear, 🌤️ mostly clear or sunny, ⛅ partly, ☁️ cloudy, 🌧️ rain, ⛈️ storms, 🌨️ snow, 🌫️ fog, 💨 windy; clear night 🌑–🌘; a partly cloudy night shows ☁️ (Claude's choice).
 Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather, copy) + clear-night run (🌑 on Dec 10) + 20 (t30) + 8 (t41 extra). JS errors: 0. Not checked: a daytime sun icon in a live run (the test clock was at night); the "windy" and fog icons; the moon phase against a real calendar.
@@ -32,18 +28,14 @@ Worked? Yes. Tests: 11 (t46: six buttons, old slots 1 and 3 kept, two rows, no s
 The replace question reuses the phone's own `confirm()` pop-up (the same pattern as the offline refresh), so it can not hide behind the panel.
 Worked? Yes. Tests: 16 (t47: button and arrow, save to empty without a question, load when off, Replace, Cancel keeps the name and highlight, no name = "Layout N", tap on/off, reload). JS errors: 0. Screenshot checked at 390 px. Not run again: the older t38 checks that assume numbered save buttons.
 
+### Build 150 — v1.90 — Clear cache: a smooth loading bar (#48)
+`sw.js`: `populate(onStep)` counts files as each is saved and the `refill` message sends `{ progress, total }`. `script.js`: `dl` state, `dlFrame()`, `dlStart()`, `dlEnd()`, the Clear cache handler, a `message` listener. `index.html`: `#dlBar`. `styles.css`: `.dl-bar`, `.dl-fill`, `.dl-pct`. Version 1.89 → 1.90, `script.js?v=96`, `styles.css?v=62`.
+The bar eases to each real mark (files saved / 22), at most 80% of the bar per second, and creeps on between marks. It reaches 100% when the download ends, then hides. Without counts from an old `sw.js` it creeps to about 80% and finishes when the download ends.
+Worked? Yes. Tests: 10 (t48: bar hidden, shown, 153 frames, biggest jump 1.4% (first run 6.6%, fixed with the speed cap), never backwards, 100% then hidden, note) + 3 (failure: error line, bar gone). JS errors: 0. Screenshot of the Offline card at 50% checked. Not checked: an old `sw.js` running (no counts), a real slow phone network.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #48 | Clear cache: a smooth loading bar while the offline copy downloads again | v1.90 |
-
-### #48 Clear cache: a smooth loading bar while the offline copy downloads again
-Not yet authorized to build. Jon (2026-12-10; "cash" taken to mean the offline cache behind the Clear cache button in Setup): show a loading bar while the files download again. The number of files is known, so the bar can follow it. It should move across smoothly, not jump one step at a time.
-- [ ] **A loading bar under the "Downloading the offline copy again…" line** on the Setup Offline card, with a percent. It fills as files finish: `sw.js` tells the page after each file is saved ("3 of 9"), and the page fills the bar from that count. The file count comes from the same list the download already builds (the page, scripts, styles, fonts and PDF libraries).
-- [ ] **Smooth movement:** the bar slides to each new mark over about a third of a second (no jumps), and between marks it keeps creeping slowly toward the next mark, so it never sits still while a file downloads. It never runs past the real count and reaches 100% only when the download is done. Then the existing "✓ Offline copy downloaded again" line shows and the bar disappears. On failure the bar disappears and the existing error line shows.
-- [ ] **`sw.js` changes**. The phone fetches the new `sw.js` on its own and the new one starts on its own, but on the first Clear cache after this update the old `sw.js` may still run. It sends no counts, so the bar then creeps on its own and finishes when the download ends. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] The bar uses the app's own cyan look and fits a 390 px phone. *(Added by Claude. Change before authorizing if wanted.)*
+_Empty — nothing queued right now._
 
 ## Build Planner
 

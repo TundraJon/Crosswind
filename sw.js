@@ -21,17 +21,20 @@ async function neededFiles(html) {
 }
 
 /* download the page and everything it needs into the cache (install, and again when the page asks for a fresh copy) */
-async function populate() {
+/* onStep(done, total) is called after each file is saved, so the page can show a loading bar */
+async function populate(onStep) {
   const res = await fetch(abs(PAGE), { cache: 'reload' }); if (!res.ok) throw new Error('page not available');
   const html = await res.clone().text(), cache = await caches.open(CACHE);
   await cache.put(abs(PAGE), res);
-  await Promise.all([...await neededFiles(html)].map(u => cache.add(new Request(u, { cache: 'reload' }))));
+  const list = [...await neededFiles(html)]; let done = 1; const total = list.length + 1; /* the page itself is already saved */
+  if (onStep) onStep(done, total);
+  await Promise.all(list.map(u => cache.add(new Request(u, { cache: 'reload' })).then(() => { done++; if (onStep) onStep(done, total); })));
 }
 
 self.addEventListener('install', e => { e.waitUntil(populate().then(() => self.skipWaiting())); });
 
 /* the page's "Clear cache" button deletes the cache and sends 'refill' */
-self.addEventListener('message', e => { if (e.data === 'refill') e.waitUntil(populate().then(() => e.source && e.source.postMessage('refilled'), () => e.source && e.source.postMessage('refill-failed'))); });
+self.addEventListener('message', e => { if (e.data === 'refill') e.waitUntil(populate((d, t) => e.source && e.source.postMessage({ progress: d, total: t })).then(() => e.source && e.source.postMessage('refilled'), () => e.source && e.source.postMessage('refill-failed'))); });
 
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 

@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.89';
+  const APP_VERSION = '1.90';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -3922,17 +3922,32 @@
       offlineNote.style.display = navigator.onLine ? 'none' : 'block'; if (!navigator.onLine) offlineNote.textContent = 'Clear cache needs an internet connection.';
     } catch (e) { offlineStatus.textContent = 'Could not read the offline copy.'; }
   }
+  /* the loading bar: slides smoothly to each real mark (files saved / files total) and creeps on between marks, so it never jumps or sits still. Without counts from sw.js it just creeps (to about 80%) and finishes when the download ends. */
+  const dl = { shown: 0, mark: 0, total: 0, running: false, finish: false, last: 0 };
+  function dlFrame(now) {
+    const dt = Math.min(0.1, (now - dl.last) / 1000 || 0.016); dl.last = now;
+    const step = dl.total ? 0.75 / dl.total : 0.9, ceil = dl.finish ? 1 : Math.min(0.97, dl.mark + step * 0.9);
+    if (dl.shown < dl.mark || dl.finish) dl.shown += Math.min(0.8 * dt, ((dl.finish ? 1 : dl.mark) - dl.shown) * (1 - Math.exp(-dt * 8))); /* ease to the real mark, at most 80% of the bar per second so a big step still slides */
+    else if (dl.shown < ceil) dl.shown += Math.max(0, ceil - dl.shown) * 0.25 * dt + 0.004 * dt; /* creep on, slower near the next mark */
+    dl.shown = Math.min(1, dl.shown); if (dl.finish && dl.shown > 0.995) dl.shown = 1;
+    document.getElementById('dlFill').style.width = (dl.shown * 100).toFixed(1) + '%'; document.getElementById('dlPct').textContent = Math.floor(dl.shown * 100) + '%';
+    if (dl.running && !(dl.finish && dl.shown >= 1)) requestAnimationFrame(dlFrame);
+    else if (dl.finish) { dl.running = false; setTimeout(() => { document.getElementById('dlBar').style.display = 'none'; }, 400); }
+  }
+  function dlStart() { Object.assign(dl, { shown: 0, mark: 0, total: 0, running: true, finish: false, last: performance.now() }); document.getElementById('dlBar').style.display = ''; requestAnimationFrame(dlFrame); }
+  const dlEnd = ok => { dl.finish = !!ok; if (!ok) { dl.running = false; document.getElementById('dlBar').style.display = 'none'; } };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { const d = ev.data; if (d && typeof d === 'object' && d.total && dl.running) { dl.total = d.total; dl.mark = Math.max(dl.mark, d.progress / d.total); } });
   clearCacheBtn.addEventListener('click', async () => {
     if (!confirm('This removes the offline copy and downloads it again. Your trips and settings are not touched.')) return;
-    clearCacheBtn.disabled = true; offlineNote.style.display = 'block'; offlineNote.textContent = 'Downloading the offline copy again…';
+    clearCacheBtn.disabled = true; offlineNote.style.display = 'block'; offlineNote.textContent = 'Downloading the offline copy again…'; dlStart();
     try {
       await caches.delete(OFFLINE_CACHE);
       const reg = await navigator.serviceWorker.getRegistration();
       if (!reg || !reg.active) throw new Error('no worker');
       const done = new Promise((res, rej) => { const on = ev => { if (ev.data === 'refilled') { navigator.serviceWorker.removeEventListener('message', on); res(); } else if (ev.data === 'refill-failed') { navigator.serviceWorker.removeEventListener('message', on); rej(new Error('failed')); } }; navigator.serviceWorker.addEventListener('message', on); setTimeout(() => rej(new Error('timeout')), 30000); });
       reg.active.postMessage('refill'); await done;
-      offlineNote.textContent = '✓ Offline copy downloaded again';
-    } catch (e) { offlineNote.textContent = 'Could not download the offline copy. Try again while online.'; }
+      offlineNote.textContent = '✓ Offline copy downloaded again'; dlEnd(true);
+    } catch (e) { offlineNote.textContent = 'Could not download the offline copy. Try again while online.'; dlEnd(false); }
     updateOfflineStatus();
   });
   window.addEventListener('online', updateOfflineStatus); window.addEventListener('offline', updateOfflineStatus);

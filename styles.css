@@ -21,6 +21,9 @@
   html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg-page); color: var(--text); font-family: var(--font-body); }
   .panel { background: linear-gradient(rgba(30, 51, 69, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(30, 51, 69, 0.12) 1px, transparent 1px), var(--bg-panel); background-size: 28px 28px, 28px 28px, auto; border: 1px solid var(--line); border-radius: 14px; padding: 14px; max-width: 760px; margin: 0 auto; }
   header { position: relative; text-align: center; padding: 14px 0 10px; }
+  .dl-bar { position: relative; height: 16px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-input); overflow: hidden; }
+  .dl-fill { height: 100%; width: 0; background: var(--cyan-dim); box-shadow: var(--glow-cyan); }
+  .dl-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.62rem; color: var(--text); }
   .offline-badge { position: absolute; top: 12px; right: 12px; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); border: 1px solid var(--amber); border-radius: 10px; padding: 3px 8px; }
   #appVer { position: absolute; top: 14px; right: 12px; font-size: 0.7rem; color: var(--text-faint); white-space: nowrap; }
   .logo-mark { line-height: 0; }
