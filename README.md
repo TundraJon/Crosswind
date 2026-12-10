@@ -37,6 +37,7 @@ Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather
 | # | Item | Target version |
 |---|---|---|
 | #43 | WhatsApp Report: Objective icon box on its row, connecting flights with layovers, time zone wording | v1.87 |
+| #44 | WhatsApp Report: Flight Home only shows when the last stop is ticked | v1.88 |
 
 ### #43 WhatsApp Report: Objective icon box on its row, connecting flights with layovers, time zone wording
 Not yet authorized to build. Jon (2026-12-10): put the objective icon on the same row as the Objective tick, and drop only the note "paste any emoji, or clear it for none" (the "Icon" label stays).
@@ -55,6 +56,12 @@ Jon (2026-12-10): #43 and #44 are one update, both for the WhatsApp Report; buil
 - [ ] Behind home: `🕐 Central Time, - 1 hr`. Ahead of home: `🕑 Eastern Time, + 2 hr`. *(Plus sign for ahead is Added by Claude. Change before authorizing if wanted.)*
 - [ ] Same time as home: `🕛 Central Time, same time` (the \"as home\" dropped). *(Added by Claude. Change before authorizing if wanted.)*
 - [ ] The clock emoji, the bold zone name and the half-hour zones (e.g. `- 9.5 hr`) work as now.
+
+### #44 WhatsApp Report: Flight Home only shows when the last stop is ticked
+Not yet authorized to build. Jon (2026-12-10): with several stops, a report for one stop (for example California only) also ended with the flight home, which is wrong for that week. Queued by itself, no "Next:" line.
+- [ ] **Flight Home shows only when the last stop is ticked** in the stop picker (and the trip ends at home, as now). One-stop trips are unchanged, since the first stop is also the last.
+- [ ] A ticked Flight Home block that is hidden for this reason is listed in the grey note under the preview: "Flight Home (the last stop is not ticked)".
+- [ ] End Date is not changed. *(Left alone on purpose: Jon did not ask. It shows on every report today.)*
 
 ## Build Planner
 
