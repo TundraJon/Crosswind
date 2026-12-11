@@ -60,8 +60,9 @@ Audit only; nothing here is decided. Checked against the code and the Build Log,
 ### #4 Step 4: the other real-logic items
 Jon (2026-12-11): the gate lookup is dropped for good, and the gate was removed from the app (Build 151). Reason: a wrong gate could send him the wrong way through an airport, cause a missed flight, and lead to legal trouble. The airline's own app and the airport screens stay the source for gates. Relay, route map and FAA delays are dropped too. A confirmation number plus last name only works inside an airline's booking system, so there is no lookup from it; pasting an email into Import Itinerary is built (Build 58).
 
+USPS address validation is dropped too (Jon, 2026-12-11): it needs a key, allows about 60 lookups an hour, gives no position, and live tests showed the hotel-name fallback (Build 132) already finds hotels whose street the map spells differently.
+
 **Still open**
-- USPS/CASS address validation (Nominatim "Validated" only finds the position).
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
 - Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
 - State-aware dashboard engine.
