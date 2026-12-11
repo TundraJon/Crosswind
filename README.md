@@ -41,7 +41,7 @@ _Empty — nothing queued right now._
 
 Resolved, built, dropped, or superseded items are not kept here. Their history lives in the Build Log (and `BUILD_LOG_ARCHIVE.md`). Items are numbered (#1, #2, ...); the Queue uses the same numbers.
 
-### #2 Inventory: what Setup and the Trip Wizard really do today (rewritten after Build 150)
+### #2 Inventory: what Setup and the Trip Wizard really do today (re-checked 2026-12-11, after Build 150)
 Audit only; nothing here is decided. Checked against the code and the Build Log, not re-tested on a phone.
 
 **Real (works)**
@@ -51,11 +51,17 @@ Audit only; nothing here is decided. Checked against the code and the Build Log,
 - **WhatsApp Report:** tick blocks you can move, stop picker, six speed buttons, bold and italic, connecting flights, Next stop, time zone line, weather with a °C or °F tick.
 - **Offline mode:** the app works without a connection once saved.
 
-**Still missing or switched off**
-- Real address verification (USPS / CASS). Profile details (name, demographics) are skipped on purpose; Saved Addresses is dropped (only home and the home airport are saved).
-- The flight "Auto-Filled via Flight Tracker API" box (Gate only): waiting on Planner #4.
-- Reordering stops (flights can be moved).
-- Layover speed: dropped. The Layover step shows "Coming soon" and the code stays behind the off switch `LAYOVER_SPEED_ON`.
+**Not real yet: the full list** (checked 2026-12-11: a code search for "coming soon", "disabled", "not available", placeholder and demo text, then a scan of every Wizard and Dashboard step in the running app, including a trip with a layover)
+1. **Flight Tracker box:** every flight step in the Wizard shows "Auto-Filled via Flight Tracker API" with a greyed-out Gate box that holds "—". It does nothing. Waiting on Planner #4 (and #5).
+2. **Layover step, Ground RTT:** the Dashboard Layover step shows the Ground RTT button greyed out with "Coming soon". The code is kept behind the off switch `LAYOVER_SPEED_ON`. Dropped (Planner #1, removed).
+3. **Real address verification (USPS / CASS):** not built. Address lookup (Nominatim, "Validated") is real; it only finds the position.
+4. **Profile details (name, demographics):** skipped on purpose; nothing uses them. Saved Addresses: dropped.
+5. **Reordering stops:** not built (flights can be moved).
+6. **Text Clipboard Parser "Coming soon" button:** the code has this fallback, but no step reaches it (every step type has a working parser), so it never shows.
+
+**Greyed out only until it has what it needs (real, not placeholders):** Lookup Address and Suggest Nearest Airport (need a home address), Validated (already done), Copy Address and Ground RTT on Home, Uber Home, Hotel and Objective (need an address), Clear cache (needs the offline copy and a connection), Import buttons (need something to import).
+**"Not available yet" messages (real states, not placeholders):** the airport weather line, the forecast beyond about 6 days, offline without a saved forecast, no location permission.
+**What I could not check from here:** anything that needs a phone: GPS, compass, the torch, installing the app, and how it looks on your phone's real screen.
 
 ### #6 Route map on the Drive Weather card (Leaflet)
 Idea from Jon (2026-12-09, a suggestion he found: Leaflet + Nominatim + OpenRouteService). Nominatim is already used (address lookup) and OSRM already gives the route (the key-based OpenRouteService stays in #5). The new piece would be a small map of the drive with the weather stops pinned on it. Not designed; nothing is queued.
