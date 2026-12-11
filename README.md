@@ -37,12 +37,13 @@ Worked? Yes. Tests: 10 (t48: bar hidden, shown, 153 frames, biggest jump 1.4% (f
 
 | # | Item | Target version |
 |---|---|---|
-| #49 | Remove the gate from the app (Wizard box and Dashboard line) | v1.91 |
+| #49 | Remove the gate and the Layover Ground RTT button from the app | v1.91 |
 
-### #49 Remove the gate from the app (Wizard box and Dashboard line)
+### #49 Remove the gate and the Layover Ground RTT button from the app
 Not yet authorized to build. Jon (2026-12-11): delete the gate number from the app entirely. A wrong or late gate could cause a missed flight and legal trouble, and he does not want the app showing it at all.
 - [ ] **Wizard flight steps:** remove the whole "Auto-Filled via Flight Tracker API" box (its only content is the greyed-out Gate box). Same on Outbound, Return and every flight.
 - [ ] **Dashboard flight card:** remove the "GATE: —" part of the line, so it reads `CONFIRMATION: <number>` alone. *(How the line reads after is Claude's pick. Change before authorizing if wanted.)*
+- [ ] **Layover step, Ground RTT (Jon, 2026-12-11: never going to do it):** the greyed-out "Ground RTT / Coming soon" button is removed from the Dashboard Layover step. The Layover step itself stays (its flights, times and weather are real). The dead code behind it goes too: `LAYOVER_SPEED_ON`, the layover entries in the Ground RTT list, in `dashRttReason()` and in `dashCompassTarget()`, and the walking mode (`driveWalk()` and what only it uses) if the Layover step was its only user; I check that before removing, and anything shared stays. The compass and Ground RTT tests are run again, since that code is shared. *(Scope of the dead-code removal is Claude's reading of "never going to do it". Change before authorizing if wanted.)*
 - [ ] Nothing else changes. The code search found gate in only these two places (no parser, report or import field uses it). The unused `.autofill-box` style is removed too. *(Added by Claude. Change before authorizing if wanted.)*
 
 ## Build Planner
