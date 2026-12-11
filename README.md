@@ -51,14 +51,14 @@ Audit only; nothing here is decided. Checked against the code and the Build Log,
 - **WhatsApp Report:** tick blocks you can move, stop picker, six speed buttons, bold and italic, connecting flights, Next stop, time zone line, weather with a °C or °F tick.
 - **Offline mode:** the app works without a connection once saved.
 
-**Not real yet:** nothing is left in this list. The gate box and the Dashboard gate line are queued for removal (#49). The Layover Ground RTT is dropped for good (Jon, 2026-12-11: never going to do it). The rest moved to Planner #4. (Checked 2026-12-11: a code search for "coming soon", "disabled", "not available", placeholder and demo text, then a scan of every Wizard and Dashboard step in the running app, including a trip with a layover.)
+**Not real yet:** nothing is left in this list. The gate box, the Dashboard gate line and the Layover Ground RTT button were removed in Build 151 (Jon, 2026-12-11: no gate in the app, and never going to do Layover Ground RTT). The rest moved to Planner #4. (Checked 2026-12-11: a code search for "coming soon", "disabled", "not available", placeholder and demo text, then a scan of every Wizard and Dashboard step in the running app, including a trip with a layover.)
 
 **Greyed out only until it has what it needs (real, not placeholders):** Lookup Address and Suggest Nearest Airport (need a home address), Validated (already done), Copy Address and Ground RTT on Home, Uber Home, Hotel and Objective (need an address), Clear cache (needs the offline copy and a connection), Import buttons (need something to import).
 **"Not available yet" messages (real states, not placeholders):** the airport weather line, the forecast beyond about 6 days, offline without a saved forecast, no location permission.
 **What I could not check from here:** anything that needs a phone: GPS, compass, the torch, installing the app, and how it looks on your phone's real screen.
 
 ### #4 Step 4: the other real-logic items
-Jon (2026-12-11): the gate lookup is dropped for good, and the gate is to be removed from the app (queued as #49). Reason: a wrong gate could send him the wrong way through an airport, cause a missed flight, and lead to legal trouble. The airline's own app and the airport screens stay the source for gates. Relay, route map and FAA delays are dropped too. A confirmation number plus last name only works inside an airline's booking system, so there is no lookup from it; pasting an email into Import Itinerary is built (Build 58).
+Jon (2026-12-11): the gate lookup is dropped for good, and the gate was removed from the app (Build 151). Reason: a wrong gate could send him the wrong way through an airport, cause a missed flight, and lead to legal trouble. The airline's own app and the airport screens stay the source for gates. Relay, route map and FAA delays are dropped too. A confirmation number plus last name only works inside an airline's booking system, so there is no lookup from it; pasting an email into Import Itinerary is built (Build 58).
 
 **Still open**
 - USPS/CASS address validation (Nominatim "Validated" only finds the position).
