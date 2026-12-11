@@ -35,7 +35,15 @@ Worked? Yes. Tests: 10 (t48: bar hidden, shown, 153 frames, biggest jump 1.4% (f
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #49 | Remove the gate from the app (Wizard box and Dashboard line) | v1.91 |
+
+### #49 Remove the gate from the app (Wizard box and Dashboard line)
+Not yet authorized to build. Jon (2026-12-11): delete the gate number from the app entirely. A wrong or late gate could cause a missed flight and legal trouble, and he does not want the app showing it at all.
+- [ ] **Wizard flight steps:** remove the whole "Auto-Filled via Flight Tracker API" box (its only content is the greyed-out Gate box). Same on Outbound, Return and every flight.
+- [ ] **Dashboard flight card:** remove the "GATE: —" part of the line, so it reads `CONFIRMATION: <number>` alone. *(How the line reads after is Claude's pick. Change before authorizing if wanted.)*
+- [ ] Nothing else changes. The code search found gate in only these two places (no parser, report or import field uses it). The unused `.autofill-box` style is removed too. *(Added by Claude. Change before authorizing if wanted.)*
 
 ## Build Planner
 
@@ -52,7 +60,7 @@ Audit only; nothing here is decided. Checked against the code and the Build Log,
 - **Offline mode:** the app works without a connection once saved.
 
 **Not real yet: the full list** (checked 2026-12-11: a code search for "coming soon", "disabled", "not available", placeholder and demo text, then a scan of every Wizard and Dashboard step in the running app, including a trip with a layover)
-1. **Flight Tracker box:** every flight step in the Wizard shows "Auto-Filled via Flight Tracker API" with a greyed-out Gate box that holds "—". It does nothing. Waiting on Planner #4 (and #5).
+1. **Flight Tracker box and Gate:** every flight step in the Wizard shows "Auto-Filled via Flight Tracker API" with a greyed-out Gate box that holds "—", and the Dashboard flight card has a "GATE: —" line. They do nothing. Jon decided to remove the gate from the app (queued as #49).
 2. **Layover step, Ground RTT:** the Dashboard Layover step shows the Ground RTT button greyed out with "Coming soon". The code is kept behind the off switch `LAYOVER_SPEED_ON`. Dropped (Planner #1, removed).
 3. **Real address verification (USPS / CASS):** not built. Address lookup (Nominatim, "Validated") is real; it only finds the position.
 4. **Profile details (name, demographics):** skipped on purpose; nothing uses them. Saved Addresses: dropped.
@@ -63,22 +71,10 @@ Audit only; nothing here is decided. Checked against the code and the Build Log,
 **"Not available yet" messages (real states, not placeholders):** the airport weather line, the forecast beyond about 6 days, offline without a saved forecast, no location permission.
 **What I could not check from here:** anything that needs a phone: GPS, compass, the torch, installing the app, and how it looks on your phone's real screen.
 
-### #4 Flight gate numbers (and the other Step 4 items): parked
-Jon (2026-12-11): leave the gate lookup parked. Nothing to do unless he picks it up again.
-Why (Jon, 2026-12-11): he does not want a gate in the app he cannot rely on. A wrong gate sends him the wrong way through an airport (gate 47 shown, real gate 1, a 15-minute walk the other way). Gates change often, and free services show them late or only as estimates. Leaning toward dropping the gate lookup for good; the airline's own app and the airport screens stay the source for gates.
-Jon (2026-12-11): wants to see the gate a flight leaves from, but it is not 100% required. No relay and no route map (both dropped, together with FAA delays, which needed the relay). If a free lookup from the page itself does not work, it is not worth having.
+### #4 Step 4: the other real-logic items
+Jon (2026-12-11): the gate lookup is dropped for good, and the gate is to be removed from the app (queued as #49). Reason: a wrong gate could send him the wrong way through an airport, cause a missed flight, and lead to legal trouble. The airline's own app and the airport screens stay the source for gates. Relay, route map and FAA delays are dropped too. A confirmation number plus last name only works inside an airline's booking system, so there is no lookup from it; pasting an email into Import Itinerary is built (Build 58).
 
-**Gate lookup: what the research found (2026-12-11, from search results and the providers' own pages; not tested live, this session's network blocks those hosts)**
-- Every service below needs an API key. A static page cannot hide one, so the key would be one the user enters in Setup and keeps on the phone (Jon proposed this earlier; no server needed).
-- **Aviationstack:** free plan 100 requests a month (older pages say 500, so the official page is the one to trust); free plan is for non-commercial use. HTTPS on the free plan is unclear: its official docs say HTTPS needs the Basic plan, its newer getting-started page says it does not. Without HTTPS, a page served over https cannot call it (the browser blocks it). Gate and terminal fields were not confirmed.
-- **AirLabs:** its schedules call lists departure terminal and gate, described as estimated values. The free plan's request limit was not confirmed, and the gate fields may not be free-plan fields. Free keys may be capped at 50 rows per airport query. One report says new sign-ups were on a waiting list.
-- **AeroDataBox (RapidAPI):** one source says a free basic tier with a hard limit of about 700 requests a month, not confirmed. Gate and free-plan terms not confirmed.
-- **FlightAware AeroAPI:** lists actual gate and terminal as a data type. The Personal tier gives up to $5 of free usage a month and is for personal or academic use only, with a rate limit of about 10 result sets a minute. Whether the Personal tier includes the gate was not confirmed. It would likely be the closest fit for one user's few lookups.
-- **Not verified for any of them:** whether a web page may call the service directly (CORS). That decides everything, and it can only be tested with a real key from a real browser. Gates usually appear only a few hours before departure and change often, so even a working lookup often shows nothing until the day.
-- **Next step if Jon wants to go on:** sign up for one free key (AeroAPI Personal or Aviationstack), test one call from a page, and see whether it answers, includes the gate, and allows web pages. Nothing is built.
-- A confirmation number plus last name only works inside an airline's own booking system; flight-data services take a flight number plus date, or a route plus date. Scraping an airline's site is brittle, breaks their rules, and sends the confirmation number to a third party. Pasting an email into Import Itinerary is already built (Build 58); a route lookup (airline, date, from and to airports) listing candidate flights is the open idea.
-
-**Other Step 4 items still open**
+**Still open**
 - USPS/CASS address validation (Nominatim "Validated" only finds the position).
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
 - Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
