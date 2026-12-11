@@ -59,13 +59,7 @@ Audit only; nothing here is decided. Checked against the code and the Build Log,
 - **WhatsApp Report:** tick blocks you can move, stop picker, six speed buttons, bold and italic, connecting flights, Next stop, time zone line, weather with a °C or °F tick.
 - **Offline mode:** the app works without a connection once saved.
 
-**Not real yet: the full list** (checked 2026-12-11: a code search for "coming soon", "disabled", "not available", placeholder and demo text, then a scan of every Wizard and Dashboard step in the running app, including a trip with a layover)
-1. **Flight Tracker box and Gate:** every flight step in the Wizard shows "Auto-Filled via Flight Tracker API" with a greyed-out Gate box that holds "—", and the Dashboard flight card has a "GATE: —" line. They do nothing. Jon decided to remove the gate from the app (queued as #49).
-2. **Layover step, Ground RTT:** the Dashboard Layover step shows the Ground RTT button greyed out with "Coming soon". The code is kept behind the off switch `LAYOVER_SPEED_ON`. Dropped (Planner #1, removed).
-3. **Real address verification (USPS / CASS):** not built. Address lookup (Nominatim, "Validated") is real; it only finds the position.
-4. **Profile details (name, demographics):** skipped on purpose; nothing uses them. Saved Addresses: dropped.
-5. **Reordering stops:** not built (flights can be moved).
-6. **Text Clipboard Parser "Coming soon" button:** the code has this fallback, but no step reaches it (every step type has a working parser), so it never shows.
+**Not real yet:** nothing is left in this list. The gate box and the Dashboard gate line are queued for removal (#49). The Layover Ground RTT is dropped for good (Jon, 2026-12-11: never going to do it). The rest moved to Planner #4. (Checked 2026-12-11: a code search for "coming soon", "disabled", "not available", placeholder and demo text, then a scan of every Wizard and Dashboard step in the running app, including a trip with a layover.)
 
 **Greyed out only until it has what it needs (real, not placeholders):** Lookup Address and Suggest Nearest Airport (need a home address), Validated (already done), Copy Address and Ground RTT on Home, Uber Home, Hotel and Objective (need an address), Clear cache (needs the offline copy and a connection), Import buttons (need something to import).
 **"Not available yet" messages (real states, not placeholders):** the airport weather line, the forecast beyond about 6 days, offline without a saved forecast, no location permission.
@@ -79,3 +73,6 @@ Jon (2026-12-11): the gate lookup is dropped for good, and the gate is to be rem
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
 - Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
 - State-aware dashboard engine.
+- Reordering stops (flights can be moved; stops cannot).
+- Profile details (name, demographics): skipped on purpose, nothing uses them. Saved Addresses: dropped (only home and the home airport are saved).
+- A "Coming soon" Text Clipboard Parser button exists in the code as a fallback, but no step reaches it (every step type has a working parser), so it never shows. It can be deleted when someone is in that code.
