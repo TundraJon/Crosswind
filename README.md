@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 146 — v1.86 — Weather icons that match the condition, moon phase on clear nights (#41)
-`script.js`: `moonIcon()`, `wxIconFor()`, `nwsKind()`, `nwsIcon()`, `nwsIconFor()`, `wxMetarIcon()`; used in `nwsSlotTxt()` (Local Weather and Drive Weather), `waWeatherLine()` (report: storms, snow, then rain in the next 6 hours win over the first hour) and the Airport Weather row head (from the METAR). Version 1.85 → 1.86, `script.js?v=92`. Icons: ☀️ clear, 🌤️ mostly clear or sunny, ⛅ partly, ☁️ cloudy, 🌧️ rain, ⛈️ storms, 🌨️ snow, 🌫️ fog, 💨 windy; clear night 🌑–🌘; a partly cloudy night shows ☁️ (Claude's choice).
-Worked? Yes. Tests: 7 (t41, rain and cloud icons on the report and Drive Weather, copy) + clear-night run (🌑 on Dec 10) + 20 (t30) + 8 (t41 extra). JS errors: 0. Not checked: a daytime sun icon in a live run (the test clock was at night); the "windy" and fog icons; the moon phase against a real calendar.
-
 ### Build 147 — v1.87 — WhatsApp Report: one update (#43)
 `script.js`: `WA_IDS`/`waFresh()`/`waClean()` (new "Next stop" block, unticked, just before End Date; old layouts get it there), `waBuild()` (`leg`, `one`, `flightLines` combine connecting flights; Flight Home only with the last stop ticked; Next line), `waZoneLine()` wording (`- 1 hr`, `+ 2 hr`, `same time`), `waTemp()`/`waCelsius()`, `waDraw()` (Objective Icon box on its row, no note; °C tick on the Weather row; "Combine connecting flights" tick), `waSave()` (`comb`, `c`). `styles.css`: `#waIcon` 2 em + padding, `.wa-x`. Version 1.86 → 1.87, `script.js?v=93`, `styles.css?v=59`.
 Worked? Yes. Tests: 18 (t43) + 7 (t43b) + 28 (t38, 7 expected misses: 12 blocks, new zone wording, old copy check) + 16 parser. JS errors: 0. Screenshot checked on a 390 px phone width. Not checked: Flight Home showing on a multi-stop trip when the last stop is ticked (the test trip had no return flight airports; the one-stop trip shows it); a 3-flight chain; a trip with no Setup unit change on a Celsius Setup.
@@ -33,18 +29,13 @@ Worked? Yes. Tests: 16 (t47: button and arrow, save to empty without a question,
 The bar eases to each real mark (files saved / 22), at most 80% of the bar per second, and creeps on between marks. It reaches 100% when the download ends, then hides. Without counts from an old `sw.js` it creeps to about 80% and finishes when the download ends.
 Worked? Yes. Tests: 10 (t48: bar hidden, shown, 153 frames, biggest jump 1.4% (first run 6.6%, fixed with the speed cap), never backwards, 100% then hidden, note) + 3 (failure: error line, bar gone). JS errors: 0. Screenshot of the Offline card at 50% checked. Not checked: an old `sw.js` running (no counts), a real slow phone network.
 
+### Build 151 — v1.91 — Remove the gate and the Layover Ground RTT (#49)
+`script.js`: the Wizard flight form's "Auto-Filled via Flight Tracker API / Gate" box is gone; the Dashboard flight line reads `CONFIRMATION: <number>`; `GROUND_RTT_TYPES`, `dashRttReason()`, `dashCompassTarget()` lose their layover entries; `LAYOVER_SPEED_ON` and the walking mode that only the Layover step used are deleted (`driveWalk()`, `newWalk()`, `walkEstimate()`, `driveWalkState`, and the walking branches in `driveScale()`, `buildDriveTape()`, `driveTick()`, the speed read, `renderDrive()`, the tick and `onDrivePos()`). `styles.css`: `.autofill-box` removed. Version 1.90 → 1.91, `script.js?v=97`, `styles.css?v=63`.
+Worked? Yes. Tests: 10 (t49: no Gate or Flight Tracker text on the 3 flight steps, confirmation field still there, Dashboard line, Layover step still shows its line with no Ground RTT and no "Coming soon", Ground RTT on the Hotel step still opens with a distance and a speed). JS errors: 0. Screenshot of the Ground RTT card checked. Not checked: Ground RTT moving on a real phone (the test used one fixed position).
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #49 | Remove the gate and the Layover Ground RTT button from the app | v1.91 |
-
-### #49 Remove the gate and the Layover Ground RTT button from the app
-Not yet authorized to build. Jon (2026-12-11): delete the gate number from the app entirely. A wrong or late gate could cause a missed flight and legal trouble, and he does not want the app showing it at all.
-- [ ] **Wizard flight steps:** remove the whole "Auto-Filled via Flight Tracker API" box (its only content is the greyed-out Gate box). Same on Outbound, Return and every flight.
-- [ ] **Dashboard flight card:** remove the "GATE: —" part of the line, so it reads `CONFIRMATION: <number>` alone. *(How the line reads after is Claude's pick. Change before authorizing if wanted.)*
-- [ ] **Layover step, Ground RTT (Jon, 2026-12-11: never going to do it):** the greyed-out "Ground RTT / Coming soon" button is removed from the Dashboard Layover step. The Layover step itself stays (its flights, times and weather are real). The dead code behind it goes too: `LAYOVER_SPEED_ON`, the layover entries in the Ground RTT list, in `dashRttReason()` and in `dashCompassTarget()`, and the walking mode (`driveWalk()` and what only it uses) if the Layover step was its only user; I check that before removing, and anything shared stays. The compass and Ground RTT tests are run again, since that code is shared. *(Scope of the dead-code removal is Claude's reading of "never going to do it". Change before authorizing if wanted.)*
-- [ ] Nothing else changes. The code search found gate in only these two places (no parser, report or import field uses it). The unused `.autofill-box` style is removed too. *(Added by Claude. Change before authorizing if wanted.)*
+_Empty — nothing queued right now._
 
 ## Build Planner
 

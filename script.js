@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.90';
+  const APP_VERSION = '1.91';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -1134,9 +1134,7 @@
       '<div class="fseat"><label class="fld">Seat #</label><input type="text" id="wf-flight-seat" placeholder="4C" maxlength="3" value="' + esc(f.seat) + '"></div>' +
       '</div>' +
       '<div class="fld-note val-note" id="wf-conf-note" style="display:none;">Confirmation is usually 6 letters/numbers</div>' +
-      '<div class="fld-note" id="wf-copy-note" style="display:none;"></div>' +
-      '<div class="autofill-box"><div class="af-label">Auto-Filled via Flight Tracker API</div><div class="fld-grid">' +
-      '<div><label class="fld">Gate</label><input type="text" value="—" disabled></div></div></div>';
+      '<div class="fld-note" id="wf-copy-note" style="display:none;"></div>';
   }
 
   function stepFormHTML(node) {
@@ -1474,7 +1472,7 @@
   const cardAir = document.getElementById('cardAir');
   const cardGround = document.getElementById('cardGround');
   let dashSelected = 'uber-out';
-  const GROUND_RTT_TYPES = ['uberOut', 'rental', 'hotel', 'destination', 'rentalReturn', 'uberHome', 'home', 'layover'];
+  const GROUND_RTT_TYPES = ['uberOut', 'rental', 'hotel', 'destination', 'rentalReturn', 'uberHome', 'home'];
   const COPY_ADDR_TYPES = ['hotel', 'destination', 'home', 'uberHome'];
   let dashAddr = '';
   /* ---- Distance to Home (Dashboard header): one GPS reading when the Dashboard opens, when the step viewed changes, and when the number is tapped.
@@ -1547,7 +1545,7 @@
       html += '<div class="qc-route"><span class="apt">' + esc(ap.from || '—') + '</span><span class="arr">⟶</span><span class="apt">' + esc(ap.to || '—') + '</span></div>' +
         line('DATE: <b>' + dv(effDateText(dateKey)) + '</b>') +
         line('FLIGHT: <b>' + dv(fl) + '</b> | SEAT: <b>' + dv(f.seat) + '</b>') +
-        line('CONFIRMATION: <b>' + dv(f.conf) + '</b> | GATE: <b>—</b>') +
+        line('CONFIRMATION: <b>' + dv(f.conf) + '</b>') +
         line('BOARDING: <b>' + dv(f.dep) + '</b> | LANDING: <b>' + dv(f.arr ? f.arr + (f.arrDay ? ' (+1)' : '') : '') + '</b>') +
         line('TSA PRECHECK: <span class="wt">' + dv(document.getElementById('ktnInput').value) + '</span>');
     }
@@ -3013,13 +3011,11 @@
   const rttBtn = document.getElementById('rttBtn');
   let dashCompass = null, rttMode = '';
   /* Why the Ground RTT button is greyed out on this step */
-  const LAYOVER_SPEED_ON = false;
   function dashRttReason(node) {
     if (node.type === 'hotel' || node.type === 'destination') { const o = node.type === 'hotel' ? wizardState.stops[node.stopIndex].hotel : wizardState.stops[node.stopIndex].destination; return o.address.trim() ? 'Address not located yet' : 'Add an address'; }
     if (node.type === 'home' || node.type === 'uberHome') return addrInput.value.trim() ? 'Address not located yet' : 'Add home address in Setup';
     if (node.type === 'uberOut') { const e = effAirports()['f:0:0']; return e && e.from ? 'Airport not found' : 'Add the first flight\'s From airport'; }
     if (node.type === 'rental' || node.type === 'rentalReturn') return rentalAirportCode(node.stopIndex) ? 'Airport not found' : 'Add the flight\'s To airport';
-    if (node.type === 'layover') return 'Coming soon';
     return 'Nothing to point at';
   }
   function dashCompassTarget(node) {
@@ -3027,7 +3023,6 @@
     if (node.type === 'hotel') { const h = wizardState.stops[node.stopIndex].hotel; name = h.name.trim() || 'Hotel'; lat = h.lat; lon = h.lon; addr = h.address.trim(); }
     else if (node.type === 'destination') { const d = wizardState.stops[node.stopIndex].destination; name = d.name.trim() || 'Objective'; lat = d.lat; lon = d.lon; }
     else if (node.type === 'home' || node.type === 'uberHome') { name = 'Home'; lat = homeLat; lon = homeLon; addr = document.getElementById('addrInput').value.trim(); }
-    else if (node.type === 'layover') return LAYOVER_SPEED_ON ? { name: 'Layover', walk: true } : null; /* parked: the Layover speed meter is switched off (see the Build Planner) */
     else if (node.type === 'uberOut') { const e = effAirports()['f:0:0'], ap = e && e.from ? airportByCode(e.from) : null; if (ap) { name = 'Airport — ' + e.from; lat = ap.lat; lon = ap.lon; } }
     else if (node.type === 'rental') { const code = rentalAirportCode(node.stopIndex), ap = airportByCode(code); if (ap) { name = 'Pick up rental — ' + code; lat = ap.lat; lon = ap.lon; } }
     else if (node.type === 'rentalReturn') { const code = rentalAirportCode(node.stopIndex), ap = airportByCode(code); if (ap) { name = 'Return rental — ' + code; lat = ap.lat; lon = ap.lon; addr = rentalReturnAddress(node.stopIndex); } }
@@ -3035,7 +3030,7 @@
   }
 
   /* ---- The driving screen: arrow to the destination, relative to the direction of travel (GPS course only), ground speed, distance ---- */
-  let driveDestFull = '', drivePing = null, driveStatusTimer = null, driveFixAt = null, driveDenied = false, driveBuiltUnit = '', driveDest = null, driveMotion = newMotion(), driveWalkState = newWalk(), driveHold = null, driveSpeed = null, driveCourse = null, driveMph = true;
+  let driveDestFull = '', drivePing = null, driveStatusTimer = null, driveFixAt = null, driveDenied = false, driveBuiltUnit = '', driveDest = null, driveMotion = newMotion(), driveHold = null, driveSpeed = null, driveCourse = null, driveMph = true;
   function fmtDriveDist(m) {
     const km = currentUnits().dist === 'km';
     if (km) return m < 100 ? Math.round(m) + ' <small>M</small>' : (m / 1000).toFixed(1) + ' <small>KM</small>';
@@ -3045,15 +3040,12 @@
   const DRIVE_H_FALLBACK = 150; /* the tape's real height is read from the page (taller in full screen) */
   function driveTapeH() { return document.getElementById('driveTape').clientHeight || DRIVE_H_FALLBACK; }
   document.getElementById('drivePill').addEventListener('click', () => { driveMph = !driveMph; renderDrive(driveLastFix); });
-  function driveWalk() { return !!(driveDest && driveDest.walk); }
-  /* Tape scale: window = units visible top to bottom, tick / lab = spacing, dec = decimals shown. Layover (walking) uses a fine scale. */
+  /* Tape scale: window = units visible top to bottom, tick / lab = spacing, dec = decimals shown. */
   function driveScale() {
-    const w = driveWalk();
-    return driveMph ? (w ? { max: 60, win: 5, tick: 1, lab: 5, dec: 1 } : { max: 120, win: 40, tick: 5, lab: 10, dec: 0 })
-                    : (w ? { max: 100, win: 5, tick: 1, lab: 5, dec: 1 } : { max: 200, win: 40, tick: 5, lab: 10, dec: 0 });
+    return driveMph ? { max: 120, win: 40, tick: 5, lab: 10, dec: 0 } : { max: 200, win: 40, tick: 5, lab: 10, dec: 0 };
   }
   function buildDriveTape() {
-    const sc = driveScale(), H = driveTapeH(), key = (driveMph ? 'mph' : 'kph') + (driveWalk() ? 'w' : '') + H; if (driveBuiltUnit === key) return; driveBuiltUnit = key;
+    const sc = driveScale(), H = driveTapeH(), key = (driveMph ? 'mph' : 'kph') + H; if (driveBuiltUnit === key) return; driveBuiltUnit = key;
     const k = H / sc.win; let html = '';
     for (let v = sc.max; v >= 0; v -= sc.tick) {
       const y = Math.round((sc.max - v) * k * 100) / 100;
@@ -3064,7 +3056,7 @@
   let driveLastFix = null;
   function driveStatusNow() {
     if (driveDenied || driveFixAt == null) return 'red';
-    const age = (Date.now() - driveFixAt) / 1000, g = driveWalk() ? 6 : 3.5, y = driveWalk() ? 15 : 9; /* Layover: the phone delivers fixes in bursts */
+    const age = (Date.now() - driveFixAt) / 1000, g = 3.5, y = 9;
     return age <= g ? 'green' : age <= y ? 'yellow' : 'red';
   }
   function renderDriveStatus() {
@@ -3080,7 +3072,7 @@
     turnTo('driveDial', hdg == null ? null : -hdg, dialApply('driveDial', 'driveHdg'));
     cardGround.dataset.course = driveCourse == null ? '' : Math.round(driveCourse);
     const spd = document.getElementById('driveSpeed');
-    const ms = (driveSpeed == null || driveSpeed < (driveWalk() ? 0.1 : 0.5)) ? 0 : driveSpeed;
+    const ms = (driveSpeed == null || driveSpeed < 0.5) ? 0 : driveSpeed;
     buildDriveTape();
     const sc = driveScale(), sp = driveMph ? ms * 2.23694 : ms * 3.6, spMax = sc.max;
     spd.textContent = sp.toFixed(sc.dec);
@@ -3089,7 +3081,6 @@
     document.getElementById('driveStrip').style.transform = 'translateY(' + (driveTapeH() / 2 - (spMax - Math.max(0, Math.min(spMax, sp))) * driveTapeH() / sc.win) + 'px)';
     cardGround.dataset.speed = sp.toFixed(sc.dec);
     if (!fix) { document.getElementById('driveDist').innerHTML = '—'; return; }
-    if (driveWalk()) { setDriveRel(0); document.getElementById('driveDist').innerHTML = '—'; cardGround.dataset.rel = '0'; cardGround.dataset.dist = ''; return; }
     const dist = distanceM(fix.lat, fix.lon, driveDest.lat, driveDest.lon), brg = bearingDeg(fix.lat, fix.lon, driveDest.lat, driveDest.lon);
     const rel = (brg - course + 360) % 360;
     setDriveRel(rel);
@@ -3097,26 +3088,6 @@
     cardGround.dataset.rel = Math.round(rel); cardGround.dataset.bearing = Math.round(brg); cardGround.dataset.dist = Math.round(dist);
   }
   function driveMessage(t) { const m = document.getElementById('driveMsg'); m.textContent = t || ''; m.style.display = t ? 'block' : 'none'; }
-  /* Layover (walking) speed: the movement of the AVERAGE position, so GPS wander indoors cancels out instead of making every fix look different.
-     Last 8 fixes; speed = distance between the average of the oldest 3 and the average of the newest 3, over the time between those averages (about 5 s).
-     When the phone gives a speed, that speed is used (and its heading when it gives one); otherwise: zero when under max(0.5 m/s, accuracy x 0.12; 6 m when the phone gives no accuracy); then a smoothing step (new = old + 0.6 x (estimate - old)). Starts after 6 fixes. */
-  function newWalk() { return { buf: [], ema: 0 }; }
-  function walkEstimate(w, c, fix) {
-    if (w.buf.length && fix.t - w.buf[w.buf.length - 1].t > 20000) { w.buf = []; w.ema = 0; }
-    w.buf.push({ lat: fix.lat, lon: fix.lon, t: fix.t }); if (w.buf.length > 8) w.buf.shift();
-    const acc = (typeof c.accuracy === 'number' && isFinite(c.accuracy) && c.accuracy > 0) ? c.accuracy : 6;
-    let raw = 0, hdg = null, thr = Math.max(0.5, acc * 0.12);
-    if (w.buf.length >= 6) {
-      const avg = a => ({ lat: a.reduce((s, p) => s + p.lat, 0) / a.length, lon: a.reduce((s, p) => s + p.lon, 0) / a.length, t: a.reduce((s, p) => s + p.t, 0) / a.length });
-      const a = avg(w.buf.slice(0, 3)), b = avg(w.buf.slice(-3)), dt = (b.t - a.t) / 1000, v = dt > 0 ? distanceM(a.lat, a.lon, b.lat, b.lon) / dt : 0;
-      if (v >= thr) { raw = v; hdg = bearingDeg(a.lat, a.lon, b.lat, b.lon); }
-    }
-    const devOk = typeof c.speed === 'number' && isFinite(c.speed) && c.speed >= 0;
-    if (devOk) { raw = c.speed; if (typeof c.heading === 'number' && isFinite(c.heading) && c.speed >= 0.3) hdg = c.heading; } /* the phone gives its own speed: use it; else the average-position estimate above */
-    w.ema += 0.6 * (raw - w.ema);
-    const speed = w.ema < 0.15 ? 0 : w.ema;
-    return { speed, heading: hdg };
-  }
   /* Between fixes the position keeps moving: the last real fix moved forward along the heading at the speed, for the seconds since it arrived (straight line, at most 8 s).
      After 8 s with no new fix the speed reads 0 (the same state as a real stop; the motion memory is cleared), and the position stays where the estimate reached; heading and arrow hold. */
   let driveNewAt = null, driveLastT = null, driveRecon = null;
@@ -3131,16 +3102,13 @@
   }
   function driveTick() {
     renderDriveStatus();
-    if (driveWalk() || !driveHold || driveNewAt == null) return;
+    if (!driveHold || driveNewAt == null) return;
     if (!driveRecon && (Date.now() - driveNewAt) / 1000 >= DRIVE_STALE_S) { driveRecon = driveProject(); driveSpeed = 0; driveMotion = newMotion(); }
     renderDrive(driveProject());
   }
   function onDrivePos(pos) {
     const c = pos.coords, now = pos.timestamp || Date.now(), fix = { lat: c.latitude, lon: c.longitude, t: now };
     driveMessage(''); driveFixAt = Date.now(); driveDenied = false; renderDriveStatus();
-    if (driveWalk()) { /* Layover: no destination, so only the speed and the heading */
-      const w = walkEstimate(driveWalkState, c, fix); driveSpeed = w.speed; if (w.heading != null) driveCourse = w.heading; driveHold = fix; renderDrive(fix); return;
-    }
     if (driveLastT != null && fix.t <= driveLastT) return; /* the same fix again, or an older one: nothing changes (the light above already saw a callback) */
     const wasRecon = driveRecon != null; driveLastT = fix.t; driveNewAt = Date.now(); driveRecon = null; /* a new fix: the estimate between fixes starts again from it */
     const r = gpsMotion(driveMotion, c, fix, { floor: FLOOR_MS });
@@ -3161,7 +3129,7 @@
     wakeOn('drive');
     document.getElementById('driveDestAddr').textContent = target.addr || '';
     if (drivePing) { driveDest = target; driveDestFull = target.name; fitDriveDest(); renderDrive(driveLastFix); return; }
-    driveDest = target; driveMotion = newMotion(); driveWalkState = newWalk(); driveHold = null; driveNewAt = null; driveLastT = null; driveRecon = null; driveFixAt = null; driveDenied = false; driveSpeed = null; driveCourse = null; driveMph = currentUnits().speed !== 'kph'; driveBuiltUnit = '';
+    driveDest = target; driveMotion = newMotion(); driveHold = null; driveNewAt = null; driveLastT = null; driveRecon = null; driveFixAt = null; driveDenied = false; driveSpeed = null; driveCourse = null; driveMph = currentUnits().speed !== 'kph'; driveBuiltUnit = '';
     if (!driveDialBuilt) { document.getElementById('driveDial').innerHTML = dialMarkup(); driveDialBuilt = true; }
     driveDestFull = target.name; fitDriveDest();
     cardGround.dataset.rel = ''; cardGround.dataset.dist = '';
