@@ -63,30 +63,22 @@ Audit only; nothing here is decided. Checked against the code and the Build Log,
 **"Not available yet" messages (real states, not placeholders):** the airport weather line, the forecast beyond about 6 days, offline without a saved forecast, no location permission.
 **What I could not check from here:** anything that needs a phone: GPS, compass, the torch, installing the app, and how it looks on your phone's real screen.
 
-### #6 Route map on the Drive Weather card (Leaflet)
-Idea from Jon (2026-12-09, a suggestion he found: Leaflet + Nominatim + OpenRouteService). Nominatim is already used (address lookup) and OSRM already gives the route (the key-based OpenRouteService stays in #5). The new piece would be a small map of the drive with the weather stops pinned on it. Not designed; nothing is queued.
-- **Open questions:** Leaflet must be saved as a file in the repo (no CDN link, the app works offline); the map pictures (tiles) come from the OpenStreetMap servers, need a network, are not meant for heavy app use (a sold app may need a tile service with a key), and need the credit line on the map; the map would be blank offline.
+### #4 Flight gate numbers (and the other Step 4 items)
+Jon (2026-12-11): wants to see the gate a flight leaves from, but it is not 100% required. No relay and no route map (both dropped, together with FAA delays, which needed the relay). If a free lookup from the page itself does not work, it is not worth having.
 
-### #5 A small free relay (Cloudflare Worker) for services web pages cannot call
-Jon chose this (option 1) over "no server, each user enters a key in Setup". Not designed yet; nothing is queued.
-- **Why:** the app is a static page. Some free data has no permission for web pages (no CORS) and some services need a secret key. A relay sits between the app and the service: it adds the missing permission and keeps the key out of the page. Checked live on 2026-12-09: the FAA airport status service (`nasstatus.faa.gov`) and `aviationweather.gov` have no CORS; the National Weather Service API (`api.weather.gov`) has it and needs no relay.
-- **What it would unlock:** (1) FAA airport delays (ground stops, ground delay programs, arrival and departure delays, closures) as a real input to the weather delay-risk card (#30); (2) flight tracking by route and date (Planner #4: gate, times, late plane), with the provider's key kept in the relay. Free plans of the flight-data services are small (limits per month) and change; not checked today.
-- **Open questions:** which host (Cloudflare Worker was proposed: free at this size; Jon needs one free account and one deploy step); which flight-data provider; what limits and caching keep it free (a Worker can cache the FAA list for a minute for every user); a plain-English line on the card for delays ("FAA: ground stop at BNA until 4 PM"); and what the app does when the relay is down (the weather card still works without it).
-- **Gate numbers (Jon asked 2026-12-09):** not confirmed that any free plan includes the gate, or allows HTTPS calls. Gates usually appear only a few hours before departure and change. Jon chose to leave the research until flight tracking is built.
-- **Route service key (Jon, 2026-12-09):** for #32, an optional "Route service key" field in Setup, stored only on the phone (try/catch). No key: the free demo route server. Key entered: a keyed route service (for example OpenRouteService). Needs no relay for routes. Open: users must make a free account (friction); the key is visible in the phone's own storage, which is fine because it is the user's own key.
-- **Not decided:** nothing will be built until Jon approves the design and says "Build it".
+**Gate lookup: what the research found (2026-12-11, from search results and the providers' own pages; not tested live, this session's network blocks those hosts)**
+- Every service below needs an API key. A static page cannot hide one, so the key would be one the user enters in Setup and keeps on the phone (Jon proposed this earlier; no server needed).
+- **Aviationstack:** free plan 100 requests a month (older pages say 500, so the official page is the one to trust); free plan is for non-commercial use. HTTPS on the free plan is unclear: its official docs say HTTPS needs the Basic plan, its newer getting-started page says it does not. Without HTTPS, a page served over https cannot call it (the browser blocks it). Gate and terminal fields were not confirmed.
+- **AirLabs:** its schedules call lists departure terminal and gate, described as estimated values. The free plan's request limit was not confirmed, and the gate fields may not be free-plan fields. Free keys may be capped at 50 rows per airport query. One report says new sign-ups were on a waiting list.
+- **AeroDataBox (RapidAPI):** one source says a free basic tier with a hard limit of about 700 requests a month, not confirmed. Gate and free-plan terms not confirmed.
+- **FlightAware AeroAPI:** lists actual gate and terminal as a data type. The Personal tier gives up to $5 of free usage a month and is for personal or academic use only, with a rate limit of about 10 result sets a minute. Whether the Personal tier includes the gate was not confirmed. It would likely be the closest fit for one user's few lookups.
+- **Not verified for any of them:** whether a web page may call the service directly (CORS). That decides everything, and it can only be tested with a real key from a real browser. Gates usually appear only a few hours before departure and change often, so even a working lookup often shows nothing until the day.
+- **Next step if Jon wants to go on:** sign up for one free key (AeroAPI Personal or Aviationstack), test one call from a page, and see whether it answers, includes the gate, and allows web pages. Nothing is built.
+- A confirmation number plus last name only works inside an airline's own booking system; flight-data services take a flight number plus date, or a route plus date. Scraping an airline's site is brittle, breaks their rules, and sends the confirmation number to a third party. Pasting an email into Import Itinerary is already built (Build 58); a route lookup (airline, date, from and to airports) listing candidate flights is the open idea.
 
-### #4 Step 4: real logic (needs data, API, or hardware)
-- Flight tracker auto-fill (Aviationstack or AirLabs, provider not chosen). Notes from a discussion with Jon (parked for when this is built):
-  - A confirmation number plus last name only works inside an airline's own booking system; flight-data services do not accept it (they take flight number plus date, or route plus date). Reaching the reservation from outside would mean scraping each airline's site, which is brittle, breaks their rules, and sends the confirmation number and name to a third party.
-  - Two ways to avoid typing the flight number: (1) pasting the Concur or airline email text: built as Import Itinerary (Build 58); (2) a route lookup from airline + date + from-airport + to-airport (the airport table in `airports.js` helps), listing candidate flights to pick from, then filling the number, gate, and times (needs internet and an API key). Only (2) is open.
-  - Recommendation: route lookup for gates and live times. The app is a static site, so an API key cannot be hidden; each user would enter their own key in Setup (or a small backend proxy is needed). Provider free-tier limits are unchecked.
-- USPS/CASS address validation, reused for Hotel/Destination addresses. (The nearest-airports suggestion is built, Build 108.)
-- Real airport delays (FAA ground stops and delay programs, `nasstatus.faa.gov`): the data is free but web pages cannot call it (no CORS), so it needs a small relay server: see Planner #5. Weather is queued as #30.
-- Text Clipboard Parser for Flight, Rental, and Hotel steps is built (Build 91). Uber is built too (Build 92). Still open: the Destination parser button (queued as #21) and the generic fallback for booking layouts the parser does not recognise (Build 58 limit).
-- WhatsApp Report: designed, queued as #37.
-- SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today only `crosswindLastRequest` and `crosswindFavorites` use localStorage.
-- Compass and cockpit telemetry are live from GPS (Builds 54, 57; haversine distance done). Still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
+**Other Step 4 items still open**
+- USPS/CASS address validation (Nominatim "Validated" only finds the position).
+- SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
+- Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
 - State-aware dashboard engine.
-- Wire the Temperature unit where it is shown (weather). Speed and Distance units are wired (Builds 54, 57).
-- Capacitor scaffold, Android-only build, Play Store; secure storage for addresses, KTN, and loyalty IDs before selling.
+- Capacitor scaffold, Android-only build, Play Store; secure storage for addresses, KTN and loyalty IDs before selling.
