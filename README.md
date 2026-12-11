@@ -79,4 +79,3 @@ Jon (2026-12-11): the gate lookup is dropped for good, and the gate is to be rem
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
 - Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
 - State-aware dashboard engine.
-- Capacitor scaffold, Android-only build, Play Store; secure storage for addresses, KTN and loyalty IDs before selling.
