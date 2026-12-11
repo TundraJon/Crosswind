@@ -65,6 +65,7 @@ Audit only; nothing here is decided. Checked against the code and the Build Log,
 
 ### #4 Flight gate numbers (and the other Step 4 items): parked
 Jon (2026-12-11): leave the gate lookup parked. Nothing to do unless he picks it up again.
+Why (Jon, 2026-12-11): he does not want a gate in the app he cannot rely on. A wrong gate sends him the wrong way through an airport (gate 47 shown, real gate 1, a 15-minute walk the other way). Gates change often, and free services show them late or only as estimates. Leaning toward dropping the gate lookup for good; the airline's own app and the airport screens stay the source for gates.
 Jon (2026-12-11): wants to see the gate a flight leaves from, but it is not 100% required. No relay and no route map (both dropped, together with FAA delays, which needed the relay). If a free lookup from the page itself does not work, it is not worth having.
 
 **Gate lookup: what the research found (2026-12-11, from search results and the providers' own pages; not tested live, this session's network blocks those hosts)**
