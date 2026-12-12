@@ -59,6 +59,8 @@ Not yet authorized to build. Jon (2026-12-12): the GPS should be used for speed 
   - Stopped on the way (not moving for several minutes, away from the airport, hotel and home, on the route): "Looks like you made a stop. Take your time."
   - Arrived early or on time: "Looks like you are at [place]."
   *(All the wording is Claude's draft. Change before authorizing if wanted.)*
+- [ ] **Takeoff and landing by speed, not altitude** (Jon, 2026-12-12: altitude does not work well on his phone). Speeds rising past 150 mph: "Sounds like takeoff!" Speeds falling below 140 mph after being in the air: "Looks like you are coming in to land." The two different numbers stop it from flipping back and forth near one speed. Altitude is not used anywhere. *(The two messages are Claude's draft. Change before authorizing if wanted.)*
+- [ ] **Funny lines:** Jon wants some, and more things it can work out from the GPS (his words: "a few more things it could deduce"). Claude listed eight ideas and sample lines in the chat (time zone crossing, a long walk at the airport, waiting at the airport, early at the hotel, off the planned road, home, and takeoff and landing); Jon has not yet picked which to include. Not added until he picks.
 - [ ] **Limits, said plainly:** speed readings are poor indoors; a plane needs a window seat or location left on; a taxiing plane or a taxi can look like a car. That is why it only suggests.
 - [ ] Tested with simulated GPS positions and speeds (not a real flight). A real-phone check is Jon's.
 
