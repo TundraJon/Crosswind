@@ -62,10 +62,11 @@ Jon (2026-12-11): the gate lookup is dropped for good, and the gate was removed 
 
 USPS address validation is dropped too (Jon, 2026-12-11): it needs a key, allows about 60 lookups an hour, gives no position, and live tests showed the hotel-name fallback (Build 132) already finds hotels whose street the map spells differently.
 
+Reordering stops is dropped (Jon, 2026-12-11): too much can go wrong (typed dates stay with their stop, guessed airports follow the order). To change the order, make a new trip with the right dates.
+
 **Still open**
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
 - Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
 - State-aware dashboard engine.
-- Reordering stops (flights can be moved; stops cannot).
 - Profile details (name, demographics): skipped on purpose, nothing uses them. Saved Addresses: dropped (only home and the home airport are saved).
 - A "Coming soon" Text Clipboard Parser button exists in the code as a fallback, but no step reaches it (every step type has a working parser), so it never shows. It can be deleted when someone is in that code.
