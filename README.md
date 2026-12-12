@@ -35,29 +35,7 @@ Worked? Yes. Tests: 15 (t50: before, during flight 1, after landing, during flig
 
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #51 | Dashboard: GPS hints and kind messages about your situation | v1.93 |
-
-### #51 Dashboard: GPS hints and kind messages about your situation
-Not yet authorized to build. Jon (2026-12-12): the GPS should be used for speed and for location, to catch things the schedule can not know: a delayed flight, traffic, a stop on the way. The app speaks kindly about it. Builds on #50.
-- [ ] **When it runs:** only while the Dashboard is open, with the location permission the app already uses on the Home steps. A few readings over about a minute decide anything; one noisy reading never does. Nothing is sent anywhere, and nothing runs in the background.
-- [ ] **Speed bands** (about): still or walking under 5 mph; a car 20 to 80 mph; in the air 150 mph or more. *(The numbers are Claude's. Change before authorizing if wanted.)*
-- [ ] **Location rules,** using the places the trip already knows (home, airports, hotel, Objective): far from every one of them at air speed, or about 100 miles or more from the arrival airport and not on the road between the airport and the hotel, means still in the air. On the road between the airport and the hotel at car speed means driving there. At the hotel or the airport means arrived. *(The distances are Claude's. Change before authorizing if wanted.)*
-- [ ] **It suggests, it never jumps.** When the GPS disagrees with the schedule, a small tap-to-accept chip appears ("Looks like you are in the air. Go to Flight?"). The words are "looks like", never "you are".
-- [ ] **Kind messages** (plain, short, no jokes about problems):
-  - Delayed flight (the schedule says landed, the GPS says in the air): "Looks like the flight is running late. Sorry about that. You are about N miles from [airport]." with the estimated arrival if it can be worked out.
-  - Slow speeds on the drive (under about 15 mph for several readings, on the road to the hotel or airport): "Looks like traffic is slow. Arrival may be later than planned."
-  - Stopped on the way (not moving for several minutes, away from the airport, hotel and home, on the route): "Looks like you made a stop. Take your time."
-  - Arrived early or on time: "Looks like you are at [place]."
-  *(All the wording is Claude's draft. Change before authorizing if wanted.)*
-- [ ] **Takeoff and landing by speed, not altitude** (Jon, 2026-12-12: altitude does not work well on his phone; planes touch down at or below 140 mph). Speed rising past 150 mph: "Sounds like takeoff!" Speed dropping below 140 mph after being in the air: "Looks like you have landed. Welcome to [city]." The two different numbers stop it from flipping back and forth near one speed. Altitude is not used anywhere. *(The two messages are Claude's draft. Change before authorizing if wanted.)*
-- [ ] **Six extra messages, no more** (Jon, 2026-12-12: limit them to about 5 or 6; he named the hotel, home and walking speeds near the airport). Takeoff and landing (above) count as two of the six. The other four: at the hotel before check-in ("Early bird. Check-in opens at 3."), home after the last step (Jon likes the couch or bed missing you; the line is picked from a few, for example "Welcome home. Your couch missed you." and "Welcome home. Your bed missed you.", a different one each trip), a long walk at the airport (walking speed near an airport for 10 minutes or more: "Long walk to the gate. Consider it cardio."), and crossing into a new time zone ("You just crossed into Central Time. Set your watch back an hour."). *(Jon named the first three; the time zone one is Claude's pick for the sixth. Change before authorizing if wanted.)*
-- [ ] **Dropped for now:** "waiting at the airport" and "going away from the hotel (scenic route)". The second one is the riskiest, since a detour on purpose would make it wrong. They can come back later if Jon wants them.
-- [ ] The plain situation messages stay as they were: still in the air or delayed, slow traffic, a stop on the way, and arrived at a place. They are not part of the six extras.
-- [ ] **Light touch, used sparingly** (Jon, 2026-12-12: "just once in a while. No need to be a smarty pants about it"). A light-hearted line shows at most once per step, and each light-hearted line shows only once per trip. Delays and traffic come first as plain sympathy, with at most a mild joke after it. Nothing teases about driving fast. Facts always come before jokes, and a plain message (arrived, delayed, stopped) never carries a joke by itself. *(The "once per step, once per trip" limits are Claude's. Change before authorizing if wanted.)*
-- [ ] **Limits, said plainly:** speed readings are poor indoors; a plane needs a window seat or location left on; a taxiing plane or a taxi can look like a car. That is why it only suggests.
-- [ ] Tested with simulated GPS positions and speeds (not a real flight). A real-phone check is Jon's.
+_Empty — nothing queued right now._
 
 ## Build Planner
 
@@ -92,3 +70,23 @@ Profile details (name, demographics) are dropped (Jon, 2026-12-11): nothing in t
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
 - Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
 - A "Coming soon" Text Clipboard Parser button exists in the code as a fallback, but no step reaches it (every step type has a working parser), so it never shows. It can be deleted when someone is in that code.
+
+### #51 Dashboard: GPS hints and kind messages about your situation
+Parked in the Planner (Jon's choice, 2026-12-12: so it is not built by accident; build #50 on a real trip first). Move back to the Queue when Jon wants it. Jon (2026-12-12): the GPS should be used for speed and for location, to catch things the schedule can not know: a delayed flight, traffic, a stop on the way. The app speaks kindly about it. Builds on #50.
+- [ ] **When it runs:** only while the Dashboard is open, with the location permission the app already uses on the Home steps. A few readings over about a minute decide anything; one noisy reading never does. Nothing is sent anywhere, and nothing runs in the background.
+- [ ] **Speed bands** (about): still or walking under 5 mph; a car 20 to 80 mph; in the air 150 mph or more. *(The numbers are Claude's. Change before authorizing if wanted.)*
+- [ ] **Location rules,** using the places the trip already knows (home, airports, hotel, Objective): far from every one of them at air speed, or about 100 miles or more from the arrival airport and not on the road between the airport and the hotel, means still in the air. On the road between the airport and the hotel at car speed means driving there. At the hotel or the airport means arrived. *(The distances are Claude's. Change before authorizing if wanted.)*
+- [ ] **It suggests, it never jumps.** When the GPS disagrees with the schedule, a small tap-to-accept chip appears ("Looks like you are in the air. Go to Flight?"). The words are "looks like", never "you are".
+- [ ] **Kind messages** (plain, short, no jokes about problems):
+  - Delayed flight (the schedule says landed, the GPS says in the air): "Looks like the flight is running late. Sorry about that. You are about N miles from [airport]." with the estimated arrival if it can be worked out.
+  - Slow speeds on the drive (under about 15 mph for several readings, on the road to the hotel or airport): "Looks like traffic is slow. Arrival may be later than planned."
+  - Stopped on the way (not moving for several minutes, away from the airport, hotel and home, on the route): "Looks like you made a stop. Take your time."
+  - Arrived early or on time: "Looks like you are at [place]."
+  *(All the wording is Claude's draft. Change before authorizing if wanted.)*
+- [ ] **Takeoff and landing by speed, not altitude** (Jon, 2026-12-12: altitude does not work well on his phone; planes touch down at or below 140 mph). Speed rising past 150 mph: "Sounds like takeoff!" Speed dropping below 140 mph after being in the air: "Looks like you have landed. Welcome to [city]." The two different numbers stop it from flipping back and forth near one speed. Altitude is not used anywhere. *(The two messages are Claude's draft. Change before authorizing if wanted.)*
+- [ ] **Six extra messages, no more** (Jon, 2026-12-12: limit them to about 5 or 6; he named the hotel, home and walking speeds near the airport). Takeoff and landing (above) count as two of the six. The other four: at the hotel before check-in ("Early bird. Check-in opens at 3."), home after the last step (Jon likes the couch or bed missing you; the line is picked from a few, for example "Welcome home. Your couch missed you." and "Welcome home. Your bed missed you.", a different one each trip), a long walk at the airport (walking speed near an airport for 10 minutes or more: "Long walk to the gate. Consider it cardio."), and crossing into a new time zone ("You just crossed into Central Time. Set your watch back an hour."). *(Jon named the first three; the time zone one is Claude's pick for the sixth. Change before authorizing if wanted.)*
+- [ ] **Dropped for now:** "waiting at the airport" and "going away from the hotel (scenic route)". The second one is the riskiest, since a detour on purpose would make it wrong. They can come back later if Jon wants them.
+- [ ] The plain situation messages stay as they were: still in the air or delayed, slow traffic, a stop on the way, and arrived at a place. They are not part of the six extras.
+- [ ] **Light touch, used sparingly** (Jon, 2026-12-12: "just once in a while. No need to be a smarty pants about it"). A light-hearted line shows at most once per step, and each light-hearted line shows only once per trip. Delays and traffic come first as plain sympathy, with at most a mild joke after it. Nothing teases about driving fast. Facts always come before jokes, and a plain message (arrived, delayed, stopped) never carries a joke by itself. *(The "once per step, once per trip" limits are Claude's. Change before authorizing if wanted.)*
+- [ ] **Limits, said plainly:** speed readings are poor indoors; a plane needs a window seat or location left on; a taxiing plane or a taxi can look like a car. That is why it only suggests.
+- [ ] Tested with simulated GPS positions and speeds (not a real flight). A real-phone check is Jon's.
