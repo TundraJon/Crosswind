@@ -11,11 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 150 — v1.90 — Clear cache: a smooth loading bar (#48)
-`sw.js`: `populate(onStep)` counts files as each is saved and the `refill` message sends `{ progress, total }`. `script.js`: `dl` state, `dlFrame()`, `dlStart()`, `dlEnd()`, the Clear cache handler, a `message` listener. `index.html`: `#dlBar`. `styles.css`: `.dl-bar`, `.dl-fill`, `.dl-pct`. Version 1.89 → 1.90, `script.js?v=96`, `styles.css?v=62`.
-The bar eases to each real mark (files saved / 22), at most 80% of the bar per second, and creeps on between marks. It reaches 100% when the download ends, then hides. Without counts from an old `sw.js` it creeps to about 80% and finishes when the download ends.
-Worked? Yes. Tests: 10 (t48: bar hidden, shown, 153 frames, biggest jump 1.4% (first run 6.6%, fixed with the speed cap), never backwards, 100% then hidden, note) + 3 (failure: error line, bar gone). JS errors: 0. Screenshot of the Offline card at 50% checked. Not checked: an old `sw.js` running (no counts), a real slow phone network.
-
 ### Build 151 — v1.91 — Remove the gate and the Layover Ground RTT (#49)
 `script.js`: the Wizard flight form's "Auto-Filled via Flight Tracker API / Gate" box is gone; the Dashboard flight line reads `CONFIRMATION: <number>`; `GROUND_RTT_TYPES`, `dashRttReason()`, `dashCompassTarget()` lose their layover entries; `LAYOVER_SPEED_ON` and the walking mode that only the Layover step used are deleted (`driveWalk()`, `newWalk()`, `walkEstimate()`, `driveWalkState`, and the walking branches in `driveScale()`, `buildDriveTape()`, `driveTick()`, the speed read, `renderDrive()`, the tick and `onDrivePos()`). `styles.css`: `.autofill-box` removed. Version 1.90 → 1.91, `script.js?v=97`, `styles.css?v=63`.
 Worked? Yes. Tests: 10 (t49: no Gate or Flight Tracker text on the 3 flight steps, confirmation field still there, Dashboard line, Layover step still shows its line with no Ground RTT and no "Coming soon", Ground RTT on the Hotel step still opens with a distance and a speed). JS errors: 0. Screenshot of the Ground RTT card checked. Not checked: Ground RTT moving on a real phone (the test used one fixed position).
@@ -32,38 +27,13 @@ Worked? Yes. Tests: 3 (t53: no "Coming soon" on the wizard steps or in `script.j
 `script.js`: `airEveryMs`, `airCruiseN`, `setAirEvery()`, the speed check in `onAirPos()` (above 400 mph for 3 readings → 15 s; below 300 mph → 3 s; between keeps the gap; start of the screen resets to 3 s), `airStatusNow()` limits follow the gap (3 s: 3.5 s and 9 s as before; 15 s: 15.5 s and 50 s, so the screen does not show NO GPS between checks, a side effect Claude added). `index.html`: `script.js?v=99`. Version 1.92 → 1.94 (two builds in one commit).
 Worked? Yes. Tests: 8 (t53 with simulated GPS and a fake clock: 3 s checks while slow, 15 s at 450 mph, status stays GPS LOCK, 15 s kept at 350 mph, back to 3 s at 250 mph, 350 mph on the climb stays 3 s, version). JS errors: 0. Not checked: a real flight, the full Airborne cruise-time estimate with slow fixes.
 
+### Build 155 — v1.95 — WhatsApp report: Whole trip tick (#54)
+`script.js`: `waWhole` (saved with `waSave()`, not part of a layout), the Whole trip branch at the top of `waBuild()` (Trip start, each stop's flights through `flightLines()` and its hotel, city, dates, Objective and time zone lines through `waStopLines()` with a fixed block list, flight home, Trip end), `waDraw()` hides the stop ticks and Blocks list while it is on, new tick `#waWhole` in the `waTicks` change handler. `index.html`: `script.js?v=100`. Version 1.94 → 1.95.
+Worked? Yes. Tests: 15 (t54: version, tick off by default, Trip start first, Trip end last, both stops and hotels, no street line and no weather, time zone line per stop, flight home before Trip end, stop ticks and Blocks hidden, off again gives the identical normal report, stop ticks back). JS errors: 0. A stop with no flight airports is named in the notes line. Not checked: a trip with a connecting flight inside Whole trip, a real WhatsApp send.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #54 | WhatsApp report: a "Whole trip" tick, one message for every stop | v1.95 |
-
-### #54 WhatsApp report: a "Whole trip" tick, one message for every stop
-Not yet authorized to build. Jon (2026-12-12): today one report is built for each stop; he wants one message for the whole trip, like this sample (made-up names):
-```
-📅 Trip start: Sun, Jan 4
-*Delta* 🛫 6:00 AM _Cincinnati, OH_ → _San Diego, CA_ 9:10 AM 🛬
-🏨 *Sample Inn San Diego*
-🗺️ San Diego, CA
-🗓️ Jan 4 - Jan 11
-🏥 *First Clinic*
-🕐 *Pacific Time*, - 3 hr
-
-*United* 🛫 2:00 PM _San Diego, CA_ → _Milwaukee, WI_ 8:30 PM 🛬
-🏨 *Sample Inn Milwaukee*
-🗺️ Waukesha, WI
-🗓️ Jan 11 - Jan 18
-🏥 *Second Clinic*
-🕛 *Central Time*, - 1 hr
-
-*Delta* 🛫 ... _Phoenix, AZ_ → _Cincinnati, OH_ ... 🛬
-📅 Trip end: Sun, Jan 25
-```
-- [ ] **Where:** a "Whole trip" tick inside the current WhatsApp report (Jon: option A). It reuses the speed buttons, Save to, the bold and italic ticks and the °C tick. *(Where in the modal is Claude's pick. Change before authorizing if wanted.)*
-- [ ] **What it has,** in trip order: "Trip start" date line; for each stop its flights (layovers shown the same way as today), hotel name, hotel city and state, hotel dates, Objective, and the time zone line; the flight home at the end; "Trip end" date line. A stop with no Objective skips that line. *(The order of lines follows the sample.)*
-- [ ] **Left out** (Jon, 2026-12-12): weather lines, and the hotel street (the 📍 line never shows in this report).
-- [ ] The per-stop tick boxes and block order of the normal report do not apply while "Whole trip" is on. Switch it off and the normal report is back as it was. *(Claude's choice. Change before authorizing if wanted.)*
-- [ ] Tested with a three-stop made-up trip and the one-stop trip, checking the text against the sample. A real WhatsApp send is Jon's.
+_Empty — nothing queued right now._
 
 ## Build Planner
 

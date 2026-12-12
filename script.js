@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.94';
+  const APP_VERSION = '1.95';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -2681,21 +2681,21 @@
     if (typeof x.icon === 'string') f.icon = x.icon.slice(0, 8);
     return f;
   }
-  let wa = waFresh(), waSlots = [null, null, null, null, null, null], waSeq = 0, waStops = [], waNameVal = '', waArmed = false, waFmt = true, waComb = true, waC = null, waRaw = ''; /* waC: null = the report follows the Setup temperature unit until the tick is first changed */
+  let wa = waFresh(), waSlots = [null, null, null, null, null, null], waSeq = 0, waStops = [], waNameVal = '', waArmed = false, waFmt = true, waComb = true, waWhole = false, waC = null, waRaw = ''; /* waC: null = the report follows the Setup temperature unit until the tick is first changed */
   /* WhatsApp formatting: *bold* and _italic_. The marker characters are removed from the names (on or off), so a name can not break the formatting. Off = plain text. */
   const waWrap = (c, x) => { x = String(x || '').replace(/[*_~`]/g, '').trim(); return x && waFmt ? c + x + c : x; };
   const waB = x => waWrap('*', x), waI = x => waWrap('_', x);
   try {
     const r = JSON.parse(localStorage.getItem(WA_KEY) || 'null');
     if (r && typeof r === 'object') {
-      if (r.v === 2) { if (r.fmt === false) waFmt = false; if (r.comb === false) waComb = false; if (typeof r.c === 'boolean') waC = r.c; wa = waClean(r.cur); (Array.isArray(r.slots) ? r.slots : []).slice(0, 6).forEach((x, i) => { if (x && typeof x === 'object') waSlots[i] = Object.assign(waClean(x), { name: String(x.name || ('Layout ' + (i + 1))).slice(0, 12) }); }); }
+      if (r.v === 2) { if (r.fmt === false) waFmt = false; if (r.comb === false) waComb = false; if (r.whole === true) waWhole = true; if (typeof r.c === 'boolean') waC = r.c; wa = waClean(r.cur); (Array.isArray(r.slots) ? r.slots : []).slice(0, 6).forEach((x, i) => { if (x && typeof x === 'object') waSlots[i] = Object.assign(waClean(x), { name: String(x.name || ('Layout ' + (i + 1))).slice(0, 12) }); }); }
       else if ('flights' in r) { /* the Build 141 ticks carry over */
         const m = { flightOut: r.flights, flightHome: r.flights, hName: r.hName, hStreet: r.hAddr, hCity: r.hCity, hDates: r.hDates, obj: r.obj, tz: r.tz, wx: r.wx };
         Object.keys(m).forEach(k => { if (typeof m[k] === 'boolean') wa.on[k] = m[k]; }); if (typeof r.icon === 'string') wa.icon = r.icon.slice(0, 8);
       }
     }
   } catch (e) {}
-  function waSave() { try { localStorage.setItem(WA_KEY, JSON.stringify({ v: 2, cur: wa, slots: waSlots, fmt: waFmt, comb: waComb, c: waC })); } catch (e) {} }
+  function waSave() { try { localStorage.setItem(WA_KEY, JSON.stringify({ v: 2, cur: wa, slots: waSlots, fmt: waFmt, comb: waComb, whole: waWhole, c: waC })); } catch (e) {} }
     /* the offset (hours) of an airport zone [standard offset, uses DST] at a moment */
   function zoneOffAt(zone, ms) {
     let off = zone[0];
@@ -2802,6 +2802,18 @@
       }
       return out;
     };
+    if (waWhole) { /* #54: the whole trip in one message, in trip order; weather and the hotel street are left out, and the stop ticks and block order do not apply */
+      const WL = { order: ['hName', 'hCity', 'hDates', 'obj', 'tz'], on: { hName: true, hCity: true, hDates: true, obj: true, tz: true }, icon: L.icon }, sd = fromISODate(trip.start), ed = fromISODate(trip.end), multi = wizardState.stops.length > 1, blocks = [];
+      for (let si = 0; si < wizardState.stops.length; si++) {
+        const st = wizardState.stops[si], fl = flightLines(st.flights.map((f, fi) => leg('f:' + si + ':' + fi, f))), tag = multi ? (st.destination.name.trim() || ('Stop ' + (si + 1))) + ': ' : '';
+        if (!fl.length) notes.missing.push(tag + 'Flight out (no flight with both airports)');
+        const ls = fl.concat(await waStopLines(si, WL, eff, homeZone, notes, tag)); if (!si && sd) ls.unshift('📅 Trip start: ' + day(sd)); if (ls.length) blocks.push(ls.join('\n'));
+      }
+      const hf = trip.endsAtHome ? flightLines(wizardState.returnFlights.map((f, fi) => leg('rf:' + fi + ':0', f))) : [];
+      if (trip.endsAtHome && !hf.length) notes.missing.push('Flight Home (no flight with both airports)');
+      if (ed) hf.push('📅 Trip end: ' + day(ed)); if (hf.length) blocks.push(hf.join('\n'));
+      return blocks.join('\n\n');
+    }
     const picked = wizardState.stops.map((_, i) => i).filter(i => wizardState.stops.length < 2 || stopsOn[i]); let stopDone = false;
     for (const id of L.order) {
       if (!L.on[id]) continue;
@@ -2822,9 +2834,9 @@
     const box = document.getElementById('waTicks'), cur = waCurStop();
     let h = '<div class="wa-slots">' + waSlots.map((x, i) => '<button type="button" class="btn small wa-slot' + (x ? '' : ' empty') + '" data-slot="' + i + '">' + (i + 1) + ' ' + esc(x ? x.name : 'Empty') + '</button>').join('') + '</div>' +
       '<div class="fld-note wa-save"><button type="button" class="btn small' + (waSaveOn() ? ' primary' : '') + '" id="waSaveBtn">Save to:</button> <input type="text" id="waName" maxlength="12" placeholder="Name" value="' + esc(waNameVal) + '"><span id="waArrow" class="wa-arrow"' + (waSaveOn() ? '' : ' style="display:none"') + '>↑</span></div>';
-    if (wizardState.stops.length > 1) h += '<div class="wa-head">Stops to report on</div>' + wizardState.stops.map((st, i) => '<label class="chk-line wa-sub"><input type="checkbox" data-stop="' + i + '"' + (waStops[i] ? ' checked' : '') + '> ' + esc(st.destination.name.trim() || ('Stop ' + (i + 1))) + (i === cur ? ' <small>(now)</small>' : '') + '</label>').join('');
-    h += '<label class="chk-line"><input type="checkbox" id="waFmt"' + (waFmt ? ' checked' : '') + '> WhatsApp formatting (bold and italic)</label><label class="chk-line"><input type="checkbox" id="waComb"' + (waComb ? ' checked' : '') + '> Combine connecting flights</label>';
-    h += '<div class="wa-head">Blocks <button type="button" class="btn small" id="waReset">Reset order</button></div>' + wa.order.map((k, i) => '<div class="wa-blk"><label class="chk-line"><input type="checkbox" data-wa="' + k + '"' + (wa.on[k] ? ' checked' : '') + '> ' + WA_LABEL[k] + '</label>' + (k === 'obj' ? '<span class="wa-x">Icon <input type="text" id="waIcon" maxlength="8" value="' + esc(wa.icon) + '"></span>' : k === 'wx' ? '<label class="chk-line wa-x"><input type="checkbox" id="waC"' + (waCelsius() ? ' checked' : '') + '> °C</label>' : '') + '<span><button type="button" class="btn small wa-mv" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">▲</button><button type="button" class="btn small wa-mv" data-down="' + i + '"' + (i === wa.order.length - 1 ? ' disabled' : '') + ' aria-label="Move down">▼</button></span></div>').join('');
+    if (wizardState.stops.length > 1 && !waWhole) h += '<div class="wa-head">Stops to report on</div>' + wizardState.stops.map((st, i) => '<label class="chk-line wa-sub"><input type="checkbox" data-stop="' + i + '"' + (waStops[i] ? ' checked' : '') + '> ' + esc(st.destination.name.trim() || ('Stop ' + (i + 1))) + (i === cur ? ' <small>(now)</small>' : '') + '</label>').join('');
+    h += '<label class="chk-line"><input type="checkbox" id="waFmt"' + (waFmt ? ' checked' : '') + '> WhatsApp formatting (bold and italic)</label><label class="chk-line"><input type="checkbox" id="waComb"' + (waComb ? ' checked' : '') + '> Combine connecting flights</label><label class="chk-line"><input type="checkbox" id="waWhole"' + (waWhole ? ' checked' : '') + '> Whole trip (every stop in one message)</label>';
+    if (!waWhole) h += '<div class="wa-head">Blocks <button type="button" class="btn small" id="waReset">Reset order</button></div>' + wa.order.map((k, i) => '<div class="wa-blk"><label class="chk-line"><input type="checkbox" data-wa="' + k + '"' + (wa.on[k] ? ' checked' : '') + '> ' + WA_LABEL[k] + '</label>' + (k === 'obj' ? '<span class="wa-x">Icon <input type="text" id="waIcon" maxlength="8" value="' + esc(wa.icon) + '"></span>' : k === 'wx' ? '<label class="chk-line wa-x"><input type="checkbox" id="waC"' + (waCelsius() ? ' checked' : '') + '> °C</label>' : '') + '<span><button type="button" class="btn small wa-mv" data-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up">▲</button><button type="button" class="btn small wa-mv" data-down="' + i + '"' + (i === wa.order.length - 1 ? ' disabled' : '') + ' aria-label="Move down">▼</button></span></div>').join('');
     box.innerHTML = h;
   }
   async function waPreview() {
@@ -2842,7 +2854,7 @@
   const waTicks = document.getElementById('waTicks');
   waTicks.addEventListener('change', e => {
     const k = e.target.dataset && e.target.dataset.wa, sp = e.target.dataset && e.target.dataset.stop;
-    if (e.target.id === 'waFmt') { waFmt = e.target.checked; waSave(); waPreview(); } else if (e.target.id === 'waComb') { waComb = e.target.checked; waSave(); waPreview(); } else if (e.target.id === 'waC') { waC = e.target.checked; waSave(); waPreview(); } else if (k) { wa.on[k] = e.target.checked; waSave(); waPreview(); } else if (sp != null) { waStops[+sp] = e.target.checked; waPreview(); }
+    if (e.target.id === 'waFmt') { waFmt = e.target.checked; waSave(); waPreview(); } else if (e.target.id === 'waComb') { waComb = e.target.checked; waSave(); waPreview(); } else if (e.target.id === 'waWhole') { waWhole = e.target.checked; waSave(); waDraw(); waPreview(); } else if (e.target.id === 'waC') { waC = e.target.checked; waSave(); waPreview(); } else if (k) { wa.on[k] = e.target.checked; waSave(); waPreview(); } else if (sp != null) { waStops[+sp] = e.target.checked; waPreview(); }
   });
   waTicks.addEventListener('input', e => { if (e.target.id === 'waIcon') { wa.icon = e.target.value.trim(); waSave(); waPreview(); } else if (e.target.id === 'waName') { waNameVal = e.target.value; waSaveUI(); } });
   waTicks.addEventListener('click', e => {
