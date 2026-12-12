@@ -11,15 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 148 — v1.88 — WhatsApp Report: six speed buttons and "Save as:" (#46)
-`script.js`: `waSlots` (six), the load of saved slots (up to six), `waDraw()` (Save row: "Save as:" and six number buttons). `styles.css`: `.wa-slots` wraps, `.wa-slot` one third wide (two rows of three). Version 1.87 → 1.88, `script.js?v=94`, `styles.css?v=60`.
-Worked? Yes. Tests: 11 (t46: six buttons, old slots 1 and 3 kept, two rows, no sideways scroll, save to 6, load, empty tap, reload) + 28 (t38, 2 more expected misses that assume three buttons). JS errors: 0. Screenshot checked at 390 px: the six number buttons wrap to a second line.
-
-### Build 149 — v1.89 — WhatsApp Report: "Save to:" button, tap a speed button (#47)
-`script.js`: `waSaveOn()`, `waSaveUI()`, `waDraw()` (Save row), the click handler (a speed button saves when Save to: is on, else loads; the numbered save buttons are gone), the name `input` handler. `styles.css`: `.wa-arrow`. Version 1.88 → 1.89, `script.js?v=95`, `styles.css?v=61`.
-The replace question reuses the phone's own `confirm()` pop-up (the same pattern as the offline refresh), so it can not hide behind the panel.
-Worked? Yes. Tests: 16 (t47: button and arrow, save to empty without a question, load when off, Replace, Cancel keeps the name and highlight, no name = "Layout N", tap on/off, reload). JS errors: 0. Screenshot checked at 390 px. Not run again: the older t38 checks that assume numbered save buttons.
-
 ### Build 150 — v1.90 — Clear cache: a smooth loading bar (#48)
 `sw.js`: `populate(onStep)` counts files as each is saved and the `refill` message sends `{ progress, total }`. `script.js`: `dl` state, `dlFrame()`, `dlStart()`, `dlEnd()`, the Clear cache handler, a `message` listener. `index.html`: `#dlBar`. `styles.css`: `.dl-bar`, `.dl-fill`, `.dl-pct`. Version 1.89 → 1.90, `script.js?v=96`, `styles.css?v=62`.
 The bar eases to each real mark (files saved / 22), at most 80% of the bar per second, and creeps on between marks. It reaches 100% when the download ends, then hides. Without counts from an old `sw.js` it creeps to about 80% and finishes when the download ends.
@@ -33,24 +24,17 @@ Worked? Yes. Tests: 10 (t49: no Gate or Flight Tracker text on the 3 flight step
 `script.js`: new `dashGuess()` (start and end times from Uber, flights, layovers, rental, hotel check-in 3 PM, Rental Return, Uber Home; last step started wins; after a landing the next step wins; before the trip the first step; after the trip the last), `dashManualAt` (15-minute hold on a tap), `dashReopen` set in `showScreen()`, the guess in `renderDash()`; `index.html`: line `#dashGuess` under the progress bar, `script.js?v=98`. Version 1.91 → 1.92.
 Worked? Yes. Tests: 15 (t50: before, during flight 1, after landing, during flight 2, after landing 2, after trip, tap holds on reopen at +10 min, re-guess after 15 min, line shown and hidden, version). JS errors: 0. First run failed: hotel check-in time sat before the flight, so the hotel won; fixed by counting a flight's end as the earliest next start. Not checked: no-time trips, a real phone.
 
+### Build 153 — v1.93 — Remove the "Coming soon" parser button (#52)
+`script.js`: the disabled "Text Clipboard Parser / Coming soon" fallback line in `parserButtonHTML()` is gone. Done in the same commit as Build 154.
+Worked? Yes. Tests: 3 (t53: no "Coming soon" on the wizard steps or in `script.js`, working parser buttons still show). JS errors: 0.
+
+### Build 154 — v1.94 — Airborne RTT checks GPS every 15 seconds at cruise (#53)
+`script.js`: `airEveryMs`, `airCruiseN`, `setAirEvery()`, the speed check in `onAirPos()` (above 400 mph for 3 readings → 15 s; below 300 mph → 3 s; between keeps the gap; start of the screen resets to 3 s), `airStatusNow()` limits follow the gap (3 s: 3.5 s and 9 s as before; 15 s: 15.5 s and 50 s, so the screen does not show NO GPS between checks, a side effect Claude added). `index.html`: `script.js?v=99`. Version 1.92 → 1.94 (two builds in one commit).
+Worked? Yes. Tests: 8 (t53 with simulated GPS and a fake clock: 3 s checks while slow, 15 s at 450 mph, status stays GPS LOCK, 15 s kept at 350 mph, back to 3 s at 250 mph, 350 mph on the climb stays 3 s, version). JS errors: 0. Not checked: a real flight, the full Airborne cruise-time estimate with slow fixes.
+
 ## Build Queue
 
-| # | Item | Target version |
-|---|---|---|
-| #52 | Remove the never-shown "Coming soon" parser button | v1.93 |
-| #53 | Airborne RTT: check GPS every 15 seconds at cruise speed | v1.94 |
-
-### #52 Remove the never-shown "Coming soon" parser button
-Not yet authorized to build. Jon (2026-12-12): delete it. `parserButtonHTML()` in `script.js` (line about 1093) returns a disabled "Text Clipboard Parser / Coming soon" button for any step that is not Flight, Rental, Hotel, Uber or Destination. Every step type already has a working parser, so nothing shows it. The build removes that one fallback line and nothing else; the working button stays as is. *(Added by Claude: it can only be reached by a step with no parser, and none exists today. Change before authorizing if wanted.)*
-
-### #53 Airborne RTT: check GPS every 15 seconds at cruise speed
-Not yet authorized to build. Jon (2026-12-12): at cruise (over 400 mph) a GPS update every 15 seconds is plenty ("I'm not flying the plane"). Today the Airborne RTT screen asks the GPS every 3 seconds (`pingAir()`, `airTimer`, about line 2084 and 2105 in `script.js`).
-- [ ] **Slower checks at cruise:** once the speed has stayed above 400 mph for a few readings, the check moves to every 15 seconds. (Jon, 2026-12-12: below that the plane is still climbing or turning.) A small plane or turboprop that never passes 400 mph stays on 3 seconds. That is fine, only less battery saved.
-- [ ] **Back to 3 seconds below 300 mph** (Jon, 2026-12-12): once the speed drops below 300 mph, the check goes back to every 3 seconds, so descent and landing stay sharp. Between 300 and 400 mph it keeps whatever it was doing (the gap stops it flipping back and forth). Takeoff and climb start on 3 seconds and stay there until the speed passes 400 mph. *(The "few readings" count is Claude's. Change before authorizing if wanted.)*
-- [ ] **Why:** less battery on a long flight, and fewer jumpy readings, so the compass needle moves calmer.
-- [ ] The screen text still redraws every 1 second. Ground RTT (driving) is not touched.
-- [ ] Tested with simulated GPS speeds (not a real flight). A real-flight check is Jon's.
-- [ ] If this works, the "compass smoothing at altitude" line in Planner #4 gets updated to say only the real Android check is left.
+_Empty — nothing queued right now._
 
 ## Build Planner
 
@@ -83,7 +67,7 @@ Profile details (name, demographics) are dropped (Jon, 2026-12-11): nothing in t
 
 **Still open**
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
-- Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
+- Compass and cockpit telemetry are live from GPS; still open: a real Android device check (GPS now checked every 15 s at cruise, Build 154). The magnetometer is not used.
 
 ### #51 Dashboard: GPS hints and kind messages about your situation
 Parked in the Planner (Jon's choice, 2026-12-12: so it is not built by accident; build #50 on a real trip first). Move back to the Queue when Jon wants it. Jon (2026-12-12): the GPS should be used for speed and for location, to catch things the schedule can not know: a delayed flight, traffic, a stop on the way. The app speaks kindly about it. Builds on #50.

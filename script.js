@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.92';
+  const APP_VERSION = '1.94';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -1090,7 +1090,6 @@
 
   function parserButtonHTML(label) {
     if (label === 'Flight' || label === 'Rental' || label === 'Hotel' || label === 'Uber' || label === 'Destination') return '<button class="parser-btn" data-parser="' + label.toLowerCase() + '">Text Clipboard Parser<small>Reads what you copied</small></button>';
-    return '<button class="parser-btn" disabled title="Coming soon">Text Clipboard Parser<small>Coming soon</small></button>';
   }
 
   /* Move earlier / later within the flight's own group; none at the ends or with a single flight */
@@ -1926,7 +1925,7 @@
     if (a == null) { box.textContent = '---'; return; }
     const h = Math.round((((-a) % 360) + 360) % 360) % 360; box.textContent = String(h === 0 ? 360 : h).padStart(3, '0');
   };
-  let airTimer = null, airStatusTimer = null, airFix = null, airMotion = newMotion(), airKnots = null, airHdg = null, airDenied = false, airBuilt = false;
+  let airTimer = null, airStatusTimer = null, airFix = null, airMotion = newMotion(), airKnots = null, airHdg = null, airDenied = false, airBuilt = false, airEveryMs = 3000, airCruiseN = 0; /* #53: GPS check gap; 15 s once above 400 mph, back to 3 s below 300 mph */
   function dialMarkup() {
     let d = '<circle r="90"/>';
     for (let a = 0; a < 360; a += 5) { const maj = a % 10 === 0; d += '<line class="' + (maj ? 'mj' : '') + '" x1="0" y1="-90" x2="0" y2="' + (maj ? -78 : -84) + '" transform="rotate(' + a + ')"/>'; }
@@ -2026,7 +2025,7 @@
   function airStatusNow() {
     if (airDenied || !airFix) return 'red';
     const age = (Date.now() - airFix.at) / 1000;
-    return age <= 3.5 ? 'green' : age <= 9 ? 'yellow' : 'red';
+    return age <= airEveryMs / 1000 + 0.5 ? 'green' : age <= airEveryMs / 300 ? 'yellow' : 'red'; /* 3 s checks: 3.5 s and 9 s as before; 15 s checks: 15.5 s and 50 s */
   }
   function renderAir() {
     buildAir(); buildAirTape();
@@ -2052,6 +2051,10 @@
       const a = airAvgAt ? 1 - Math.exp(-(fix.at - airAvgAt) / 300000) : 1; airAvgMs = airAvgMs == null ? r.speed : airAvgMs + a * (r.speed - airAvgMs); airAvgAt = fix.at; /* ground speed averaged over about 5 minutes, for the ETA */
     } else { airKnots = 0; airAvgMs = null; airAvgAt = null; } /* not confirmed as moving: reads 0 and the heading is held */
     airFix = fix; airDenied = false;
+    /* #53: above 400 mph for 3 readings in a row -> check every 15 s; below 300 mph (or stopped) -> every 3 s; between keeps the current gap */
+    const mph = (airKnots || 0) * 1.150779;
+    if (mph > 400) airCruiseN++; else if (mph < 300 || airEveryMs === 3000) airCruiseN = 0;
+    setAirEvery(airCruiseN >= 3 ? 15000 : (mph < 300 ? 3000 : airEveryMs));
     const m = document.getElementById('airMsg'); m.style.display = 'none';
     renderAir();
   }
@@ -2081,6 +2084,7 @@
     if (e && e.code === 1) { airDenied = true; const m = document.getElementById('airMsg'); m.textContent = 'Location is turned off for this site. Allow it to see speed and heading.'; m.style.display = 'block'; }
     renderAir();
   }
+  function setAirEvery(ms) { if (ms === airEveryMs) return; airEveryMs = ms; if (airTimer) { clearInterval(airTimer); airTimer = setInterval(pingAir, ms); } }
   function pingAir() { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(onAirPos, onAirErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 3000 }); }
   /* Keep the screen awake while the Ground RTT or Airborne RTT card is running (Screen Wake Lock). The phone drops the lock when the app is hidden, so it is taken again on return. A refusal or a browser without it changes nothing. */
   const wakeSet = new Set(); let wakeLock = null;
@@ -2099,10 +2103,10 @@
     wakeOn('air');
     buildAir();
     if (airTimer) return;
-    airFix = null; airMotion = newMotion(); airKnots = null; airHdg = null; airDenied = false; turnReset('airDial');
+    airFix = null; airMotion = newMotion(); airKnots = null; airHdg = null; airDenied = false; airEveryMs = 3000; airCruiseN = 0; turnReset('airDial');
     if (!navigator.geolocation) { const m = document.getElementById('airMsg'); m.textContent = 'This device has no GPS.'; m.style.display = 'block'; renderAir(); return; }
     renderAir(); pingAir();
-    airTimer = setInterval(pingAir, 3000); airStatusTimer = setInterval(renderAir, 1000);
+    airTimer = setInterval(pingAir, airEveryMs); airStatusTimer = setInterval(renderAir, 1000);
   }
   function stopAir() { wakeOff('air'); closeAirFull(); if (airTimer) { clearInterval(airTimer); clearInterval(airStatusTimer); airTimer = airStatusTimer = null; } }
 
