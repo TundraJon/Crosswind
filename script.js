@@ -2,7 +2,7 @@
   'use strict';
 
   /* The one place the app version lives: bump it every build. The header label and the Setup offline status both read it. */
-  const APP_VERSION = '1.91';
+  const APP_VERSION = '1.92';
   document.getElementById('appVer').textContent = '(v' + APP_VERSION + ')';
 
   /* ============ SCREEN NAV ============ */
@@ -16,7 +16,7 @@
     if (id === 'screenWizard') refreshWizardSpacer();
     if (id !== 'screenDash') { stopAir(); stopDrive(); rttOn = false; }
     if (id === 'screenSetup') updateOfflineStatus();
-    if (id === 'screenDash') { renderDash(); refreshHomeDist(); }
+    if (id === 'screenDash') { dashReopen = true; renderDash(); refreshHomeDist(); }
   }
   navBtns.forEach(b => b.addEventListener('click', () => showScreen(b.dataset.screen)));
   document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => showScreen(b.dataset.goto)));
@@ -1596,6 +1596,35 @@
       room.addEventListener('input', e => h.room = e.target.value);
     }
   }
+  /* #50: the step the schedule says you are on, from times already in the trip (no GPS). Each step gets a start (and flights an end); the last step started wins, and once a flight has landed the next step to come wins. Untimed steps wait for the next timed step. */
+  function dashGuess(nodes) {
+    const eff = effDates(), now = Date.now(), ap = effAirports();
+    const at = (raw, d, zone) => { const t = parseSmartTime(raw, new Date()); return t && d ? wallToMs(d.getFullYear(), d.getMonth(), d.getDate(), t.getHours(), t.getMinutes(), zone) : null; };
+    const day = (d, h, zone) => d ? wallToMs(d.getFullYear(), d.getMonth(), d.getDate(), h, 0, zone) : null;
+    const fk = n => n.type === 'returnFlight' ? 'rf:' + n.flightIndex + ':0' : 'f:' + n.stopIndex + ':' + n.flightIndex;
+    const times = nodes.map(n => {
+      let t = null, e = null;
+      if (n.type === 'uberOut') { t = at(wizardState.uberOut.pickup, eff.uberOut, airportZone(ap['f:0:0'] && ap['f:0:0'].from)); }
+      else if (n.type === 'flight' || n.type === 'returnFlight') { const lt = wxLegTimes(fk(n)); if (lt) { t = lt.depAt; e = lt.arrAt; } }
+      else if (n.type === 'layover') {
+        const i = n.betweenIndex, ka = n.isReturn ? 'rf:' + i + ':0' : 'f:' + n.stopIndex + ':' + i, kb = n.isReturn ? 'rf:' + (i + 1) + ':0' : 'f:' + n.stopIndex + ':' + (i + 1), a = wxLegTimes(ka), b = wxLegTimes(kb);
+        if (a) t = a.arrAt; if (b) e = b.depAt;
+      }
+      else if (n.type === 'rental') { const st = wizardState.stops[n.stopIndex]; t = at(st.rental.pickupTime, eff['rPick:' + n.stopIndex + ':0'], airportZone(rentalAirportCode(n.stopIndex))); }
+      else if (n.type === 'hotel') t = day(eff['hIn:' + n.stopIndex + ':0'], 15, airportZone(rentalAirportCode(n.stopIndex)));
+      else if (n.type === 'rentalReturn') { const st = wizardState.stops[n.stopIndex]; t = at(st.rental.retTime, eff['rRet:' + n.stopIndex + ':0'], airportZone(rentalAirportCode(n.stopIndex))); }
+      else if (n.type === 'uberHome') { const k = 'rf:' + (wizardState.returnFlights.length - 1) + ':0'; t = at(wizardState.uberHome.pickup, eff.uberHome, airportZone(ap[k] && ap[k].to)); }
+      return { n, t, e };
+    });
+    let prev = null; times.forEach(x => { if (x.t != null) { if (prev != null && x.t < prev) x.t = prev; prev = Math.max(x.t, x.e != null ? x.e : x.t); } });
+    let last = -1; times.forEach((x, i) => { if (x.t != null && x.t <= now) last = i; });
+    if (last < 0) return nodes.find(n => n.key === firstStepKey(nodes));
+    const x = times[last];
+    if (last < times.length - 1 && x.e != null && x.e <= now) return times[last + 1].n;
+    return x.n;
+  }
+  let dashManualAt = 0, dashGuessLabel = '', dashReopen = false;
+  const DASH_HOLD_MS = 15 * 60 * 1000;
   function renderDash() {
     const at = activeTrip();
     dashProject.textContent = 'Active: ' + (at ? at.name : '—');
@@ -1610,7 +1639,11 @@
       return;
     }
     const nodes = buildNodes();
-    if (!nodes.some(n => n.key === dashSelected)) dashSelected = firstStepKey(nodes);
+    /* #50: no step picked yet, or Dashboard just opened with no tap in the last 15 minutes: use the schedule guess */
+    if ((dashReopen && Date.now() - dashManualAt > DASH_HOLD_MS) || !nodes.some(n => n.key === dashSelected)) { const g = dashGuess(nodes); dashSelected = g ? g.key : firstStepKey(nodes); dashGuessLabel = g ? g.label : ''; }
+    dashReopen = false;
+    const gl = document.getElementById('dashGuess');
+    if (gl) { const byGuess = !!dashGuessLabel && Date.now() - dashManualAt > DASH_HOLD_MS; gl.style.display = byGuess ? '' : 'none'; gl.textContent = byGuess ? 'By your schedule: ' + dashGuessLabel : ''; }
     const selIdx = nodes.findIndex(n => n.key === dashSelected);
     const node = nodes[selIdx];
     dashTrack.innerHTML = '';
@@ -1621,7 +1654,7 @@
       if (idx < selIdx) cls += ' done passed'; else if (idx === selIdx) cls += ' current';
       div.className = cls; div.dataset.key = n.key;
       div.innerHTML = '<div class="nd">' + esc(n.icon) + '</div><div class="nl">' + esc(n.label) + '</div>';
-      div.addEventListener('click', () => { const changed = n.key !== dashSelected; if (changed) rttOn = false; dashSelected = n.key; renderDash(); if (changed) refreshHomeDist(); });
+      div.addEventListener('click', () => { const changed = n.key !== dashSelected; if (changed) rttOn = false; dashSelected = n.key; dashManualAt = Date.now(); renderDash(); if (changed) refreshHomeDist(); });
       dashTrack.appendChild(div);
     });
     const cur = dashTrack.querySelector('.node.current');

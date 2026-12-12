@@ -11,10 +11,6 @@ Stack: three static files (`index.html` markup, `styles.css`, `script.js`; no bu
 
 The five newest builds. Older entries: `BUILD_LOG_ARCHIVE.md` (search it only when needed).
 
-### Build 147 — v1.87 — WhatsApp Report: one update (#43)
-`script.js`: `WA_IDS`/`waFresh()`/`waClean()` (new "Next stop" block, unticked, just before End Date; old layouts get it there), `waBuild()` (`leg`, `one`, `flightLines` combine connecting flights; Flight Home only with the last stop ticked; Next line), `waZoneLine()` wording (`- 1 hr`, `+ 2 hr`, `same time`), `waTemp()`/`waCelsius()`, `waDraw()` (Objective Icon box on its row, no note; °C tick on the Weather row; "Combine connecting flights" tick), `waSave()` (`comb`, `c`). `styles.css`: `#waIcon` 2 em + padding, `.wa-x`. Version 1.86 → 1.87, `script.js?v=93`, `styles.css?v=59`.
-Worked? Yes. Tests: 18 (t43) + 7 (t43b) + 28 (t38, 7 expected misses: 12 blocks, new zone wording, old copy check) + 16 parser. JS errors: 0. Screenshot checked on a 390 px phone width. Not checked: Flight Home showing on a multi-stop trip when the last stop is ticked (the test trip had no return flight airports; the one-stop trip shows it); a 3-flight chain; a trip with no Setup unit change on a Celsius Setup.
-
 ### Build 148 — v1.88 — WhatsApp Report: six speed buttons and "Save as:" (#46)
 `script.js`: `waSlots` (six), the load of saved slots (up to six), `waDraw()` (Save row: "Save as:" and six number buttons). `styles.css`: `.wa-slots` wraps, `.wa-slot` one third wide (two rows of three). Version 1.87 → 1.88, `script.js?v=94`, `styles.css?v=60`.
 Worked? Yes. Tests: 11 (t46: six buttons, old slots 1 and 3 kept, two rows, no sideways scroll, save to 6, load, empty tap, reload) + 28 (t38, 2 more expected misses that assume three buttons). JS errors: 0. Screenshot checked at 390 px: the six number buttons wrap to a second line.
@@ -33,19 +29,15 @@ Worked? Yes. Tests: 10 (t48: bar hidden, shown, 153 frames, biggest jump 1.4% (f
 `script.js`: the Wizard flight form's "Auto-Filled via Flight Tracker API / Gate" box is gone; the Dashboard flight line reads `CONFIRMATION: <number>`; `GROUND_RTT_TYPES`, `dashRttReason()`, `dashCompassTarget()` lose their layover entries; `LAYOVER_SPEED_ON` and the walking mode that only the Layover step used are deleted (`driveWalk()`, `newWalk()`, `walkEstimate()`, `driveWalkState`, and the walking branches in `driveScale()`, `buildDriveTape()`, `driveTick()`, the speed read, `renderDrive()`, the tick and `onDrivePos()`). `styles.css`: `.autofill-box` removed. Version 1.90 → 1.91, `script.js?v=97`, `styles.css?v=63`.
 Worked? Yes. Tests: 10 (t49: no Gate or Flight Tracker text on the 3 flight steps, confirmation field still there, Dashboard line, Layover step still shows its line with no Ground RTT and no "Coming soon", Ground RTT on the Hotel step still opens with a distance and a speed). JS errors: 0. Screenshot of the Ground RTT card checked. Not checked: Ground RTT moving on a real phone (the test used one fixed position).
 
+### Build 152 — v1.92 — Dashboard opens on the step the schedule says (#50)
+`script.js`: new `dashGuess()` (start and end times from Uber, flights, layovers, rental, hotel check-in 3 PM, Rental Return, Uber Home; last step started wins; after a landing the next step wins; before the trip the first step; after the trip the last), `dashManualAt` (15-minute hold on a tap), `dashReopen` set in `showScreen()`, the guess in `renderDash()`; `index.html`: line `#dashGuess` under the progress bar, `script.js?v=98`. Version 1.91 → 1.92.
+Worked? Yes. Tests: 15 (t50: before, during flight 1, after landing, during flight 2, after landing 2, after trip, tap holds on reopen at +10 min, re-guess after 15 min, line shown and hidden, version). JS errors: 0. First run failed: hotel check-in time sat before the flight, so the hotel won; fixed by counting a flight's end as the earliest next start. Not checked: no-time trips, a real phone.
+
 ## Build Queue
 
 | # | Item | Target version |
 |---|---|---|
-| #50 | Dashboard: opens on the step the schedule says you are on (time-based guess) | v1.92 |
 | #51 | Dashboard: GPS hints and kind messages about your situation | v1.93 |
-
-### #50 Dashboard: opens on the step the schedule says you are on (time-based guess)
-Not yet authorized to build. Jon (2026-12-12): the Dashboard should make an educated guess about where he is in the trip, mostly from the time (about 90%), with the GPS as a nudge (that part is #51). Build #50 first, then #51.
-- [ ] **On open, the Dashboard jumps to the best step by time** instead of the first step. It uses the times already in the trip (flight times, Uber and rental pickup times, hotel check-in and out, rental return, Uber Home). The step whose time window covers now is chosen. Between two steps (for example after landing, before the rental pickup) the next step to come is chosen. Before the trip, it opens on the first step; after the trip, on the last. A step with no time is placed by its order. *(The exact window rules are Claude's. Change before authorizing if wanted.)*
-- [ ] **Your own tap wins.** Once you tap a step, the Dashboard leaves you on it for about 15 minutes (it does not move while you read it), and it never moves under your finger. Opening the Dashboard again after that uses the guess again. *(15 minutes is Claude's pick.)*
-- [ ] **A short line under the progress bar says what the guess is based on,** for example "By your schedule: Uber to the airport". Tapping any step still works as it does now. *(Added by Claude. Change before authorizing if wanted.)*
-- [ ] No GPS and no new permission in this build. Nothing runs in the background.
 
 ### #51 Dashboard: GPS hints and kind messages about your situation
 Not yet authorized to build. Jon (2026-12-12): the GPS should be used for speed and for location, to catch things the schedule can not know: a delayed flight, traffic, a stop on the way. The app speaks kindly about it. Builds on #50.
