@@ -35,7 +35,12 @@ Worked? Yes. Tests: 15 (t50: before, during flight 1, after landing, during flig
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #52 | Remove the never-shown "Coming soon" parser button | v1.93 |
+
+### #52 Remove the never-shown "Coming soon" parser button
+Not yet authorized to build. Jon (2026-12-12): delete it. `parserButtonHTML()` in `script.js` (line about 1093) returns a disabled "Text Clipboard Parser / Coming soon" button for any step that is not Flight, Rental, Hotel, Uber or Destination. Every step type already has a working parser, so nothing shows it. The build removes that one fallback line and nothing else; the working button stays as is. *(Added by Claude: it can only be reached by a step with no parser, and none exists today. Change before authorizing if wanted.)*
 
 ## Build Planner
 
@@ -69,7 +74,6 @@ Profile details (name, demographics) are dropped (Jon, 2026-12-11): nothing in t
 **Still open**
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
 - Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
-- A "Coming soon" Text Clipboard Parser button exists in the code as a fallback, but no step reaches it (every step type has a working parser), so it never shows. It can be deleted when someone is in that code.
 
 ### #51 Dashboard: GPS hints and kind messages about your situation
 Parked in the Planner (Jon's choice, 2026-12-12: so it is not built by accident; build #50 on a real trip first). Move back to the Queue when Jon wants it. Jon (2026-12-12): the GPS should be used for speed and for location, to catch things the schedule can not know: a delayed flight, traffic, a stop on the way. The app speaks kindly about it. Builds on #50.
