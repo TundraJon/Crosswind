@@ -64,9 +64,10 @@ USPS address validation is dropped too (Jon, 2026-12-11): it needs a key, allows
 
 Reordering stops is dropped (Jon, 2026-12-11): too much can go wrong (typed dates stay with their stop, guessed airports follow the order). To change the order, make a new trip with the right dates.
 
+Profile details (name, demographics) are dropped (Jon, 2026-12-11): nothing in the app uses them. Saved Addresses is dropped too (only home and the home airport are saved).
+
 **Still open**
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
 - Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
 - State-aware dashboard engine.
-- Profile details (name, demographics): skipped on purpose, nothing uses them. Saved Addresses: dropped (only home and the home airport are saved).
 - A "Coming soon" Text Clipboard Parser button exists in the code as a fallback, but no step reaches it (every step type has a working parser), so it never shows. It can be deleted when someone is in that code.
