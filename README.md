@@ -38,9 +38,19 @@ Worked? Yes. Tests: 15 (t50: before, during flight 1, after landing, during flig
 | # | Item | Target version |
 |---|---|---|
 | #52 | Remove the never-shown "Coming soon" parser button | v1.93 |
+| #53 | Airborne RTT: check GPS every 15 seconds at cruise speed | v1.94 |
 
 ### #52 Remove the never-shown "Coming soon" parser button
 Not yet authorized to build. Jon (2026-12-12): delete it. `parserButtonHTML()` in `script.js` (line about 1093) returns a disabled "Text Clipboard Parser / Coming soon" button for any step that is not Flight, Rental, Hotel, Uber or Destination. Every step type already has a working parser, so nothing shows it. The build removes that one fallback line and nothing else; the working button stays as is. *(Added by Claude: it can only be reached by a step with no parser, and none exists today. Change before authorizing if wanted.)*
+
+### #53 Airborne RTT: check GPS every 15 seconds at cruise speed
+Not yet authorized to build. Jon (2026-12-12): at cruise a GPS update every 15 seconds is plenty ("I'm not flying the plane"). Today the Airborne RTT screen asks the GPS every 3 seconds (`pingAir()`, `airTimer`, about line 2084 and 2105 in `script.js`).
+- [ ] **Slower checks at cruise:** once the speed has stayed at 150 mph or more for a few readings, the check moves to every 15 seconds. *(The 150 mph line matches #51's air speed. Claude's choice. Change before authorizing if wanted.)*
+- [ ] **Takeoff and landing keep 3 seconds:** below 150 mph, and for the first few readings after the speed drops, it checks every 3 seconds again. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] **Why:** less battery on a long flight, and fewer jumpy readings, so the compass needle moves calmer.
+- [ ] The screen text still redraws every 1 second. Ground RTT (driving) is not touched.
+- [ ] Tested with simulated GPS speeds (not a real flight). A real-flight check is Jon's.
+- [ ] If this works, the "compass smoothing at altitude" line in Planner #4 gets updated to say only the real Android check is left.
 
 ## Build Planner
 
