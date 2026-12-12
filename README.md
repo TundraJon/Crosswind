@@ -35,7 +35,32 @@ Worked? Yes. Tests: 10 (t49: no Gate or Flight Tracker text on the 3 flight step
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #50 | Dashboard: opens on the step the schedule says you are on (time-based guess) | v1.92 |
+| #51 | Dashboard: GPS hints and kind messages about your situation | v1.93 |
+
+### #50 Dashboard: opens on the step the schedule says you are on (time-based guess)
+Not yet authorized to build. Jon (2026-12-12): the Dashboard should make an educated guess about where he is in the trip, mostly from the time (about 90%), with the GPS as a nudge (that part is #51). Build #50 first, then #51.
+- [ ] **On open, the Dashboard jumps to the best step by time** instead of the first step. It uses the times already in the trip (flight times, Uber and rental pickup times, hotel check-in and out, rental return, Uber Home). The step whose time window covers now is chosen. Between two steps (for example after landing, before the rental pickup) the next step to come is chosen. Before the trip, it opens on the first step; after the trip, on the last. A step with no time is placed by its order. *(The exact window rules are Claude's. Change before authorizing if wanted.)*
+- [ ] **Your own tap wins.** Once you tap a step, the Dashboard leaves you on it for about 15 minutes (it does not move while you read it), and it never moves under your finger. Opening the Dashboard again after that uses the guess again. *(15 minutes is Claude's pick.)*
+- [ ] **A short line under the progress bar says what the guess is based on,** for example "By your schedule: Uber to the airport". Tapping any step still works as it does now. *(Added by Claude. Change before authorizing if wanted.)*
+- [ ] No GPS and no new permission in this build. Nothing runs in the background.
+
+### #51 Dashboard: GPS hints and kind messages about your situation
+Not yet authorized to build. Jon (2026-12-12): the GPS should be used for speed and for location, to catch things the schedule can not know: a delayed flight, traffic, a stop on the way. The app speaks kindly about it. Builds on #50.
+- [ ] **When it runs:** only while the Dashboard is open, with the location permission the app already uses on the Home steps. A few readings over about a minute decide anything; one noisy reading never does. Nothing is sent anywhere, and nothing runs in the background.
+- [ ] **Speed bands** (about): still or walking under 5 mph; a car 20 to 80 mph; in the air 150 mph or more. *(The numbers are Claude's. Change before authorizing if wanted.)*
+- [ ] **Location rules,** using the places the trip already knows (home, airports, hotel, Objective): far from every one of them at air speed, or about 100 miles or more from the arrival airport and not on the road between the airport and the hotel, means still in the air. On the road between the airport and the hotel at car speed means driving there. At the hotel or the airport means arrived. *(The distances are Claude's. Change before authorizing if wanted.)*
+- [ ] **It suggests, it never jumps.** When the GPS disagrees with the schedule, a small tap-to-accept chip appears ("Looks like you are in the air. Go to Flight?"). The words are "looks like", never "you are".
+- [ ] **Kind messages** (plain, short, no jokes about problems):
+  - Delayed flight (the schedule says landed, the GPS says in the air): "Looks like the flight is running late. Sorry about that. You are about N miles from [airport]." with the estimated arrival if it can be worked out.
+  - Slow speeds on the drive (under about 15 mph for several readings, on the road to the hotel or airport): "Looks like traffic is slow. Arrival may be later than planned."
+  - Stopped on the way (not moving for several minutes, away from the airport, hotel and home, on the route): "Looks like you made a stop. Take your time."
+  - Arrived early or on time: "Looks like you are at [place]."
+  *(All the wording is Claude's draft. Change before authorizing if wanted.)*
+- [ ] **Limits, said plainly:** speed readings are poor indoors; a plane needs a window seat or location left on; a taxiing plane or a taxi can look like a car. That is why it only suggests.
+- [ ] Tested with simulated GPS positions and speeds (not a real flight). A real-phone check is Jon's.
 
 ## Build Planner
 
@@ -69,5 +94,4 @@ Profile details (name, demographics) are dropped (Jon, 2026-12-11): nothing in t
 **Still open**
 - SQLite persistence (profile, loyalty, Touchless, units, step defaults, projects, per-project wizard data). Today the app stores data in localStorage.
 - Compass and cockpit telemetry are live from GPS; still open: smoothing at altitude and a real Android device check. The magnetometer is not used.
-- State-aware dashboard engine.
 - A "Coming soon" Text Clipboard Parser button exists in the code as a fallback, but no step reaches it (every step type has a working parser), so it never shows. It can be deleted when someone is in that code.
