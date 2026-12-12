@@ -40,22 +40,6 @@ _Empty — nothing queued right now._
 
 Resolved, built, dropped, or superseded items are not kept here. Their history lives in the Build Log (and `BUILD_LOG_ARCHIVE.md`). Items are numbered (#1, #2, ...); the Queue uses the same numbers.
 
-### #2 Inventory: what Setup and the Trip Wizard really do today (re-checked 2026-12-11, after Build 150)
-Audit only; nothing here is decided. Checked against the code and the Build Log, not re-tested on a phone.
-
-**Real (works)**
-- **Setup:** saves for real; home address lookup (Lookup Address, Nominatim) with latitude and longitude; Suggest Nearest Airport; Home Airport; speed, distance and temperature units (used by the driving screens, the weather cards and the report); backup export and import; Offline status with Clear cache and a loading bar.
-- **Trip Wizard:** saved trips with real dates, computed status and progress, create / edit / delete, Past trips, Starts / Ends at home switches, restore checklist; forms for every step type with confirmation numbers and gentle validation; Add Another Flight / Stop; rearrange flights; Import Itinerary from .ics, PDF or pasted text; Text Clipboard Parser on Flight, Rental, Hotel, Uber and Destination; layover calculation with warnings.
-- **Dashboard weather:** airport weather rating (METAR/TAF), Local Weather (hotel, Objective, near home), Drive Weather with ESTIMATE ONLY label and weather icons.
-- **WhatsApp Report:** tick blocks you can move, stop picker, six speed buttons, bold and italic, connecting flights, Next stop, time zone line, weather with a °C or °F tick.
-- **Offline mode:** the app works without a connection once saved.
-
-**Not real yet:** nothing is left in this list. The gate box, the Dashboard gate line and the Layover Ground RTT button were removed in Build 151 (Jon, 2026-12-11: no gate in the app, and never going to do Layover Ground RTT). The rest moved to Planner #4. (Checked 2026-12-11: a code search for "coming soon", "disabled", "not available", placeholder and demo text, then a scan of every Wizard and Dashboard step in the running app, including a trip with a layover.)
-
-**Greyed out only until it has what it needs (real, not placeholders):** Lookup Address and Suggest Nearest Airport (need a home address), Validated (already done), Copy Address and Ground RTT on Home, Uber Home, Hotel and Objective (need an address), Clear cache (needs the offline copy and a connection), Import buttons (need something to import).
-**"Not available yet" messages (real states, not placeholders):** the airport weather line, the forecast beyond about 6 days, offline without a saved forecast, no location permission.
-**What I could not check from here:** anything that needs a phone: GPS, compass, the torch, installing the app, and how it looks on your phone's real screen.
-
 ### #4 Step 4: the other real-logic items
 Jon (2026-12-11): the gate lookup is dropped for good, and the gate was removed from the app (Build 151). Reason: a wrong gate could send him the wrong way through an airport, cause a missed flight, and lead to legal trouble. The airline's own app and the airport screens stay the source for gates. Relay, route map and FAA delays are dropped too. A confirmation number plus last name only works inside an airline's booking system, so there is no lookup from it; pasting an email into Import Itinerary is built (Build 58).
 
