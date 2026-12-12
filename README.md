@@ -34,7 +34,36 @@ Worked? Yes. Tests: 8 (t53 with simulated GPS and a fake clock: 3 s checks while
 
 ## Build Queue
 
-_Empty — nothing queued right now._
+| # | Item | Target version |
+|---|---|---|
+| #54 | WhatsApp report: a "Whole trip" tick, one message for every stop | v1.95 |
+
+### #54 WhatsApp report: a "Whole trip" tick, one message for every stop
+Not yet authorized to build. Jon (2026-12-12): today one report is built for each stop; he wants one message for the whole trip, like this sample (made-up names):
+```
+📅 Trip start: Sun, Jan 4
+*Delta* 🛫 6:00 AM _Cincinnati, OH_ → _San Diego, CA_ 9:10 AM 🛬
+🏨 *Sample Inn San Diego*
+🗺️ San Diego, CA
+🗓️ Jan 4 - Jan 11
+🏥 *First Clinic*
+🕐 *Pacific Time*, - 3 hr
+
+*United* 🛫 2:00 PM _San Diego, CA_ → _Milwaukee, WI_ 8:30 PM 🛬
+🏨 *Sample Inn Milwaukee*
+🗺️ Waukesha, WI
+🗓️ Jan 11 - Jan 18
+🏥 *Second Clinic*
+🕛 *Central Time*, - 1 hr
+
+*Delta* 🛫 ... _Phoenix, AZ_ → _Cincinnati, OH_ ... 🛬
+📅 Trip end: Sun, Jan 25
+```
+- [ ] **Where:** a "Whole trip" tick inside the current WhatsApp report (Jon: option A). It reuses the speed buttons, Save to, the bold and italic ticks and the °C tick. *(Where in the modal is Claude's pick. Change before authorizing if wanted.)*
+- [ ] **What it has,** in trip order: "Trip start" date line; for each stop its flights (layovers shown the same way as today), hotel name, hotel city and state, hotel dates, Objective, and the time zone line; the flight home at the end; "Trip end" date line. A stop with no Objective skips that line. *(The order of lines follows the sample.)*
+- [ ] **Left out** (Jon, 2026-12-12): weather lines, and the hotel street (the 📍 line never shows in this report).
+- [ ] The per-stop tick boxes and block order of the normal report do not apply while "Whole trip" is on. Switch it off and the normal report is back as it was. *(Claude's choice. Change before authorizing if wanted.)*
+- [ ] Tested with a three-stop made-up trip and the one-stop trip, checking the text against the sample. A real WhatsApp send is Jon's.
 
 ## Build Planner
 
